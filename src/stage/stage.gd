@@ -18,6 +18,7 @@ var level: Level
 var player: Player
 var guards: Array = []
 var devices: Array = []
+var npcs: Array = []
 var interactables: Array = []
 var pickups: Array = []
 var fx: Fx
@@ -101,6 +102,8 @@ func _ready() -> void:
 		_add_device(Drone.new(), def)
 	for def in data.get("turrets", []):
 		_add_device(Turret.new(), def)
+	for def in data.get("npcs", []):
+		_add_npc(def)
 	for def in data.get("terminals", []):
 		var t := Terminal.new()
 		add_child(t)
@@ -176,6 +179,24 @@ func _spawn_guard(def: Dictionary) -> Guard:
 	guards.append(g)
 	_refresh_actors()
 	return g
+
+
+## Story characters who stand in the level (no AI): {at, look, dir, id}.
+func _add_npc(def: Dictionary) -> void:
+	var a := Actor.new()
+	add_child(a)
+	a.stage = self
+	a.level = level
+	a.alive = false
+	a.mat = level.make_actor_mat()
+	a.model = Humanoid.make(def.get("look", "ishimine"), a.mat)
+	a.add_child(a.model)
+	a.add_child(Fx.blob_shadow())
+	a.place(level._at(def["at"]), deg_to_rad(float(def.get("dir", 90.0))))
+	a.set_meta("id", def.get("id", ""))
+	if def.get("sit", false):
+		a.model.crouch = 1.0
+	npcs.append(a)
 
 
 func _add_device(d: Node3D, def: Dictionary) -> void:
@@ -263,6 +284,9 @@ func _tick_world(dt: float, control: bool, frozen_ai := false) -> void:
 			g.update_material(dt)
 	for pk in pickups:
 		pk.tick(dt)
+	for n in npcs:
+		n.model.animate(dt)
+		n.update_material(dt)
 	_tick_strobes(dt)
 	Snd.listener = player.pos
 
@@ -384,6 +408,17 @@ func _reinforce(at: Vector2) -> void:
 func on_guard_down(_g: Guard) -> void:
 	_refresh_actors()
 	_fire("guard_down")
+	if _g.boss:
+		hitstop(0.25)
+		shake(0.6)
+		_fire("boss_down")
+
+
+func active_boss() -> Guard:
+	for g in guards:
+		if g.boss and g.state != Guard.St.DOWN:
+			return g
+	return null
 
 
 # ------------------------------------------------------------------ world --
@@ -541,6 +576,12 @@ func objective_pos() -> Variant:
 		for it in interactables:
 			if it is Terminal and it.objective == o["id"]:
 				return it.pos
+	if o.has("terms"):
+		# several terminals in any order: point at the first one still unused
+		for tid in o["terms"]:
+			for it in interactables:
+				if it is Terminal and it.id == tid and not it.used:
+					return it.pos
 	return level._at(o["at"])
 
 
@@ -679,6 +720,11 @@ func _do(a: Array) -> bool:
 		"flag":
 			flags[a[1]] = true
 			_fire("flag:" + String(a[1]))
+		"if":
+			# ["if", flag, [actions]] - run the actions when the flag is set
+			if flags.get(a[1], false):
+				for sub in a[2]:
+					_queue.append(sub)
 		"checkpoint":
 			if not _silent:
 				_save_checkpoint()

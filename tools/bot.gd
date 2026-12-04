@@ -16,6 +16,7 @@ var _tap := 0.0
 var _done := false
 var _last_obj := ""
 var _obj_t := 0.0
+var _boss_t := 0.0
 var limit := 420.0
 
 
@@ -60,6 +61,12 @@ func _process(dt: float) -> void:
 	var o: Dictionary = stage.current_objective()
 	if o.is_empty():
 		return
+	# the bot cannot duel: a boss simply loses after a few seconds near it
+	var boss: Guard = stage.active_boss()
+	if boss and boss.pos.distance_to(stage.player.pos) < 12.0:
+		_boss_t += dt
+		if _boss_t > 3.0:
+			boss.on_shot(99, stage.player.pos)
 	if o["id"] != _last_obj:
 		_last_obj = o["id"]
 		_obj_t = 0.0

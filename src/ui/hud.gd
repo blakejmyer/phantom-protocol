@@ -242,6 +242,7 @@ func _draw_hud() -> void:
 		_draw_hint()
 		_draw_toasts()
 		_draw_crosshair(p)
+		_draw_boss()
 	if _flash.a > 0.0:
 		c.draw_rect(Rect2(0, 0, W, H), _flash)
 	if _letter > 0.0:
@@ -526,6 +527,16 @@ func _draw_crosshair(p: Player) -> void:
 	for v in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
 		c.draw_line(m + v * 3, m + v * 7, col, 1.0)
 	c.draw_rect(Rect2(m.x, m.y, 1, 1), col)
+
+
+func _draw_boss() -> void:
+	var b: Guard = stage.active_boss()
+	if b == null:
+		return
+	var w := 180.0
+	var x := (W - w) * 0.5
+	G.draw_text(c, Vector2(W * 0.5, 2), b.boss_name, G.C_RED, 1)
+	_bar(x, 20, w, 5, float(b.hp) / float(b.max_hp), G.C_RED, b.max_hp)
 
 
 func _draw_intro() -> void:

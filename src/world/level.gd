@@ -86,6 +86,10 @@ func build(data: Dictionary) -> void:
 	_build_doors()
 	_build_astar()
 	_build_env()
+	if data.has("backdrop"):
+		var bd := Backdrop.new()
+		add_child(bd)
+		bd.init(self, data)
 	for s in _signs:
 		add_child(s)
 

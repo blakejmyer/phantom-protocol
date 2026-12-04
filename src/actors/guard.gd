@@ -19,6 +19,10 @@ var pause := 1.4
 var looks: Array = []
 var target := Vector2.ZERO
 var hp := 2
+var max_hp := 2
+var boss := false
+var boss_name := ""
+var _strike_cd := 0.0
 var temp := false
 var found := false
 var body_goal: Guard = null
@@ -72,6 +76,15 @@ func init(s: Node, lv: Level, def: Dictionary, index: int) -> void:
 			hp = 3
 			walk_speed = 2.0
 			view_range = 10.0
+		"boss":
+			look_name = def.get("look", "kurobe")
+			boss = true
+			boss_name = def.get("name", "KUROBE")
+			hp = int(def.get("hp", 9))
+			walk_speed = 1.7
+			view_range = 11.0
+			radius = 0.36
+	max_hp = hp
 	mat = lv.make_actor_mat(Color(0.75, 0.45, 0.2, 1.0))
 	model = Humanoid.make(look_name, mat)
 	model.gun_ready = 1.0
@@ -294,6 +307,7 @@ func stand_down() -> void:
 func tick(dt: float) -> void:
 	if bark_t > 0.0:
 		bark_t -= dt
+	_strike_cd = maxf(_strike_cd - dt, 0.0)
 	if _down_delay >= 0.0:
 		_down_delay -= dt
 		if _down_delay < 0.0:
@@ -562,7 +576,7 @@ func _follow(speed: float, dt: float) -> bool:
 # ---------------------------------------------------------------- damage --
 
 func can_takedown(p: Player) -> bool:
-	if state == St.DOWN or _down_delay >= 0.0:
+	if state == St.DOWN or _down_delay >= 0.0 or _strike_cd > 0.0:
 		return false
 	if state == St.BLIND:
 		return true
@@ -574,6 +588,18 @@ func can_takedown(p: Player) -> bool:
 
 
 func take_down(_by: Player) -> void:
+	if boss and hp > 3:
+		# too strong to drop in one move: each clean strike takes a third
+		hp -= 3
+		_strike_cd = 3.5
+		_blind_t = 0.0
+		hit_flash()
+		model.play("hit")
+		Snd.play_at("takedown", pos, 20.0, -2.0)
+		stage.shake(0.25)
+		_say("Good. Again.")
+		stage.raise_alert(_by.pos, self)
+		return
 	_down_delay = 0.16
 	sees = false
 	aware = 0.0
@@ -604,7 +630,7 @@ func dive_ok() -> bool:
 
 
 func on_dive(_p: Player) -> void:
-	_blind_t = 8.0
+	_blind_t = 8.0 if not boss else 4.0
 	aware = 0.0
 	sees = false
 	_say("—static—")
