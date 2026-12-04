@@ -59,6 +59,14 @@ func flash(col: Color) -> void:
 	_flash = col
 
 
+var _black := 0.0
+
+
+## Cut to black and fade back (lift rides, scene jumps).
+func blackout(sec: float) -> void:
+	_black = sec
+
+
 func toast(text: String) -> void:
 	_toasts.append({"text": text, "t": 2.8})
 	if _toasts.size() > 4:
@@ -191,6 +199,7 @@ func _process(delta: float) -> void:
 	_letter = move_toward(_letter, 1.0 if _letter_on else 0.0, delta * 3.0)
 	if _intro_t >= 0.0:
 		_intro_t += delta
+	_black = maxf(_black - delta, 0.0)
 	if _clear_t >= 0.0:
 		_clear_t += delta
 	if _options:
@@ -246,10 +255,21 @@ func _draw_hud() -> void:
 		_draw_objective()
 		_draw_prompt(p)
 		_draw_reticle(p)
+		if p.choking:
+			var cr := Rect2(190, 150, 100, 7)
+			c.draw_rect(cr.grow(1), Color(G.C_BG, 0.85))
+			c.draw_rect(cr.grow(1), G.C_LINE, false, 1.0)
+			c.draw_rect(Rect2(cr.position, Vector2(cr.size.x * clampf(p.choke, 0.0, 1.0), cr.size.y)), G.C_AMBER)
+			if fmod(_t, 0.3) < 0.18:
+				G.draw_text(c, Vector2(240, 160), "TAP %s" % G.glyph("interact"), G.C_TEXT, 1)
+		if stage.blend > 0.05:
+			G.draw_text(c, Vector2(240, 248), "- BLENDING IN -", Color(G.C_TEAL, stage.blend), 1)
 		_draw_radio()
 		_draw_hint()
 		_draw_toasts()
 		_draw_crosshair(p)
+	if _black > 0.0:
+		c.draw_rect(Rect2(0, 0, 480, 270), Color(0, 0, 0, clampf(_black / 0.35, 0.0, 1.0)))
 		_draw_boss()
 	if _flash.a > 0.0:
 		c.draw_rect(Rect2(0, 0, W, H), _flash)

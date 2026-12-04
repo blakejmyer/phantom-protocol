@@ -97,7 +97,7 @@ data = {
     "music": "infil_b",
     "ambience": {"room": 0.7, "city": 0.15},
     "par": 540.0,
-    "kit": {"gun": True, "camo": False, "dive": False, "blind": False, "ammo": 6, "gel": 1},
+    "kit": {"gun": True, "camo": True, "dive": True, "blind": True, "ammo": 6, "gel": 1},
     "start": "start", "start_dir": 0,
     "guards": [
         {"route": [[9, 24], [29, 25]], "pause": 2.0},

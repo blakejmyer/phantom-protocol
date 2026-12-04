@@ -25,6 +25,12 @@ var boss_name := ""
 var _strike_cd := 0.0
 var temp := false
 var found := false
+var dead := false          # killed (knife, bullets) rather than knocked out
+var hidden := false        # stowed in a locker
+var carried := false
+var held := false          # in a choke hold
+var _wake_t := 0.0
+var _zap_t := 0.0
 var body_goal: Guard = null
 var bark := ""
 var bark_t := 0.0
@@ -173,6 +179,9 @@ func _perceive(dt: float) -> void:
 		var a := absf(angle_difference(ang, to.angle()))
 		if a < fov or d < close:
 			visible = level.los(pos, p.pos, p.crouched)
+	if visible and stage.in_public(p.pos) and stage.phase < 2 and not p.aiming and not p.camo and stage.carrying() == null:
+		# on a public street she is one more pedestrian until she gives them a reason
+		visible = false
 	if visible and p.camo and kind != "seeker":
 		if d > p.camo_reveal_dist():
 			visible = false
@@ -189,6 +198,9 @@ func _perceive(dt: float) -> void:
 			rate *= 1.7
 		if stage.phase != 0:
 			rate *= 1.25
+		if stage.blend > 0.0 and d > 2.2:
+			# one face in a moving crowd: very hard to pick out
+			rate *= lerpf(1.0, 0.06, stage.blend)
 		rate *= [0.72, 1.0, 1.35][G.difficulty()]
 		if state == St.COMBAT:
 			aware = 1.0
@@ -235,7 +247,7 @@ func _check_bodies() -> void:
 	if state == St.COMBAT or state == St.DOWN or state == St.BLIND or body_goal != null:
 		return
 	for b in stage.guards:
-		if b == self or b.state != St.DOWN or b.found:
+		if b == self or b.state != St.DOWN or b.found or b.hidden or b.carried:
 			continue
 		if can_see_point(b.pos, true, 8.5):
 			body_goal = b
@@ -313,8 +325,23 @@ func tick(dt: float) -> void:
 		if _down_delay < 0.0:
 			_go_down()
 	if state == St.DOWN:
+		if _zap_t > 0.0:
+			_zap_t -= dt
+			if randf() < dt * 14.0:
+				stage.fx.spark(pos + Vector2(randf_range(-0.5, 0.5), randf_range(-0.5, 0.5)), Color(0.55, 0.8, 1.0), randf_range(0.15, 0.6))
+		# the unconscious come round eventually, unless they have been put away
+		if not dead and not hidden and not carried and not boss:
+			_wake_t -= dt
+			if _wake_t <= 0.0:
+				wake()
+				return
 		model.animate(dt)
 		update_material(dt)
+		return
+	if held:
+		model.animate(dt)
+		update_material(dt)
+		sync()
 		return
 	_perceive(dt)
 	_body_check -= dt
@@ -425,6 +452,13 @@ func _tick_investigate(dt: float) -> void:
 			body_goal.found = true
 			var b := body_goal
 			body_goal = null
+			if not b.dead:
+				# only out cold: shake him awake, both now on edge
+				_say("Hey. Hey! Get up!")
+				b.wake()
+				stage.set_tense(25.0)
+				begin_search(b.pos, 10.0)
+				return
 			_say("Man down! Sweep the area!")
 			stage.body_found(b, self)
 			return
@@ -596,7 +630,40 @@ func can_takedown(p: Player) -> bool:
 	return true
 
 
-func take_down(_by: Player) -> void:
+## Get back up after being knocked out, groggy and suspicious.
+func wake() -> void:
+	if state != St.DOWN or dead:
+		return
+	alive = true
+	found = false
+	hp = maxi(hp, 1)
+	_cone.visible = true
+	_shadow.visible = true
+	model.pose = ""
+	model.set_visor(Color(0.45, 0.95, 0.85))
+	_say(["Ugh... what hit me?", "Who... who did that?", "My head..."].pick_random())
+	state = St.RETURN
+	begin_search(pos, 12.0)
+	stage.on_guard_woke(self)
+
+
+func grab() -> void:
+	held = true
+	sees = false
+	aware = 0.0
+	_cone.visible = false
+	model.play("confused")
+
+
+func release() -> void:
+	held = false
+	_cone.visible = true
+	model.pose = ""
+	stage.raise_alert(stage.player.pos, self)
+
+
+func take_down(_by: Player, how := "choke") -> void:
+	held = false
 	if boss and hp > 3:
 		# too strong to drop in one move: each clean strike takes a third
 		hp -= 3
@@ -612,8 +679,18 @@ func take_down(_by: Player) -> void:
 	_down_delay = 0.16
 	sees = false
 	aware = 0.0
-	Snd.play_at("takedown", pos, 20.0, -2.0)
-	stage.emit_noise(pos, 2.6, "scuffle", self)
+	dead = how == "knife"
+	_wake_t = [75.0, 55.0, 40.0][G.difficulty()]
+	if how == "shock":
+		_zap_t = 1.2
+		Snd.play_at("shock", pos, 24.0, -1.0)
+		stage.emit_noise(pos, 5.5, "knock", self)
+	elif how == "knife":
+		stage.emit_noise(pos, 2.6, "scuffle", self)
+	else:
+		Snd.play_at("takedown", pos, 20.0, -6.0)
+	if dead:
+		stage.stats["kills"] += 1
 
 
 func on_shot(dmg: int, from: Vector2) -> void:
@@ -627,6 +704,8 @@ func on_shot(dmg: int, from: Vector2) -> void:
 	hp -= d
 	Snd.play_at("hit", pos, 26.0, -3.0)
 	if hp <= 0:
+		dead = true
+		stage.stats["kills"] += 1
 		_go_down()
 		stage.stats["shot_down"] += 1
 	else:

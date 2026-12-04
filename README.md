@@ -13,13 +13,17 @@ soundtrack and effects are synthesised by the scripts in `tools/audio`.
 
 ## The game
 
-- **Eight stages**: backstreets, a corporate tower, a container port, an
+- **Eight stages**: a crowded daytime market street, a corporate tower, a container port, an
   underground clinic, a maglev at speed, a government annex, flooded slums and
   the core under the bay. Each adds a mechanic and moves the story on.
 - **Stealth first**: guards patrol, hear, investigate, find bodies, call it in
   and search. Vision cones are drawn on the floor. Cameras, laser gates,
   searchlights, drones and turrets fill in the rest.
-- **Your kit**: silent takedowns, a suppressed sidearm, knocking to lure, an
+- **Takedowns**: choke a guard out, drop him with the shock tool, or use the
+  laser knife. Only the knife kills. The unconscious wake up, so carry bodies
+  out of sight or stow them in lockers.
+- **VR Missions**: a bare training deck on the title menu for trying all of it.
+- **Your kit**: a suppressed sidearm, knocking to lure, an
   optical-camo weave, and a remote "dive" that puts machines to sleep and later
   blinds people.
 - **More than one way**: every objective has at least two routes (a keycard or
@@ -36,7 +40,10 @@ soundtrack and effects are synthesised by the scripts in `tools/audio`.
 | Move | WASD | Left stick |
 | Walk quietly | Shift (hold) | Tilt gently, or L3 |
 | Crouch, or roll while running | C or Ctrl | Circle |
-| Interact, knife takedown | E | Cross |
+| Interact, carry or drop a body | E | Cross |
+| Next to a guard: choke (tap) | E | Cross |
+| Next to a guard: laser knife (kills) | Q | Square |
+| Next to a guard: shock tool | Space | Triangle |
 | Knock on a wall (lure) | Q | Square |
 | Silencer on / off | X | D-pad up |
 | Aim view: top-down / over shoulder | V | R3 |

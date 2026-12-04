@@ -153,6 +153,18 @@ def knife():
     return fade(sat(hum + buzz + slash + sizzle + thud, 1.4), 0.002, 0.06)
 
 
+@sfx(0.85, 0.1, 0.5)
+def shock():
+    # contact stunner: a hard snap, then crackling arcs dying away
+    n = n_samples(0.9)
+    t = np.arange(n) / SR
+    gate = (np.sin(2 * np.pi * 47 * t) > 0.2) * (np.sin(2 * np.pi * 13.3 * t + 1.0) > -0.6)
+    arcs = hp(noise(n), 2600, 1) * gate * np.exp(-t / 0.3) * 1.2
+    buzz = np.sign(np.sin(2 * np.pi * 118 * t)) * np.exp(-t / 0.22) * 0.35
+    snap = hp(noise(n), 1200, 1) * np.exp(-t / 0.012) * 1.6
+    return fade(sat(arcs + buzz + snap, 1.6), 0.0005, 0.08)
+
+
 @sfx(0.8)
 def takedown():
     n = n_samples(0.42)

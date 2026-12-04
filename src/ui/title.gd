@@ -62,6 +62,9 @@ func _build_main() -> void:
 			G.new_game())
 	if _has_progress():
 		_menu.add("STAGE SELECT", _open_stages)
+	_menu.add("VR MISSIONS", func() -> void:
+		G.flow = {"stage": 0, "story": false}
+		G.to_stage(0))
 	_menu.add("ARCHIVE", func() -> void:
 		_mode = "archive"
 		_archive_sel = 0)

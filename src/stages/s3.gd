@@ -13,7 +13,7 @@ const DATA := {
 	"music": "infil_c",
 	"ambience": {"sea": 0.7, "rain": 0.45},
 	"par": 600.0,
-	"kit": {"gun": true, "camo": true, "dive": false, "blind": false, "ammo": 8, "gel": 1},
+	"kit": {"gun": true, "camo": true, "dive": true, "blind": true, "ammo": 8, "gel": 1},
 	"start": "start",
 	"start_dir": -90,
 	"reinforce": {"at": [[3, 8], [50, 3]], "waves": 2},

@@ -13,7 +13,7 @@ const DATA := {
 	"music": "infil_d",
 	"ambience": {"room": 0.8, "drip": 0.4},
 	"par": 600.0,
-	"kit": {"gun": true, "camo": true, "dive": true, "blind": false, "ammo": 8, "gel": 1},
+	"kit": {"gun": true, "camo": true, "dive": true, "blind": true, "ammo": 8, "gel": 1},
 	"start": "start",
 	"start_dir": 0,
 	"npcs": [{"at": "ishi_npc", "look": "ishimine", "dir": 90, "id": "ishimine"}],

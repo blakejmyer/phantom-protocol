@@ -18,6 +18,9 @@ var level: Level
 var player: Player
 var guards: Array = []
 var devices: Array = []
+var civs: Array = []
+var lockers: Array = []
+var blend := 0.0            # 0..1 how well the crowd is hiding the player
 var npcs: Array = []
 var interactables: Array = []
 var pickups: Array = []
@@ -39,7 +42,7 @@ var timer := -1.0
 var timer_label := ""
 var stats := {
 	"alerts": 0, "takedowns": 0, "shots": 0, "shot_down": 0, "damage": 0.0, "deaths": 0,
-	"bodies": 0, "shards": 0, "dives": 0, "noises": 0, "spotted": 0, "hacks": 0,
+	"bodies": 0, "shards": 0, "dives": 0, "noises": 0, "spotted": 0, "hacks": 0, "kills": 0,
 }
 
 var _queue: Array = []
@@ -107,6 +110,18 @@ func _ready() -> void:
 		_add_device(Turret.new(), def)
 	for def in data.get("npcs", []):
 		_add_npc(def)
+	for def in data.get("ports", []):
+		_add_device(Port.new(), def)
+	for def in data.get("lockers", []):
+		var lk := Locker.new()
+		add_child(lk)
+		lk.init(level, def)
+		lockers.append(lk)
+	for def in data.get("civilians", []):
+		var cv := Civilian.new()
+		add_child(cv)
+		cv.init(self, level, def, civs.size())
+		civs.append(cv)
 	for def in data.get("terminals", []):
 		var t := Terminal.new()
 		add_child(t)
@@ -295,6 +310,18 @@ func _tick_world(dt: float, control: bool, frozen_ai := false) -> void:
 			g.update_material(dt)
 	for pk in pickups:
 		pk.tick(dt)
+	if not civs.is_empty():
+		var near := 0
+		for cv in civs:
+			if not frozen_ai:
+				cv.tick(dt)
+			else:
+				cv.model.animate(dt)
+				cv.update_material(dt)
+			if not cv.panicked() and cv.pos.distance_to(player.pos) < 2.8:
+				near += 1
+		var hidden := near >= 2 and not player.running and not player.aiming and not player.rolling and phase != Phase.CONTACT
+		blend = move_toward(blend, 1.0 if hidden else 0.0, dt * (2.5 if hidden else 4.0))
 	for n in npcs:
 		n.model.animate(dt)
 		n.update_material(dt)
@@ -425,6 +452,12 @@ func on_guard_down(_g: Guard) -> void:
 		_fire("boss_down")
 
 
+func on_guard_woke(_g: Guard) -> void:
+	_refresh_actors()
+	if phase < Phase.TENSE:
+		set_tense(20.0)
+
+
 func active_boss() -> Guard:
 	for g in guards:
 		if g.boss and g.state != Guard.St.DOWN:
@@ -498,6 +531,9 @@ func fire_bullet(shooter: Actor, from: Vector2, dir: Vector2, _by_player: bool) 
 		level.add_dyn(Vector3(from.x, 1.3, from.y), Color(1.0, 0.8, 0.5), 4.5, 0.07)
 		Snd.play("shot", -2.0, randf_range(0.96, 1.04))
 		emit_noise(shooter.pos, 9.0, "shot", shooter)
+		for cv in civs:
+			if cv.pos.distance_to(shooter.pos) < 14.0:
+				cv.scare(shooter.pos)
 	if best:
 		fx.spark(end, Color(1.0, 0.6, 0.4))
 		best.on_shot(1, shooter.pos)
@@ -538,11 +574,60 @@ func nearest_interactable(p: Player) -> Node:
 	return best
 
 
+## Public ground (stage "public" rects, in tiles): guards do not react to an
+## unarmed pedestrian there.
+func in_public(p: Vector2) -> bool:
+	var t := level.tile(p)
+	for r in data.get("public", []):
+		if t.x >= int(r[0]) and t.y >= int(r[1]) and t.x <= int(r[2]) and t.y <= int(r[3]):
+			return true
+	return false
+
+
+## The body the player is carrying, if any.
+func carrying() -> Guard:
+	return player.carried
+
+
+## A bystander has seen something frightening: nearby guards come to look.
+func on_civilian_panic(cv: Civilian) -> void:
+	stats["noises"] += 1
+	for other in civs:
+		if other != cv and not other.panicked() and other.pos.distance_to(cv.pos) < 5.0 and randf() < 0.7:
+			other.scare(cv.pos + (cv.pos - other.pos) * -0.2)
+	for g in guards:
+		g.hear(cv.pos, 13.0, "scream")
+	if phase < Phase.TENSE:
+		set_tense(16.0)
+
+
+func on_mark_hacked(cv: Civilian) -> void:
+	stats["hacks"] += 1
+	for a in cv.actions:
+		_queue.append(a)
+	if cv.objective != "":
+		complete_objective(cv.objective)
+	_fire("hack:" + cv.id)
+
+
+func on_port(pt: Port) -> void:
+	stats["hacks"] += 1
+	Snd.play("unlock", -4.0)
+	for a in pt.actions:
+		_queue.append(a)
+	if pt.objective != "":
+		complete_objective(pt.objective)
+	_fire("hack:" + pt.id)
+
+
 func find_dive_target(p: Player) -> Node:
 	var best: Node = null
 	var best_score := INF
 	var cands: Array = devices.duplicate()
 	cands.append_array(guards)
+	for cv in civs:
+		if cv.hackable:
+			cands.append(cv)
 	var facing := p.aim_ang if p.aiming else p.ang
 	for c in cands:
 		if not c.dive_ok():
@@ -774,6 +859,16 @@ func _do(a: Array) -> bool:
 			timer_label = a[2] if a.size() > 2 else "TIME"
 		"timer_stop":
 			timer = -1.0
+		"warp":
+			# lift ride or similar: black out, move, fade back in
+			var wp: Vector2 = level._at(a[1])
+			player.place(wp, deg_to_rad(float(a[2])) if a.size() > 2 else player.ang)
+			player.vel = Vector2.ZERO
+			player.aim_ang = player.ang
+			_focus = Vector3(wp.x, 0.9, wp.y)
+			if not _silent:
+				hud.blackout(0.9)
+				Snd.play("door", -2.0, 0.6)
 		"strobe":
 			var p: Vector2 = level._at(a[1])
 			var c: Color = Themes.light_color(a[2] if a.size() > 2 else "red")
@@ -921,6 +1016,7 @@ func _finish() -> void:
 	score -= int(float(stats["damage"]) * 8.0)
 	score -= int(stats["shots"]) * 40
 	score -= int(stats["bodies"]) * 300
+	score -= int(stats["kills"]) * 200
 	score += int(stats["shards"]) * 250
 	var ghost: bool = stats["alerts"] == 0 and stats["takedowns"] == 0 and stats["shot_down"] == 0
 	if ghost:
@@ -948,11 +1044,15 @@ func _finish() -> void:
 		if pk.get("kind", "") == "shard":
 			total += 1
 	res["shards_total"] = total
-	res["new_best"] = G.record_result(id, res)
+	res["new_best"] = G.record_result(id, res) if id > 0 else false
 	G.last_result = res
 	Snd.play("complete", -2.0)
 	Snd.stop_music()
 	hud.show_clear()
+	if id == 0 and not G.debug.has("bot"):
+		# VR deck: nothing is scored, straight back to the menu
+		get_tree().create_timer(1.6).timeout.connect(func() -> void: G.to_title())
+		return
 	get_tree().create_timer(2.4).timeout.connect(func() -> void: G.to_results())
 
 

@@ -19,6 +19,8 @@ const HEAL_AMOUNT := 50.0
 const ROLL_TIME := 0.46
 const ROLL_SPEED := 9.0
 const SUPP_SHOTS := 18
+const SHOCK_COST := 22.0
+const CARRY_SPEED := 2.3
 
 var vel := Vector2.ZERO
 var crouched := false
@@ -43,6 +45,7 @@ var god := false
 var rolling := false
 var suppressed := false
 var supp_left := SUPP_SHOTS
+var carried: Guard = null   # body being carried
 var tp_aim := false         # over-the-shoulder aiming is active this frame
 
 var _step := 0.0
@@ -61,6 +64,10 @@ var _roll_t := 0.0
 var _roll_cd := 0.0
 var _roll_dir := Vector2.ZERO
 var _roll_was_crouched := false
+var choking: Guard = null
+var choke := 0.0            # 0..1 progress of a choke hold
+var _choke_t := 0.0
+var _act_cd := 0.0
 
 
 func init(s: Node, lv: Level, p: Vector2, a: float) -> void:
@@ -105,10 +112,13 @@ func tick(dt: float, control: bool) -> void:
 	if rolling:
 		_tick_roll(dt)
 		return
+	if choking:
+		_tick_choke(dt, control)
+		return
 
 	# ---- stance: the crouch button rolls when pressed at a run
 	if control and Input.is_action_just_pressed("crouch"):
-		if running and not crouched and _roll_cd <= 0.0 and vel.length() > WALK_SPEED:
+		if running and not crouched and _roll_cd <= 0.0 and vel.length() > WALK_SPEED and carried == null:
 			_start_roll()
 			_tick_roll(dt)
 			return
@@ -126,7 +136,7 @@ func tick(dt: float, control: bool) -> void:
 		mv = Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	var mag := minf(mv.length(), 1.0)
 	var was_aiming := aiming
-	aiming = control and kit["gun"] and Input.is_action_pressed("aim")
+	aiming = control and kit["gun"] and Input.is_action_pressed("aim") and carried == null
 	tp_aim = aiming and int(G.settings.get("aim_view", 0)) == 1
 	var want: Vector2
 	if tp_aim:
@@ -162,7 +172,9 @@ func tick(dt: float, control: bool) -> void:
 
 	# ---- movement
 	var top := RUN_SPEED
-	if aiming or hold_kind == "dive":
+	if carried:
+		top = CARRY_SPEED
+	elif aiming or hold_kind == "dive":
 		top = AIM_SPEED
 	elif crouched:
 		top = CROUCH_SPEED
@@ -196,11 +208,17 @@ func tick(dt: float, control: bool) -> void:
 	# ---- actions
 	if control:
 		_find_prompt()
-		if Input.is_action_just_pressed("interact"):
+		var td: bool = prompt.get("kind", "") == "takedown"
+		_act_cd = maxf(_act_cd - dt, 0.0)
+		if Input.is_action_just_pressed("interact") and _act_cd <= 0.0:
 			_interact()
-		if Input.is_action_just_pressed("knock") and _knock_cd <= 0.0:
+		if Input.is_action_just_pressed("knock") and td:
+			_strike(prompt["node"], "knife")
+		elif Input.is_action_just_pressed("knock") and _knock_cd <= 0.0 and carried == null:
 			_knock()
-		if Input.is_action_just_pressed("camo"):
+		if Input.is_action_just_pressed("camo") and td:
+			_strike(prompt["node"], "shock")
+		elif Input.is_action_just_pressed("camo"):
 			_toggle_camo()
 		if Input.is_action_just_pressed("heal"):
 			_heal()
@@ -222,6 +240,15 @@ func tick(dt: float, control: bool) -> void:
 		_regen_wait -= dt
 	else:
 		energy = minf(energy + ENERGY_REGEN * dt, 100.0)
+
+	if carried:
+		# over the shoulder
+		carried.pos = pos
+		carried.ang = ang + PI * 0.5
+		carried.sync()
+		carried.position.y = 0.95
+		if camo:
+			set_camo(false)
 
 	# ---- presentation
 	model.move = real_speed / RUN_SPEED * (1.6 if crouched else 1.1)
@@ -332,8 +359,23 @@ func _find_prompt() -> void:
 			if d < best_d and level.los(pos, g.pos):
 				best_d = d
 				best = g
+	if carried:
+		var lk := _locker_near()
+		prompt = {"kind": "drop", "node": lk, "text": "STOW BODY IN LOCKER" if lk else "DROP BODY", "action": "interact"}
+		return
 	if best:
-		prompt = {"kind": "takedown", "node": best, "text": "TAKEDOWN", "action": "interact"}
+		prompt = {"kind": "takedown", "node": best, "action": "interact",
+			"text": "CHOKE (TAP)   %s KNIFE   %s SHOCK" % [G.glyph("knock"), G.glyph("camo")]}
+		return
+	# a body on the floor can be picked up and moved
+	var body: Guard = null
+	var bd := 1.5
+	for g in stage.guards:
+		if g.state == Guard.St.DOWN and not g.hidden and not g.boss and pos.distance_to(g.pos) < bd:
+			bd = pos.distance_to(g.pos)
+			body = g
+	if body:
+		prompt = {"kind": "carry", "node": body, "text": "CARRY BODY", "action": "interact"}
 		return
 	var it: Node = stage.nearest_interactable(self)
 	if it:
@@ -344,21 +386,33 @@ func _interact() -> void:
 	if prompt.is_empty():
 		return
 	if prompt["kind"] == "takedown":
-		var g: Guard = prompt["node"]
-		busy = 0.5
-		vel = Vector2.ZERO
-		ang = (g.pos - pos).angle()
-		model.play("strike")
-		Snd.play_at("knife", pos, 18.0, -1.0, randf_range(0.96, 1.05))
-		var kp := pos + Vector2(cos(ang), sin(ang)) * 0.7
-		level.add_dyn(Vector3(kp.x, 1.2, kp.y), Color(0.3, 0.6, 1.0), 4.0, 0.28)
-		stage.fx.slash(pos, ang)
-		g.take_down(self)
-		stage.stats["takedowns"] += 1
-		stage.hitstop(0.07)
-		G.rumble(0.3, 0.6, 0.15)
+		var tg: Guard = prompt["node"]
+		if tg.boss or G.debug.has("bot"):
+			_strike(tg, "knife")
+		else:
+			_start_choke(tg)
+	elif prompt["kind"] == "carry":
+		carried = prompt["node"]
+		carried.carried = true
+		crouched = false
+		Snd.play("cloth", -4.0, 0.7)
 		if camo:
 			set_camo(false)
+	elif prompt["kind"] == "drop":
+		var lk: Locker = prompt["node"]
+		var g: Guard = carried
+		carried = null
+		g.carried = false
+		if lk:
+			g.hidden = true
+			g.visible = false
+			lk.stow()
+			Snd.play("door", -3.0, 1.3)
+			stage.hud.toast("BODY STOWED")
+		else:
+			g.place(pos + dir() * 0.7, ang)
+			g.model.position.y = 0.0
+			Snd.play_at("body", pos, 14.0, -8.0)
 	elif prompt["kind"] == "use":
 		var it: Node = prompt["node"]
 		if it.hold_time <= 0.0:
@@ -412,6 +466,91 @@ func _update_holds(dt: float, control: bool) -> void:
 			Snd.play("dive", -3.0)
 		hold_kind = ""
 		model.play("")
+
+
+func _locker_near() -> Locker:
+	for lk in stage.lockers:
+		if not lk.full and pos.distance_to(lk.pos) < 1.6:
+			return lk
+	return null
+
+
+## Knife (lethal) or shock tool (knock-out): one button, done at once.
+func _strike(g: Guard, how: String) -> void:
+	if how == "shock":
+		if energy < SHOCK_COST:
+			Snd.play("deny", -8.0)
+			stage.hud.toast("NOT ENOUGH CYBER")
+			return
+		energy -= SHOCK_COST
+		_regen_wait = 1.5
+	busy = 0.5
+	vel = Vector2.ZERO
+	ang = (g.pos - pos).angle()
+	model.play("strike")
+	model.show_knife = how == "knife"
+	var kp := pos + Vector2(cos(ang), sin(ang)) * 0.7
+	if how == "knife":
+		Snd.play_at("knife", pos, 18.0, -1.0, randf_range(0.96, 1.05))
+		level.add_dyn(Vector3(kp.x, 1.2, kp.y), Color(0.3, 0.6, 1.0), 4.0, 0.28)
+		stage.fx.slash(pos, ang)
+	else:
+		level.add_dyn(Vector3(kp.x, 1.2, kp.y), Color(0.6, 0.8, 1.0), 5.0, 0.5)
+	g.take_down(self, how)
+	stage.stats["takedowns"] += 1
+	stage.hitstop(0.07)
+	G.rumble(0.3, 0.6, 0.15)
+	if camo:
+		set_camo(false)
+
+
+## Choke hold: grab, then tap the button until he goes limp. Quiet and
+## non-lethal, but it takes time and she cannot move while it lasts.
+func _start_choke(g: Guard) -> void:
+	choking = g
+	choke = 0.12
+	_choke_t = 0.0
+	vel = Vector2.ZERO
+	ang = (g.pos - pos).angle()
+	g.grab()
+	g.ang = ang
+	g.pos = pos + dir() * 0.55
+	model.pose = "hack"
+	Snd.play("cloth", -3.0, 0.8)
+	if camo:
+		set_camo(false)
+
+
+func _tick_choke(dt: float, control: bool) -> void:
+	_choke_t += dt
+	var g := choking
+	if control and Input.is_action_just_pressed("interact"):
+		choke += 0.115
+		G.rumble(0.2, 0.2, 0.05)
+		g.hit_flash()
+	choke -= dt * 0.16
+	var broke := choke <= 0.0 or _choke_t > 6.0 or g.state == Guard.St.DOWN
+	var let_go := control and Input.get_vector("move_left", "move_right", "move_up", "move_down").length() > 0.8 and _choke_t > 0.4
+	if choke >= 1.0:
+		choking = null
+		model.pose = ""
+		g.take_down(self, "choke")
+		stage.stats["takedowns"] += 1
+		stage.hitstop(0.05)
+		_act_cd = 0.7   # stray taps must not pick the body straight up
+	elif broke or let_go:
+		choking = null
+		model.pose = ""
+		if g.state != Guard.St.DOWN:
+			g.release()
+			if broke:
+				stagger(0.5)
+	running = false
+	model.move = 0.0
+	model.aim = 0.0
+	model.animate(dt)
+	sync()
+	update_material(dt)
 
 
 ## The closest wall within arm's reach: {"dir": unit vector, "at": point}.

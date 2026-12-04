@@ -81,7 +81,7 @@ data = {
     "music": "infil_c",
     "ambience": {"rain": 0.9, "sea": 0.4, "drip": 0.3},
     "par": 660.0,
-    "kit": {"gun": True, "camo": True, "dive": False, "blind": False, "ammo": 6, "gel": 2},
+    "kit": {"gun": True, "camo": True, "dive": True, "blind": True, "ammo": 6, "gel": 2},
     "start": "start", "start_dir": -90,
     "npcs": [{"at": "moth_npc", "look": "moth", "dir": 180, "id": "moth"}],
     "guards": [

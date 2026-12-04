@@ -81,7 +81,7 @@ class Stage:
         head = {k: v for k, v in data.items()}
         for k, v in head.items():
             if k in ("guards", "terminals", "pickups", "objectives", "lights", "props", "events", "cameras",
-                     "lasers", "searchlights", "drones", "turrets"):
+                     "lasers", "searchlights", "drones", "turrets", "civilians", "ports", "lockers"):
                 continue
             out.append("\t%s: %s," % (json.dumps(k), gd(v)))
         ruler = "".join(str(x % 10) + " " for x in range(self.w))
@@ -94,8 +94,8 @@ class Stage:
         for k, v in self.pts.items():
             out.append("\t\t%s: [%d, %d]," % (json.dumps(k), v[0], v[1]))
         out.append("\t},")
-        for k in ("guards", "cameras", "lasers", "searchlights", "drones", "turrets", "terminals", "pickups",
-                  "objectives", "lights", "props", "events"):
+        for k in ("guards", "cameras", "lasers", "searchlights", "drones", "turrets", "ports", "lockers", "civilians",
+                  "terminals", "pickups", "objectives", "lights", "props", "events"):
             if k not in data:
                 continue
             out.append("\t%s: [" % json.dumps(k))

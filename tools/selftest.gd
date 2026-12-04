@@ -26,6 +26,13 @@ func _tap(action: String, hold := 0.08) -> void:
 	await _wait(0.05)
 
 
+func _snap(name: String) -> void:
+	if DisplayServer.get_name() != "headless":
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("/tmp/snap_%s.png" % name)
+		await get_tree().process_frame
+
+
 func _check(name: String, ok: bool, note := "") -> void:
 	print("%s  %s %s" % ["PASS" if ok else "FAIL", name, note])
 	if not ok:
@@ -59,7 +66,87 @@ func _open_guard() -> Guard:
 	return stage.guards[0]
 
 
+## Round-3 mechanics on the VR deck: choke, shock, knife, carry, locker.
+func _run_vr() -> void:
+	var p: Player = stage.player
+	p.god = true
+	await _wait(0.5)
+	# ghost hack on a person
+	var mark: Civilian = null
+	for c in stage.civs:
+		if c.kind == "mark":
+			mark = c
+	mark.state = Civilian.St.WAIT
+	p.pos = mark.pos + Vector2(0, -1.6)
+	p.ang = PI * 0.5
+	await _wait(0.4)
+	Input.action_press("hack")
+	await _wait(4.0)
+	Input.action_release("hack")
+	_check("mark can be ghost-hacked", mark.hacked, "state %d" % mark.state)
+	var g := _guard(0)
+	_freeze(g)
+	_place(g, 1.1, 180.0)
+	await _wait(0.2)
+	_check("takedown prompt offers choke", p.prompt.get("kind", "") == "takedown", str(p.prompt.get("text", "")))
+	await _tap("interact")
+	await _snap("choke")
+	_check("choke hold starts", p.choking == g and g.held, "held %s" % g.held)
+	for i in 12:
+		await _tap("interact", 0.04)
+	_check("mashing finishes the choke", p.choking == null and g.state == Guard.St.DOWN and not g.dead, "state %d choke %.2f" % [g.state, p.choke])
+	await _wait(0.8)
+	_check("carry prompt by a body", p.prompt.get("kind", "") == "carry", str(p.prompt))
+	await _tap("interact")
+	await _snap("carry")
+	_check("body is carried", p.carried == g and g.carried)
+	var lk: Locker = stage.lockers[0]
+	p.pos = lk.pos + Vector2(0, 1.2)
+	await _wait(0.3)
+	await _snap("locker")
+	_check("locker prompt while carrying", p.prompt.get("text", "") == "STOW BODY IN LOCKER", str(p.prompt.get("text", "")))
+	await _tap("interact")
+	_check("body stowed", p.carried == null and g.hidden and lk.full, "%s cd %.2f mode %s busy %.2f" % [p.prompt, p._act_cd, stage.mode, p.busy])
+	# shock
+	var g2 := _guard(1)
+	_freeze(g2)
+	_place(g2, 1.1, 180.0)
+	p.energy = 100.0
+	await _wait(0.8)
+	await _tap("camo")
+	await _wait(0.3)
+	await _snap("shock")
+	await _wait(0.2)
+	_check("shock knocks out, no kill", g2.state == Guard.St.DOWN and not g2.dead and p.energy < 90.0 and not p.camo, "energy %.0f" % p.energy)
+	await _wait(0.8)
+	await _tap("interact")
+	_check("second body carried", p.carried == g2)
+	p.pos = Vector2(20, 24)
+	await _wait(0.3)
+	await _tap("interact")
+	_check("body dropped on floor", p.carried == null and not g2.hidden and g2.pos.distance_to(p.pos) < 1.5, "y %.2f" % g2.position.y)
+	g2._wake_t = 0.5
+	await _wait(3.0)
+	_check("knocked-out guard wakes", g2.state != Guard.St.DOWN, "state %d" % g2.state)
+	# knife
+	var g3 := _guard(2)
+	_freeze(g3)
+	_place(g3, 1.1, 180.0)
+	await _wait(0.8)
+	await _tap("knock")
+	await _wait(0.5)
+	_check("knife kills", g3.state == Guard.St.DOWN and g3.dead and stage.stats["kills"] == 1, "kills %d" % stage.stats["kills"])
+	g3._wake_t = 0.2
+	await _wait(1.5)
+	_check("dead guard stays down", g3.state == Guard.St.DOWN)
+	print("SELFTEST DONE fails=%d" % fails)
+	get_tree().quit(1 if fails else 0)
+
+
 func _run() -> void:
+	if stage.data.get("id", -1) == 0:
+		_run_vr()
+		return
 	var p: Player = stage.player
 	p.kit = {"gun": true, "camo": true, "dive": true, "blind": true}
 	p.ammo = 12

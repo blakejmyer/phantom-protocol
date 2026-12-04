@@ -36,6 +36,14 @@ Low cover hides a crouching player from anything more than a metre away.
 - `"cameras"`, `"turrets"`: `at` (a wall tile), `dir`, `sweep`, `range`.
 - `"lasers"`: `from`, `to`, and `on` / `off` seconds for a timed beam.
 - `"searchlights"`, `"drones"`: `route`, `speed`.
+- `"civilians"`: `route` or `at`, `kind` (`walker`, `vendor`, `child`, `idle`,
+  `mark`), optional `look`. A `mark` can be ghost-hacked: give it `id`, `do`
+  and `objective`.
+- `"ports"`: a dive-able lock on a wall tile: `at`, `id`, `do`, `objective`.
+- `"lockers"`: `at` (a wall tile). One body fits in each.
+- `"public"`: rectangles `[x0, y0, x1, y1]` where she blends into the crowd
+  until she draws a weapon or carries a body.
+- Event action `["warp", point, dir_deg]` moves the player (lifts).
 - `"terminals"`: `at` (a wall tile), `label`, `hold`, then either
   `objective` (completes it) or `do` (a list of actions).
 - `"pickups"`: `kind` is `ammo`, `gel`, `shard`, `key` or `item`.

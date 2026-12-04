@@ -854,6 +854,8 @@ func _build_wall(x: int, y: int, ch: String, hgt: float) -> void:
 				yy += seg
 	# outdoors the roofs catch the sky glow, which keeps them from reading as void
 	var roof_tint := Color(1.75, 1.9, 1.95) if float(theme["wet"]) > 0.0 else Color.WHITE
+	if theme.get("outdoor", false) and float(theme["wet"]) <= 0.0:
+		roof_tint = Color(1.15, 1.15, 1.12)
 	_mb.top(mn, mx + Vector3(0, hgt, 0), Tex.uv(spec[2]), roof_tint)
 
 
@@ -1059,6 +1061,18 @@ func _build_prop(p: Array) -> void:
 			_mb.box(c + off + Vector3(-0.06, 0, -0.06), c + off + Vector3(0.06, 3.7, 0.06), Tex.uv("steel_box"), Tex.uv("steel_box"))
 			_mb.box(c + off + Vector3(-0.7, 3.6, -0.12), c + off + Vector3(0.1, 3.75, 0.12), Tex.uv("steel_box"), Tex.uv("steel_box"), Color.WHITE, true)
 			_mb.bottom(c + off + Vector3(-0.66, 3.59, -0.1), c + off + Vector3(-0.2, 3.59, 0.1), Tex.uv("lamp"), Color(4, 4, 4))
+		"stall":
+			# market stall: four posts and a striped awning over one tile
+			var c := to3(pos)
+			var col: Color = Themes.light_color(p[2] if p.size() > 2 else "amber")
+			var steel := Tex.uv("steel_box")
+			for sx in [-0.85, 0.85]:
+				for sz in [-0.85, 0.85]:
+					_mb.box(c + Vector3(sx - 0.04, 0, sz - 0.04), c + Vector3(sx + 0.04, 2.25, sz + 0.04), steel, steel)
+			for i in 4:
+				var x0 := -1.05 + i * 0.525
+				var tint := Color(col.r * 1.5, col.g * 1.5, col.b * 1.5) if i % 2 == 0 else Color(1.7, 1.7, 1.6)
+				_mb.box(c + Vector3(x0, 2.25, -1.05), c + Vector3(x0 + 0.525, 2.33, 1.05), Tex.uv("white"), Tex.uv("white"), tint, true)
 		"sign":
 			_wall_sign(t, String(p[2]), Themes.light_color(p[3] if p.size() > 3 else "teal"), p[4] if p.size() > 4 else 1.0)
 		"banner":
@@ -1152,7 +1166,7 @@ func _wall_banner(t: Vector2i, text: String, color: Color) -> void:
 ## building outlines read from above, plus scattered plant (AC units, vent
 ## stacks, skylights, pipe runs) on the interior of large roofs.
 func _auto_decor() -> void:
-	if float(theme["wet"]) <= 0.0:
+	if float(theme["wet"]) <= 0.0 and not theme.get("outdoor", false):
 		return
 	var steel := Tex.uv("steel_box")
 	var lip_tint := Color(1.25, 1.3, 1.3)

@@ -22,9 +22,12 @@ const SPEAKERS := {
 }
 
 const HINTS := {
+	"vr": "VR deck. Bays for CQC, bodies, armour, crowds and devices. In reach of a guard: tap [interact] to choke, [knock] for the knife, [camo] for the shock tool. [interact] by a body carries it.",
+	"crowd": "Guards ignore you on the open street. Past it, walk with the crowd: two people beside you and you are just another face. Running or a drawn gun breaks it.",
+	"ghost": "People can be dived too. Hold [hack] on a guard to jam his eyes, or on a marked target to read his mind.",
 	"move": "[move] to move. Hold [sneak] to walk silently. Running is fast, but guards hear it.",
 	"cones": "The lit wedge is what a guard can see. [crouch] to crouch behind low cover. Press it while running to roll.",
-	"takedown": "Get within reach of a guard and press [interact] for a takedown. It works from any side. [silencer] fits the silencer.",
+	"takedown": "In reach of a guard: tap [interact] to choke him out, [camo] to shock him, or [knock] for the knife. Only the knife kills. [interact] by a body carries it to a locker.",
 	"camo": "[camo] toggles optical camo. It drains CYBER, and it fails at arm's length or when you run.",
 	"cameras": "Cameras sweep a fixed arc. Stay out of the wedge, shoot the lens, or find the terminal that loops them.",
 	"dive": "Face a camera, drone, beam or turret and hold [hack] to dive it. Each dive costs CYBER.",
@@ -41,10 +44,12 @@ const HINTS := {
 }
 
 const RADIO := {
-	"s1_start": [["oyama", "Haze, you are on the ground. The dead drop is in the courier's back room, north-east."], ["sena", "Copy. Going quiet."]],
-	"s1_yard": [["moth", "Two in the courtyard. Knock on a wall with [knock] if you need them to look away."]],
-	"s1_wafer": [["sena", "I have the wafer."], ["oyama", "Then leave. A black van just stopped on the main street. The canal dock is your way out."]],
-	"s1_gate": [["moth", "Back gate is open. Mind the puddles, they carry sound."]],
+	"s1_start": [["oyama", "Haze, you are on the street. Hoshikawa Continuity is the glass front halfway down the market, north side."], ["sena", "Copy. Walking."]],
+	"s1_alley": [["moth", "Front doors are staffed. There is a service door down the west alley, and one man who thinks he is guarding it. Cloak with [camo], or give him something to look at."]],
+	"s1_door": [["moth", "Lock is yours. Service lift is halfway along that corridor."]],
+	"s1_top": [["oyama", "Forty-fourth floor. The Director is in the glass office at the east end. Do not touch him, Lieutenant. Go in through his eyes."]],
+	"s1_glass": [["moth", "That is him behind the glass. A dive goes through glass. A bullet does not. Hold [hack] when you have a clear line."]],
+	"s1_out": [["oyama", "They know someone was in his head. The lift is locked down."], ["sena", "I saw a terrace."], ["moth", "It is forty-four floors, Sena."], ["sena", "I know how many it is."]],
 
 	"s2_start": [["moth", "Welcome to the sixty-first floor. I left you a present in the maintenance locker."]],
 	"s2_weave": [["moth", "Refractive weave, mark two. It bends light, it does not bend people. Do not bump into anyone."]],
@@ -95,6 +100,13 @@ const RADIO := {
 }
 
 const LINK := {
+	"s1_ghost": [
+		["sys", "GHOST LINE - HOSHIKAWA, DAIGO - UNSECURED"],
+		["nar", "A boardroom. A birthday. A hospital corridor he has paid to forget, still there underneath, like a stain through paint."],
+		["sena", "I am in. He keeps the client ledger in his own head. Copying."],
+		["nar", "Sixty thousand names go past. For a moment one of them is familiar. Then it is gone."],
+		["sena", "...Copy complete. He will remember a headache."],
+	],
 	"s2_kurobe": [
 		["sys", "BUILDING ADDRESS SYSTEM - LEVEL 61"],
 		["kurobe", "You hold your breath before a door. You always did. I taught you to stop, and you never stopped."],
@@ -251,18 +263,19 @@ const SHARDS := {
 const BRIEFINGS := {
 	1: {
 		"lines": [
-			["oyama", "Lieutenant Kirishima. Four hours ago a Shirogane Cybernetics courier walked into a police box in Kabuto Ward and asked for protection. He never walked out."],
-			["oyama", "Before that he left a data wafer at a dead drop: the back room of a courier office, north-east corner of the block. Shirogane's cleaners are already on the street looking for it."],
-			["moth", "Hi. Moth, your analyst. The block is small and wet. Seven men, no cameras. They are contractors, not soldiers, but they are armed and they talk to each other."],
-			["oyama", "Recover the wafer. Extract by the canal dock. Nobody is to know Office Seven was there, so nobody is to see you. Questions?"],
+			["oyama", "Lieutenant Kirishima. Last night a Shirogane Cybernetics courier walked into a police box in Kabuto Ward and asked for protection. He never walked out."],
+			["oyama", "He was selling a client ledger. He did not have it. His employer does: Daigo Hoshikawa, who runs Shirogane's street clinics, keeps the only copy inside his own cyberbrain."],
+			["moth", "Moth, your analyst. Hoshikawa Continuity sits on a market street, and it is lunchtime, so there are four hundred witnesses and you will be walking through all of them. Use that. Nobody looks at a crowd."],
+			["moth", "Front doors are staffed. There is a service door in the alley with a networked lock, a lift, and the Director on forty-four behind a glass wall."],
+			["oyama", "Do not take him. Do not hurt him. Dive him, copy the ledger, and be gone before he finishes his tea. Questions?"],
 			["sena", "None."],
 		],
-		"intel": ["Recover the wafer from the dead drop", "Extract at the canal dock", "Guards investigate noise and missing men", "No lethal force is required"],
+		"intel": ["Cross the market unseen in the crowd", "Dive the service door lock in the alley", "Ghost-hack Director Hoshikawa on 44F", "Leave by the terrace"],
 	},
 	2: {
 		"lines": [
-			["oyama", "The wafer is a client ledger. Thousands of names, each with a service code. It is locked, and the keys are kept on the executive floor of Shirogane Tower."],
-			["moth", "Level sixty-one. Cameras, beam gates, a night shift of nine. Good news: I got a courier to leave a prototype weave in the maintenance locker where you come in. Optical camouflage."],
+			["oyama", "What you took from Hoshikawa is a client ledger. Thousands of names, each with a service code. It is locked, and the keys are kept on the executive floor of Shirogane Tower."],
+			["moth", "Level sixty-one. Cameras, beam gates, a night shift of nine. Good news: I got a courier to leave a mark-two weave in the maintenance locker where you come in. Same cloak, a full charge."],
 			["oyama", "Copy the keys from the archive terminal in the corner office. Shirogane's head of security is a man named Kurobe. You know him."],
 			["sena", "He trained me."],
 			["oyama", "Then you know what he will do when he realises you are in his building. Be gone before that."],
@@ -272,7 +285,7 @@ const BRIEFINGS := {
 	3: {
 		"lines": [
 			["oyama", "The ledger is open. Sixty thousand clients have had memories revised by Shirogane. And one line item nobody can explain: 'Choir, 4,112 units', shipped in batches through Pier Nine."],
-			["moth", "The pier is a floodlit maze. Searchlights, two drones, heavy troopers on the cargo itself. I am writing you a dive routine: point yourself at a machine, think hard, and it goes to sleep."],
+			["moth", "The pier is a floodlit maze. Searchlights, two drones, heavy troopers on the cargo itself. I have hardened your dive routine for military kit: point yourself at a drone or a searchlight, think hard, and it goes to sleep."],
 			["oyama", "Find the manifest in the harbour office. Find their container. Open it. I want to know what a unit of Choir is."],
 			["sena", "And if it is what it sounds like?"],
 			["oyama", "Then we will have a great deal more work to do."],
@@ -336,20 +349,24 @@ const BRIEFINGS := {
 ## lines play. Actors are [look, x, y, facing degrees, pose].
 const CUTSCENES := {
 	"prologue": [
-		{"stage": 1, "from": [4, 13], "to": [30, 13], "time": 26.0, "dist": 17.0, "pitch": 0.62, "lines": [
+		{"stage": 1, "from": [6, 30], "to": [34, 30], "time": 26.0, "dist": 17.0, "pitch": 0.62, "lines": [
 			["nar", "TOKYO. 2041."],
 			["nar", "Forgetting used to be an accident. Now it is a service. For a monthly fee, Shirogane Cybernetics will mend any memory that hurts."],
 			["nar", "Sixty thousand people sleep well because of it. Nobody asks what does the mending."],
 		]},
-		{"stage": 1, "from": [22, 6], "to": [16, 6], "time": 20.0, "dist": 12.0, "pitch": 0.55, "actors": [["sena", 19, 6, 90, ""]], "lines": [
+		{"stage": 1, "from": [22, 26], "to": [16, 27], "time": 20.0, "dist": 12.0, "pitch": 0.55, "actors": [["sena", 19, 27, 90, ""]], "lines": [
 			["nar", "The Cabinet Signals Bureau keeps one small office for problems that cannot appear in a budget. Its people call it Office Seven."],
 			["nar", "Lieutenant Sena Kirishima. Callsign HAZE. Prosthetic right arm, military lattice, eleven years of never being seen."],
-			["nar", "Tonight a dead man left her something in the rain."],
+			["nar", "Today a dead man's secret is walking around in someone else's head. She has been sent to read it."],
 		]},
 	],
 	"post1": [
-		{"stage": 1, "from": [37, 18], "to": [37, 8], "time": 16.0, "dist": 14.0, "pitch": 0.6, "lines": [
-			["moth", "Wafer is reading. It is a ledger. Names, dates, service tiers. Sena, there are a lot of names."],
+		{"stage": 1, "from": [47, 9], "to": [48, 3], "time": 12.0, "dist": 11.0, "pitch": 0.5, "actors": [["sena", 49, 5, 0, ""]], "lines": [
+			["nar", "She steps off the forty-fourth floor as if it were a kerb."],
+			["nar", "Halfway down, the city loses sight of her."],
+		]},
+		{"stage": 1, "from": [10, 30], "to": [30, 30], "time": 16.0, "dist": 16.0, "pitch": 0.6, "lines": [
+			["moth", "Copy is reading. It is a ledger. Names, dates, service tiers. Sena, there are a lot of names."],
 			["oyama", "Locked?"],
 			["moth", "Tight. The keys never left Shirogane Tower."],
 			["oyama", "Then that is where the Lieutenant is going."],

@@ -59,7 +59,7 @@ data = {
     "music": "infil_c",
     "ambience": {"sea": 0.7, "rain": 0.45},
     "par": 600.0,
-    "kit": {"gun": True, "camo": True, "dive": False, "blind": False, "ammo": 8, "gel": 1},
+    "kit": {"gun": True, "camo": True, "dive": True, "blind": True, "ammo": 8, "gel": 1},
     "start": "start", "start_dir": -90,
     "guards": [
         {"route": [[8, 21], [30, 21]], "pause": 2.2},

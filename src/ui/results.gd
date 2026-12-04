@@ -15,7 +15,7 @@ func _ready() -> void:
 	if _r.is_empty():
 		# opened directly with --scene=results: show a representative sheet
 		_r = {"stage": 3, "time": 412.0, "score": 8450, "rank": "A", "ghost": false, "par": 480.0, "ending": "",
-			"difficulty": 1, "alerts": 1, "takedowns": 4, "shot_down": 0, "shots": 2, "damage": 18.0, "bodies": 0,
+			"difficulty": 1, "alerts": 1, "takedowns": 4, "kills": 1, "shot_down": 0, "shots": 2, "damage": 18.0, "bodies": 0,
 			"noises": 2, "dives": 3, "shards": 2, "shards_total": 3, "new_best": true, "retries": 0}
 	var layer := CanvasLayer.new()
 	add_child(layer)
@@ -64,7 +64,8 @@ func _draw() -> void:
 	_row(0, "TIME", G.fmt_time(time), G.C_TEXT if time <= par else G.C_AMBER)
 	_row(1, "PAR TIME", G.fmt_time(par), G.C_DIM)
 	_row(2, "ALERTS", str(int(_r.get("alerts", 0))), G.C_TEXT if int(_r.get("alerts", 0)) == 0 else G.C_RED)
-	_row(3, "TAKEDOWNS", str(int(_r.get("takedowns", 0))))
+	var kills := int(_r.get("kills", 0))
+	_row(3, "TAKEDOWNS / KILLS", "%d / %d" % [int(_r.get("takedowns", 0)), kills], G.C_TEXT if kills == 0 else G.C_AMBER)
 	_row(4, "SHOTS FIRED", str(int(_r.get("shots", 0))))
 	_row(5, "DAMAGE TAKEN", str(int(_r.get("damage", 0.0))))
 	_row(6, "RETRIES", str(int(_r.get("deaths", 0))))

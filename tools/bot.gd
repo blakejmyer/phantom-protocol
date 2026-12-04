@@ -97,6 +97,13 @@ func _process(dt: float) -> void:
 	var d := target - p
 	var kind: String = o.get("kind", "")
 	var close := p.distance_to(goal) < 1.5
+	if o.has("dive") and p.distance_to(goal) < 2.0:
+		# a dive objective: face the thing and hold the hack button
+		var tgt: Vector2 = lv._at(o["dive"])
+		stage.player.ang = (tgt - p).angle()
+		stage.player.energy = 100.0
+		Input.action_press("hack")
+		return
 	if close and (kind == "terminal" or kind == "use"):
 		Input.action_press("interact")
 	elif d.length() > 0.12:

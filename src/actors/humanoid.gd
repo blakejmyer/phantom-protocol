@@ -52,6 +52,57 @@ const LOOKS := {
 		"boots": Color(0.80, 0.82, 0.78), "helmet": Color(0.84, 0.86, 0.80), "visor": true, "gun": "smg",
 		"pads": true, "mask": true,
 	},
+	# ---- the public
+	"civ_suit": {
+		"skin": Color(0.80, 0.68, 0.58), "hair": Color(0.10, 0.10, 0.11), "hair_style": "crop",
+		"top": Color(0.20, 0.22, 0.27), "top2": Color(0.82, 0.82, 0.78), "legs": Color(0.17, 0.18, 0.22),
+		"boots": Color(0.07, 0.07, 0.08), "tie": true,
+	},
+	"civ_office": {
+		"skin": Color(0.88, 0.76, 0.68), "hair": Color(0.16, 0.12, 0.11), "hair_style": "long", "fem": true,
+		"top": Color(0.80, 0.80, 0.74), "under": Color(0.24, 0.26, 0.32), "top2": Color(0.3, 0.3, 0.3), "legs": Color(0.24, 0.26, 0.32),
+		"boots": Color(0.10, 0.09, 0.09),
+	},
+	"civ_coat": {
+		"skin": Color(0.84, 0.72, 0.64), "hair": Color(0.30, 0.22, 0.16), "hair_style": "bun", "fem": true,
+		"top": Color(0.62, 0.52, 0.40), "top2": Color(0.4, 0.3, 0.2), "legs": Color(0.20, 0.20, 0.22),
+		"boots": Color(0.16, 0.12, 0.10), "coat": true,
+	},
+	"civ_casual": {
+		"skin": Color(0.78, 0.66, 0.56), "hair": Color(0.12, 0.11, 0.10), "hair_style": "messy",
+		"top": Color(0.48, 0.30, 0.26), "top2": Color(0.3, 0.3, 0.3), "legs": Color(0.26, 0.32, 0.40),
+		"boots": Color(0.74, 0.74, 0.70),
+	},
+	"civ_elder": {
+		"skin": Color(0.80, 0.70, 0.62), "hair": Color(0.72, 0.72, 0.70), "hair_style": "crop",
+		"top": Color(0.42, 0.44, 0.36), "top2": Color(0.3, 0.3, 0.3), "legs": Color(0.30, 0.28, 0.24),
+		"boots": Color(0.14, 0.12, 0.10), "coat": true, "scale": 0.94,
+	},
+	"civ_teen": {
+		"skin": Color(0.86, 0.74, 0.66), "hair": Color(0.14, 0.13, 0.15), "hair_style": "swept", "fem": true,
+		"top": Color(0.30, 0.42, 0.52), "under": Color(0.78, 0.78, 0.74), "top2": Color(0.3, 0.3, 0.3), "legs": Color(0.16, 0.17, 0.20),
+		"boots": Color(0.78, 0.78, 0.74), "phones": true, "scale": 0.93,
+	},
+	"civ_worker": {
+		"skin": Color(0.74, 0.62, 0.52), "hair": Color(0.10, 0.10, 0.10), "hair_style": "none",
+		"top": Color(0.34, 0.42, 0.50), "top2": Color(0.86, 0.62, 0.20), "legs": Color(0.28, 0.34, 0.42),
+		"boots": Color(0.12, 0.11, 0.10), "helmet": Color(0.82, 0.70, 0.24), "vest": true,
+	},
+	"civ_vendor": {
+		"skin": Color(0.78, 0.66, 0.56), "hair": Color(0.18, 0.16, 0.15), "hair_style": "crop",
+		"top": Color(0.84, 0.84, 0.80), "top2": Color(0.22, 0.34, 0.44), "legs": Color(0.22, 0.22, 0.24),
+		"boots": Color(0.10, 0.10, 0.10), "vest": true,
+	},
+	"civ_child": {
+		"skin": Color(0.90, 0.78, 0.70), "hair": Color(0.12, 0.11, 0.10), "hair_style": "messy",
+		"top": Color(0.84, 0.70, 0.26), "top2": Color(0.3, 0.3, 0.3), "legs": Color(0.22, 0.26, 0.36),
+		"boots": Color(0.80, 0.30, 0.26), "scale": 0.68, "big_head": true,
+	},
+	"ceo": {
+		"skin": Color(0.82, 0.70, 0.60), "hair": Color(0.44, 0.44, 0.45), "hair_style": "slick",
+		"top": Color(0.16, 0.17, 0.20), "top2": Color(0.86, 0.86, 0.82), "legs": Color(0.14, 0.15, 0.18),
+		"boots": Color(0.05, 0.05, 0.06), "tie": true, "glasses": true, "bulk": 1.1,
+	},
 	"oyama": {
 		"skin": Color(0.76, 0.64, 0.54), "hair": Color(0.56, 0.58, 0.57), "hair_style": "long", "fem": true,
 		"top": Color(0.28, 0.30, 0.31), "top2": Color(0.74, 0.76, 0.70), "legs": Color(0.22, 0.24, 0.25),
@@ -114,6 +165,7 @@ var _move_k := 0.0
 var _idle_t := 0.0
 var _sup: Node3D
 var _knife: Node3D
+var show_knife := true
 var roll_k := 0.0        # 0..1 progress of a roll, set by the owner
 
 
@@ -155,7 +207,7 @@ func _build() -> void:
 	_down_seed = randf()
 	var bulk: float = look.get("bulk", 1.0)
 	var fem: bool = look.get("fem", false)
-	scale = Vector3.ONE * 1.2 * (1.06 if bulk > 1.0 else 1.0)
+	scale = Vector3.ONE * 1.2 * (1.06 if bulk > 1.0 else 1.0) * float(look.get("scale", 1.0))
 	var skin := _c("skin")
 	var hair := _c("hair")
 	var top := _c("top")
@@ -203,6 +255,8 @@ func _build() -> void:
 
 	# ---- head: jaw tapering to a chin, rounded cranium
 	var hs := 0.94 if fem else 1.0
+	if look.get("big_head", false):
+		hs = 1.22
 	var hb: Array = [
 		["p", Vector3(0.012, 0.065, 0), Vector2(0.060, 0.050) * hs, Vector2(0.100, 0.094) * hs, 0.055, skin],
 		["p", Vector3(0.005, 0.175, 0), Vector2(0.104, 0.097) * hs, Vector2(0.086, 0.080) * hs, 0.055, skin],
@@ -441,7 +495,7 @@ func animate(dt: float) -> void:
 			fr = lerpf(fr, 1.1, k)
 			torso.rotation.y += lerpf(0.55, -0.6, cut) * k
 			if _knife:
-				_knife.visible = pose_t < 0.46
+				_knife.visible = pose_t < 0.46 and show_knife
 			if pose_t > 0.5:
 				pose = ""
 				if _knife:

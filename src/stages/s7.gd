@@ -13,7 +13,7 @@ const DATA := {
 	"music": "infil_c",
 	"ambience": {"rain": 0.9, "sea": 0.4, "drip": 0.3},
 	"par": 660.0,
-	"kit": {"gun": true, "camo": true, "dive": false, "blind": false, "ammo": 6, "gel": 2},
+	"kit": {"gun": true, "camo": true, "dive": true, "blind": true, "ammo": 6, "gel": 2},
 	"start": "start",
 	"start_dir": -90,
 	"npcs": [{"at": "moth_npc", "look": "moth", "dir": 180, "id": "moth"}],

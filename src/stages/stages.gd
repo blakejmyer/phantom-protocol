@@ -5,7 +5,7 @@ class_name Stages
 const COUNT := 8
 
 const TITLES := [
-	"", "RAINLINE", "GLASS SILENCE", "PIER NINE", "DEEP WARD",
+	"VR TRAINING", "OPEN AIR", "GLASS SILENCE", "PIER NINE", "DEEP WARD",
 	"HAYATE 07", "KASUMI ANNEX", "LOW TIDE", "MIRROR HALL",
 ]
 
