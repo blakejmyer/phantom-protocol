@@ -157,7 +157,7 @@ func _ready() -> void:
 		_focus = Vector3(from.x, 0.9, from.y)
 		hud.start_intro(data.get("code", ""), data.get("place", ""), data.get("time", ""))
 	_update_camera(0.0, true)
-	if G.debug.has("bot"):
+	if G.debug.has("bot") and ResourceLoader.exists("res://tools/bot.gd"):
 		_ghost = true
 		var bot: Node = load("res://tools/bot.gd").new()
 		add_child(bot)

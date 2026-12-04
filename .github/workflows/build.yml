@@ -1,0 +1,49 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+env:
+  GODOT_VERSION: 4.5.1
+  GODOT_RELEASE: 4.5.1-stable
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Godot and export templates
+        run: |
+          set -euo pipefail
+          base="https://github.com/godotengine/godot/releases/download/${GODOT_RELEASE}"
+          curl -sSL -o godot.zip "${base}/Godot_v${GODOT_RELEASE}_linux.x86_64.zip"
+          curl -sSL -o templates.tpz "${base}/Godot_v${GODOT_RELEASE}_export_templates.tpz"
+          unzip -q godot.zip
+          sudo mv "Godot_v${GODOT_RELEASE}_linux.x86_64" /usr/local/bin/godot
+          mkdir -p "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
+          unzip -q -j templates.tpz -d "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
+          rm godot.zip templates.tpz
+
+      - name: Play the whole campaign with the test bot
+        run: tools/validate.sh
+
+      - name: Export Windows, macOS and Linux
+        run: tools/export.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PhantomProtocol-windows
+          path: build/windows/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PhantomProtocol-macos
+          path: build/macos/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PhantomProtocol-linux
+          path: build/linux/
