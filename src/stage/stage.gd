@@ -31,6 +31,8 @@ var objectives: Array = []
 var flags := {}
 var fired: Array = []
 var fire_gate := 0.0
+var tp_k := 0.0             # 0 top-down .. 1 over the shoulder
+var _cam_tilted := false
 var mode := "intro"      # intro | play | talk | cine | dead | done | paused
 var time := 0.0
 var timer := -1.0
@@ -158,6 +160,10 @@ func _ready() -> void:
 		_focus = Vector3(from.x, 0.9, from.y)
 		hud.start_intro(data.get("code", ""), data.get("place", ""), data.get("time", ""))
 	_update_camera(0.0, true)
+	if G.debug.has("tp"):
+		# debug: hold the over-the-shoulder aim view for screenshots
+		G.settings["aim_view"] = 1
+		Input.action_press("aim")
 	if G.debug.has("selftest") and ResourceLoader.exists("res://tools/selftest.gd"):
 		var st: Node = load("res://tools/selftest.gd").new()
 		add_child(st)
@@ -432,13 +438,6 @@ func emit_noise(at: Vector2, radius: float, what: String, src: Variant = null) -
 	for g in guards:
 		if g != src:
 			g.hear(at, radius, what)
-	if radius >= 3.0 and what != "scuffle":
-		var col := Color(0.75, 0.92, 0.88, 0.42)
-		if what == "knock":
-			col = Color(0.45, 1.0, 0.85, 0.6)
-		elif what == "shot" or what == "impact":
-			col = Color(1.0, 0.8, 0.5, 0.5)
-		fx.ring(at, radius, col)
 
 
 ## Circle-vs-circle separation from other standing actors, then walls again.
@@ -489,17 +488,23 @@ func fire_bullet(shooter: Actor, from: Vector2, dir: Vector2, _by_player: bool) 
 			best = t
 			best_t = tt
 	var end := shooter.pos + dir * best_t
+	var quiet: bool = shooter is Player and shooter.suppressed
 	fx.tracer(from, end)
-	level.add_dyn(Vector3(from.x, 1.3, from.y), Color(1.0, 0.8, 0.5), 4.5, 0.07)
-	Snd.play("shot", -2.0, randf_range(0.96, 1.04))
-	emit_noise(shooter.pos, 4.0, "shot", shooter)
+	if quiet:
+		level.add_dyn(Vector3(from.x, 1.3, from.y), Color(0.8, 0.8, 0.7), 2.0, 0.05)
+		Snd.play("shot_sup", -3.0, randf_range(0.96, 1.04))
+		emit_noise(shooter.pos, 1.6, "shot", shooter)
+	else:
+		level.add_dyn(Vector3(from.x, 1.3, from.y), Color(1.0, 0.8, 0.5), 4.5, 0.07)
+		Snd.play("shot", -2.0, randf_range(0.96, 1.04))
+		emit_noise(shooter.pos, 9.0, "shot", shooter)
 	if best:
 		fx.spark(end, Color(1.0, 0.6, 0.4))
 		best.on_shot(1, shooter.pos)
 	else:
 		fx.spark(end)
 		Snd.play_at("ricochet", end, 24.0, -6.0, randf_range(0.9, 1.1))
-		emit_noise(end - dir * 0.4, 6.5, "impact", shooter)
+		emit_noise(end - dir * 0.4, 3.0 if quiet else 6.5, "impact", shooter)
 
 
 func spawn_dive_fx(a: Vector2, b: Vector2) -> void:
@@ -984,4 +989,28 @@ func _update_camera(dt: float, snap := false) -> void:
 		_shake = maxf(_shake - dt * 1.6, 0.0)
 		sh = Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * _shake * 0.45
 	cam.position = _focus + off + sh
+	# ---- over-the-shoulder aiming: swing down behind her and look along the gun
+	tp_k = move_toward(tp_k, 1.0 if (mode == "play" and player.tp_aim) else 0.0, dt * 4.5)
+	if tp_k > 0.001:
+		var e := tp_k * tp_k * (3.0 - 2.0 * tp_k)
+		var f2 := Vector2(cos(player.aim_ang), sin(player.aim_ang))
+		var r2 := Vector2(-f2.y, f2.x)
+		var back := minf(2.7, level.ray(player.pos, -f2, 3.0, Level.R_VISION) - 0.35)
+		var side := minf(0.55, level.ray(player.pos, r2, 1.0, Level.R_VISION) - 0.3)
+		var eye_h := 1.45 if player.crouched else 2.0
+		var p2 := player.pos - f2 * maxf(back, 0.2) + r2 * maxf(side, 0.0)
+		var tp_pos := Vector3(p2.x, eye_h, p2.y) + sh * 0.3
+		var ahead := player.pos + f2 * 9.0 + r2 * 0.35
+		var tp_look := Vector3(ahead.x, 1.15 if not player.crouched else 0.8, ahead.y)
+		var top_pos := cam.position
+		cam.position = top_pos.lerp(tp_pos, e)
+		cam.look_at(_focus.lerp(tp_look, e), Vector3.UP)
+		cam.fov = lerpf(CAM_FOV, 64.0, e)
+		cam.near = lerpf(1.0, 0.15, e)
+		_cam_tilted = true
+	elif _cam_tilted:
+		_cam_tilted = false
+		cam.rotation = Vector3(-CAM_PITCH, 0, 0)
+		cam.fov = CAM_FOV
+		cam.near = 1.0
 	level.focus = _focus

@@ -93,8 +93,14 @@ def _shot(body, crack, tail, tone):
     return fade(sat(x, 2.2), 0.0002, 0.05)
 
 
-@sfx(0.85, 0.12, 0.7)
+@sfx(0.92, 0.16, 0.8)
 def shot():
+    # bare sidearm: sharp, bright report
+    return _shot(0.038, 0.010, 0.13, 270)
+
+
+@sfx(0.7, 0.08, 0.5)
+def shot_sup():
     # suppressed sidearm: a hard thup with mechanical click
     n = n_samples(0.3)
     t = np.arange(n) / SR
@@ -131,6 +137,20 @@ def hurt():
     x += np.sin(2 * np.pi * np.cumsum(260 * np.exp(-t / 0.12)) / SR) * np.exp(-t / 0.08)
     x += crush(np.sin(2 * np.pi * 1400 * t) * np.exp(-t / 0.05), 3, 6) * 0.35
     return fade(sat(x, 1.6), 0.0005, 0.05)
+
+
+@sfx(0.85, 0.12, 0.6)
+def knife():
+    # laser combat knife: the blade ignites with a rising hum, then one hot slash
+    n = n_samples(0.55)
+    t = np.arange(n) / SR
+    f = 190 + 520 * np.clip(t / 0.09, 0, 1)
+    hum = (np.sin(2 * np.pi * np.cumsum(f) / SR) + 0.5 * np.sin(2 * np.pi * np.cumsum(f * 2.01) / SR)) * np.exp(-((t - 0.12) / 0.11) ** 2) * 0.6
+    buzz = bp(noise(n), 3400, 2.5) * np.exp(-((t - 0.13) / 0.07) ** 2) * 0.5
+    slash = hp(noise(n), 1800, 1) * np.exp(-((t - 0.17) / 0.028) ** 2) * 1.4
+    sizzle = hp(noise(n), 5200, 1) * np.where(t > 0.19, np.exp(-(t - 0.19) / 0.09), 0) * 0.45
+    thud = np.sin(2 * np.pi * np.cumsum(120 * np.exp(-np.maximum(t - 0.2, 0) / 0.05)) / SR) * np.where(t > 0.2, np.exp(-(t - 0.2) / 0.06), 0) * 0.7
+    return fade(sat(hum + buzz + slash + sizzle + thud, 1.4), 0.002, 0.06)
 
 
 @sfx(0.8)

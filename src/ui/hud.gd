@@ -245,6 +245,7 @@ func _draw_hud() -> void:
 		_draw_phase()
 		_draw_objective()
 		_draw_prompt(p)
+		_draw_reticle(p)
 		_draw_radio()
 		_draw_hint()
 		_draw_toasts()
@@ -298,7 +299,10 @@ func _draw_weapon(p: Player) -> void:
 	if _ammo_pulse > 0.0:
 		ac = ac.lerp(Color.WHITE, _ammo_pulse)
 	if p.kit["gun"]:
-		G.draw_text(c, Vector2(342, 229), "SIDEARM", G.C_DIM)
+		G.draw_text(c, Vector2(342, 229), "SILENCED" if p.suppressed else "SIDEARM", G.C_TEAL if p.suppressed else G.C_DIM)
+		# silencer wear, under the ammo pips
+		var wear := float(p.supp_left) / Player.SUPP_SHOTS
+		c.draw_rect(Rect2(404, 243, 48.0 * wear, 1), G.C_TEAL if p.suppressed else Color(G.C_DIM, 0.6))
 		G.draw_text(c, Vector2(466, 229), "%02d" % p.ammo, ac, 2)
 		# pip row
 		for i in mini(p.ammo, 12):
@@ -357,6 +361,28 @@ func _draw_objective() -> void:
 	G.draw_text(c, Vector2(16, 39), tag, Color(G.C_AMBER if _obj_new else G.C_DIM, a))
 	for i in lines.size():
 		G.draw_text(c, Vector2(16, 56 + i * 16), lines[i], Color(G.C_TEXT, a))
+
+
+## Reticle for over-the-shoulder aiming, placed where the shot will land.
+func _draw_reticle(p: Player) -> void:
+	if stage.tp_k < 0.6 or stage.mode != "play":
+		return
+	var d := Vector2(cos(p.aim_ang), sin(p.aim_ang))
+	var reach := minf(stage.level.ray(p.pos, d, 18.0, Level.R_BULLET), 18.0)
+	var col := G.C_TEXT
+	if p.auto_target:
+		reach = p.pos.distance_to(p.auto_target.pos)
+		d = (p.auto_target.pos - p.pos).normalized()
+		col = G.C_RED
+	var w := p.pos + d * maxf(reach, 1.5)
+	var world := Vector3(w.x, 1.15, w.y)
+	if stage.cam.is_position_behind(world):
+		return
+	var s := stage.cam.unproject_position(world).round()
+	for o in [Vector2(-6, 0), Vector2(3, 0), Vector2(0, -6), Vector2(0, 3)]:
+		var sz := Vector2(4, 1) if o.y == 0 else Vector2(1, 4)
+		c.draw_rect(Rect2(s + o, sz), col)
+	c.draw_rect(Rect2(s, Vector2(1, 1)), col)
 
 
 func _draw_prompt(p: Player) -> void:

@@ -22,6 +22,7 @@ const C_GREEN := Color("7fae6e")
 var main: Node = null
 var font: FontFile = null
 var mouse_pos := Vector2(240, 135)
+var mouse_rel := Vector2.ZERO   # motion since the player last consumed it
 var mouse_active := false
 var pad := false
 var rng := RandomNumberGenerator.new()
@@ -36,6 +37,7 @@ var settings := {
 	"vibration": true,
 	"difficulty": 1,      # 0 easy, 1 normal, 2 hard
 	"hints": true,
+	"aim_view": 0,        # 0 top-down, 1 over the shoulder while aiming
 	"binds": {},          # action -> {"key": keycode, "pad": button}
 }
 
@@ -83,14 +85,16 @@ func _parse_args() -> void:
 const ACTIONS := {
 	# name: [label, default key, default pad button (or -1)]
 	"interact": ["Interact / Takedown", KEY_E, JOY_BUTTON_A],
-	"crouch": ["Crouch", KEY_C, JOY_BUTTON_B],
-	"knock": ["Knock (lure)", KEY_Q, JOY_BUTTON_X],
+	"crouch": ["Crouch / Roll (while running)", KEY_C, JOY_BUTTON_B],
+	"knock": ["Knock on wall (lure)", KEY_Q, JOY_BUTTON_X],
 	"camo": ["Optical camo", KEY_SPACE, JOY_BUTTON_Y],
 	"hack": ["Remote dive (hack)", KEY_F, JOY_BUTTON_RIGHT_SHOULDER],
 	"heal": ["Repair gel", KEY_R, JOY_BUTTON_LEFT_SHOULDER],
 	"sneak": ["Walk (hold)", KEY_SHIFT, JOY_BUTTON_LEFT_STICK],
 	"pause": ["Pause", KEY_ESCAPE, JOY_BUTTON_START],
 	"intel": ["Objectives", KEY_TAB, JOY_BUTTON_BACK],
+	"silencer": ["Silencer on / off", KEY_X, JOY_BUTTON_DPAD_UP],
+	"view": ["Aim view (top / shoulder)", KEY_V, JOY_BUTTON_RIGHT_STICK],
 }
 
 

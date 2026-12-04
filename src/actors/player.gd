@@ -16,6 +16,9 @@ const CAMO_MIN := 15.0
 const CAMO_DRAIN := 9.5
 const ENERGY_REGEN := 8.0
 const HEAL_AMOUNT := 50.0
+const ROLL_TIME := 0.46
+const ROLL_SPEED := 9.0
+const SUPP_SHOTS := 18
 
 var vel := Vector2.ZERO
 var crouched := false
@@ -31,13 +34,16 @@ var kit := {"gun": true, "camo": false, "dive": false, "blind": false}
 var busy := 0.0
 var dead := false
 var running := false
-var noise_ring := 0.0
 var prompt := {}
 var hold := 0.0
 var hold_kind := ""
 var dive_target: Node = null
 var auto_target: Node = null
 var god := false
+var rolling := false
+var suppressed := false
+var supp_left := SUPP_SHOTS
+var tp_aim := false         # over-the-shoulder aiming is active this frame
 
 var _step := 0.0
 var _fire_cd := 0.0
@@ -51,6 +57,10 @@ var _stagger := 0.0
 var _hold_done := false
 var _shadow: MeshInstance3D
 var _empty_cd := 0.0
+var _roll_t := 0.0
+var _roll_cd := 0.0
+var _roll_dir := Vector2.ZERO
+var _roll_was_crouched := false
 
 
 func init(s: Node, lv: Level, p: Vector2, a: float) -> void:
@@ -80,7 +90,7 @@ func tick(dt: float, control: bool) -> void:
 	_invuln -= dt
 	_aim_hold -= dt
 	_empty_cd -= dt
-	noise_ring = maxf(noise_ring - dt * 9.0, 0.0)
+	_roll_cd -= dt
 	if dead:
 		model.animate(dt)
 		update_material(dt)
@@ -92,24 +102,58 @@ func tick(dt: float, control: bool) -> void:
 		_stagger -= dt
 		control = false
 
-	# ---- stance
+	if rolling:
+		_tick_roll(dt)
+		return
+
+	# ---- stance: the crouch button rolls when pressed at a run
 	if control and Input.is_action_just_pressed("crouch"):
+		if running and not crouched and _roll_cd <= 0.0 and vel.length() > WALK_SPEED:
+			_start_roll()
+			_tick_roll(dt)
+			return
 		_toggle_crouch()
+	if control and Input.is_action_just_pressed("silencer"):
+		_toggle_silencer()
+	if control and Input.is_action_just_pressed("view"):
+		G.settings["aim_view"] = 1 - int(G.settings.get("aim_view", 0))
+		G.save_all()
+		stage.hud.toast("AIM VIEW: OVER SHOULDER" if int(G.settings["aim_view"]) == 1 else "AIM VIEW: TOP-DOWN")
 
 	# ---- aim direction
 	var mv := Vector2.ZERO
 	if control:
 		mv = Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	var mag := minf(mv.length(), 1.0)
+	var was_aiming := aiming
 	aiming = control and kit["gun"] and Input.is_action_pressed("aim")
-	var want := _wanted_aim_dir(control)
-	auto_target = _pick_auto_target(want) if (aiming or _aim_hold > 0.0) else null
-	if auto_target:
-		want = (auto_target.pos - pos).normalized()
-	if aiming or _aim_hold > 0.0:
-		aim_ang = rotate_toward(aim_ang, want.angle(), 16.0 * dt)
+	tp_aim = aiming and int(G.settings.get("aim_view", 0)) == 1
+	var want: Vector2
+	if tp_aim:
+		# over the shoulder: the stick or mouse turns her, movement is relative
+		# to where she faces
+		if not was_aiming:
+			aim_ang = ang
+			G.mouse_rel = Vector2.ZERO
+		var rs := Input.get_vector("aim_left", "aim_right", "aim_up", "aim_down")
+		if absf(rs.x) > 0.15:
+			aim_ang += rs.x * absf(rs.x) * 3.2 * dt
+		aim_ang += G.mouse_rel.x * 0.0045
+		aim_ang = wrapf(aim_ang, -PI, PI)
+		want = Vector2(cos(aim_ang), sin(aim_ang))
+		auto_target = _pick_auto_target(want, deg_to_rad(7.0))
+		var fwd := want
+		mv = fwd * (-mv.y) + Vector2(-fwd.y, fwd.x) * mv.x
 	else:
-		aim_ang = ang
+		want = _wanted_aim_dir(control)
+		auto_target = _pick_auto_target(want) if (aiming or _aim_hold > 0.0) else null
+		if auto_target:
+			want = (auto_target.pos - pos).normalized()
+		if aiming or _aim_hold > 0.0:
+			aim_ang = rotate_toward(aim_ang, want.angle(), 16.0 * dt)
+		else:
+			aim_ang = ang
+	G.mouse_rel = Vector2.ZERO
 
 	# ---- hold actions (terminal hack / remote dive) slow or stop movement
 	_update_holds(dt, control)
@@ -162,6 +206,8 @@ func tick(dt: float, control: bool) -> void:
 			_heal()
 		if Input.is_action_just_pressed("fire"):
 			_fire(want)
+		if prompt.is_empty() and _knock_cd <= 0.0 and not aiming and not _wall_near().is_empty():
+			prompt = {"kind": "knock", "text": "KNOCK ON WALL", "action": "knock"}
 	else:
 		prompt = {}
 
@@ -206,9 +252,11 @@ func _wanted_aim_dir(control: bool) -> Vector2:
 
 ## Aim assist: snap to a hostile near the wanted direction. Without a mouse or
 ## right stick the cone is wide, so keyboard-only play still works.
-func _pick_auto_target(want: Vector2) -> Node:
+func _pick_auto_target(want: Vector2, force_cone := -1.0) -> Node:
 	var precise := (G.mouse_active and not G.pad) or Input.get_vector("aim_left", "aim_right", "aim_up", "aim_down").length() > 0.35
 	var cone := deg_to_rad(9.0) if precise else deg_to_rad(55.0)
+	if force_cone > 0.0:
+		cone = force_cone
 	var best: Node = null
 	var best_score := INF
 	for t in stage.shootables():
@@ -271,7 +319,6 @@ func _footstep() -> void:
 		vol -= 4.0
 	Snd.play(snd, vol, randf_range(0.92, 1.08))
 	if r > 0.0:
-		noise_ring = r
 		stage.emit_noise(pos, r, "step", self)
 
 
@@ -302,6 +349,10 @@ func _interact() -> void:
 		vel = Vector2.ZERO
 		ang = (g.pos - pos).angle()
 		model.play("strike")
+		Snd.play_at("knife", pos, 18.0, -1.0, randf_range(0.96, 1.05))
+		var kp := pos + Vector2(cos(ang), sin(ang)) * 0.7
+		level.add_dyn(Vector3(kp.x, 1.2, kp.y), Color(0.3, 0.6, 1.0), 4.0, 0.28)
+		stage.fx.slash(pos, ang)
 		g.take_down(self)
 		stage.stats["takedowns"] += 1
 		stage.hitstop(0.07)
@@ -363,12 +414,97 @@ func _update_holds(dt: float, control: bool) -> void:
 		model.play("")
 
 
+## The closest wall within arm's reach: {"dir": unit vector, "at": point}.
+func _wall_near() -> Dictionary:
+	var best := {}
+	var best_d := 1.05
+	for i in 8:
+		var d := Vector2.RIGHT.rotated(TAU * i / 8.0)
+		var hit := level.ray(pos, d, 1.1, Level.R_BULLET)
+		if hit < best_d:
+			best_d = hit
+			best = {"dir": d, "at": pos + d * hit}
+	return best
+
+
+## Rap on the nearest wall to pull guards over. With no wall in reach she taps
+## the floor instead, which carries less far.
 func _knock() -> void:
 	_knock_cd = 0.8
+	var wall := _wall_near()
+	if wall.is_empty():
+		model.play("knock")
+		Snd.play("knock", -8.0, 0.8)
+		stage.emit_noise(pos, 4.5, "knock", self)
+		return
+	var d: Vector2 = wall["dir"]
+	ang = d.angle()
+	vel = Vector2.ZERO
+	busy = 0.3
 	model.play("knock")
 	Snd.play("knock", -2.0)
-	noise_ring = 8.0
-	stage.emit_noise(pos, 8.0, "knock", self)
+	stage.fx.spark(wall["at"], Color(0.6, 0.9, 0.85))
+	stage.emit_noise(wall["at"], 9.0, "knock", self)
+
+
+func _toggle_silencer() -> void:
+	if not kit["gun"]:
+		return
+	if not suppressed and supp_left <= 0:
+		stage.hud.toast("SILENCER WORN OUT")
+		Snd.play("empty", -6.0)
+		return
+	suppressed = not suppressed
+	model.set_silencer(suppressed)
+	Snd.play("ui_move", -4.0, 0.7 if suppressed else 1.0)
+	stage.hud.toast("SILENCER ON" if suppressed else "SILENCER OFF")
+
+
+func _start_roll() -> void:
+	rolling = true
+	_roll_t = 0.0
+	_roll_dir = vel.normalized()
+	_roll_was_crouched = crouched
+	crouched = true            # low profile for sight lines while tumbling
+	ang = _roll_dir.angle()
+	hold = 0.0
+	hold_kind = ""
+	prompt = {}
+	aiming = false
+	tp_aim = false
+	model.play("roll")
+	Snd.play("step", -6.0, 0.7)
+	stage.emit_noise(pos, 3.0, "step", self)
+
+
+func _tick_roll(dt: float) -> void:
+	_roll_t += dt
+	var k := _roll_t / ROLL_TIME
+	var spd := lerpf(ROLL_SPEED, RUN_SPEED * 0.8, k * k)
+	vel = _roll_dir * spd
+	var before := pos
+	pos = level.move_circle(pos, vel * dt, radius, true)
+	pos = stage.separate(self, pos)
+	var moved := pos.distance_to(before)
+	running = false
+	model.move = 0.0
+	model.crouch = 1.0
+	model.aim = 0.0
+	model.roll_k = clampf(k, 0.0, 1.0)
+	if k >= 1.0:
+		rolling = false
+		crouched = _roll_was_crouched
+		_roll_cd = 0.35
+		model.roll_k = 0.0
+		model.pose = ""
+		vel = _roll_dir * RUN_SPEED * 0.8
+	elif moved < spd * dt * 0.2 and k > 0.15:
+		# hit a wall: stop short
+		_roll_t = ROLL_TIME
+	model.animate(dt)
+	mat.set_shader_parameter("camo", _camo_k)
+	sync()
+	update_material(dt)
 
 
 func _toggle_camo() -> void:
@@ -414,6 +550,12 @@ func _fire(want: Vector2) -> void:
 	if t:
 		d = (t.pos - pos).normalized()
 	ammo -= 1
+	if suppressed:
+		supp_left -= 1
+		if supp_left <= 0:
+			suppressed = false
+			model.set_silencer(false)
+			stage.hud.toast("SILENCER WORN OUT")
 	_fire_cd = 0.28
 	_aim_hold = 0.4
 	aim_ang = d.angle()

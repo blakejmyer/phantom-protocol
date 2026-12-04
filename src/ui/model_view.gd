@@ -27,6 +27,8 @@ func _ready() -> void:
 		cam.look_at(Vector3(0, 1.15, 0))
 	cam.current = true
 	var names := ["sena", "patrol", "heavy", "oyama", "moth"]
+	if _view == "strike":
+		names = ["sena"]
 	if _view == "b":
 		names = ["corp", "kurobe", "ishimine", "dock", "seeker"]
 	for i in names.size():
@@ -41,4 +43,9 @@ func _ready() -> void:
 		h.rotation.y = -0.5 if i % 2 == 0 else 0.5
 		add_child(h)
 		h.set_visor(Color(0.45, 0.95, 0.85))
+		if _view == "strike":
+			h.rotation.y = 0.9
+			h.play("strike")
+			h.pose_t = 0.2
+			h.roll_k = 0.0
 		h.animate(0.016)

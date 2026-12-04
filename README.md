@@ -31,19 +31,21 @@ soundtrack and effects are synthesised by the scripts in `tools/audio`.
 
 ## Controls
 
-| Action | Keyboard and mouse | Controller |
+| Action | Keyboard and mouse | Controller (PS4 names) |
 | --- | --- | --- |
 | Move | WASD | Left stick |
 | Walk quietly | Shift (hold) | Tilt gently, or L3 |
-| Crouch | C or Ctrl | B |
-| Interact, takedown | E | A |
-| Knock (lure) | Q | X |
-| Optical camo | Space | Y |
-| Remote dive | F (hold) | RB (hold) |
-| Aim, fire | Right mouse, left mouse | LT, RT (right stick aims) |
-| Repair gel | R | LB |
-| Objectives | Tab | Back |
-| Pause | Esc | Start |
+| Crouch, or roll while running | C or Ctrl | Circle |
+| Interact, knife takedown | E | Cross |
+| Knock on a wall (lure) | Q | Square |
+| Silencer on / off | X | D-pad up |
+| Aim view: top-down / over shoulder | V | R3 |
+| Optical camo | Space | Triangle |
+| Remote dive | F (hold) | R1 (hold) |
+| Aim, fire | Right mouse, left mouse | L2, R2 (right stick aims) |
+| Repair gel | R | L1 |
+| Objectives | Tab | Share |
+| Pause | Esc | Options |
 
 Everything can be rebound in Options, which also has three difficulty levels,
 a CRT or analog screen filter, and toggles for vertex wobble, screen shake and

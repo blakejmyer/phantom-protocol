@@ -142,6 +142,7 @@ func _input(event: InputEvent) -> void:
 			elif event.physical_keycode == KEY_F12:
 				_screenshot("user://shot_%d.png" % Time.get_ticks_msec())
 	elif event is InputEventMouseMotion:
+		G.mouse_rel += event.relative
 		if event.relative.length() > 1.5:
 			G.pad = false
 			G.mouse_active = true

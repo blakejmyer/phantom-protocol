@@ -23,8 +23,8 @@ const SPEAKERS := {
 
 const HINTS := {
 	"move": "[move] to move. Hold [sneak] to walk silently. Running is fast, but guards hear it.",
-	"cones": "The lit wedge is what a guard can see. [crouch] to crouch: low cover then hides you.",
-	"takedown": "Get close to a guard who has not seen you and press [interact] for a silent takedown.",
+	"cones": "The lit wedge is what a guard can see. [crouch] to crouch behind low cover. Press it while running to roll.",
+	"takedown": "Get within reach of a guard and press [interact] for a takedown. It works from any side. [silencer] fits the silencer.",
 	"camo": "[camo] toggles optical camo. It drains CYBER, and it fails at arm's length or when you run.",
 	"cameras": "Cameras sweep a fixed arc. Stay out of the wedge, shoot the lens, or find the terminal that loops them.",
 	"dive": "Face a camera, drone, beam or turret and hold [hack] to dive it. Each dive costs CYBER.",
@@ -42,7 +42,7 @@ const HINTS := {
 
 const RADIO := {
 	"s1_start": [["oyama", "Haze, you are on the ground. The dead drop is in the courier's back room, north-east."], ["sena", "Copy. Going quiet."]],
-	"s1_yard": [["moth", "Two in the courtyard. Knock on something with [knock] if you need them to look away."]],
+	"s1_yard": [["moth", "Two in the courtyard. Knock on a wall with [knock] if you need them to look away."]],
 	"s1_wafer": [["sena", "I have the wafer."], ["oyama", "Then leave. A black van just stopped on the main street. The canal dock is your way out."]],
 	"s1_gate": [["moth", "Back gate is open. Mind the puddles, they carry sound."]],
 

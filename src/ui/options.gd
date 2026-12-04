@@ -50,6 +50,10 @@ static func build(on_back: Callable) -> MenuList:
 	m.add("VERTEX WOBBLE", Callable(), _onoff("wobble"), _toggle("wobble"))
 	m.add("SCREEN SHAKE", Callable(), _onoff("shake"), _toggle("shake"))
 	m.add("VIBRATION", Callable(), _onoff("vibration"), _toggle("vibration"))
+	m.add("AIM VIEW", Callable(), func() -> String: return "OVER SHOULDER" if int(G.settings.get("aim_view", 0)) == 1 else "TOP-DOWN",
+		func(_d: int) -> void:
+			G.settings["aim_view"] = 1 - int(G.settings.get("aim_view", 0))
+			G.save_all())
 	m.add("TUTORIAL HINTS", Callable(), _onoff("hints"), _toggle("hints"))
 	m.add("CONTROLS", func() -> void:
 		var parent := m

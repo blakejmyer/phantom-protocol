@@ -10,7 +10,7 @@ const LOOKS := {
 		"skin": Color(0.86, 0.72, 0.62), "hair": Color(0.80, 0.82, 0.77), "hair_style": "swept",
 		"top": Color(0.19, 0.29, 0.30), "top2": Color(0.86, 0.58, 0.20), "legs": Color(0.13, 0.16, 0.17),
 		"boots": Color(0.07, 0.08, 0.09), "arm_r": Color(0.09, 0.10, 0.11), "collar": true, "gun": "pistol",
-		"stripe": true, "fem": true, "under": Color(0.10, 0.13, 0.14),
+		"stripe": true, "fem": true, "knife": true, "under": Color(0.10, 0.13, 0.14),
 	},
 	"patrol": {
 		"skin": Color(0.78, 0.66, 0.56), "hair": Color(0.10, 0.10, 0.10), "hair_style": "none",
@@ -58,9 +58,9 @@ const LOOKS := {
 		"boots": Color(0.06, 0.06, 0.07), "tie": true, "glasses": true,
 	},
 	"moth": {
-		"skin": Color(0.88, 0.78, 0.70), "hair": Color(0.12, 0.13, 0.16), "hair_style": "messy",
+		"skin": Color(0.80, 0.68, 0.58), "hair": Color(0.12, 0.13, 0.15), "hair_style": "crop",
 		"top": Color(0.30, 0.44, 0.36), "top2": Color(0.20, 0.30, 0.25), "legs": Color(0.16, 0.17, 0.20),
-		"boots": Color(0.50, 0.48, 0.40), "phones": true, "coat": true,
+		"boots": Color(0.20, 0.20, 0.19), "coat": true, "optics": true, "bulk": 1.08,
 	},
 	"kurobe": {
 		"skin": Color(0.80, 0.70, 0.62), "hair": Color(0.06, 0.06, 0.07), "hair_style": "slick",
@@ -110,6 +110,11 @@ var _down_k := 0.0
 var _pose_k := 0.0
 var _white := Rect2()
 var _down_seed := 0.0
+var _move_k := 0.0
+var _idle_t := 0.0
+var _sup: Node3D
+var _knife: Node3D
+var roll_k := 0.0        # 0..1 progress of a roll, set by the owner
 
 
 static func make(look_name: String, material: Material) -> Humanoid:
@@ -250,6 +255,11 @@ func _build() -> void:
 			hb.append([Vector3(fx, 0.176, 0.042), Vector3(0.004, 0.004, 0.027), hair.darkened(0.3)])
 			hb.append([Vector3(fx, 0.176, -0.042), Vector3(0.004, 0.004, 0.027), hair.darkened(0.3)])
 		hb.append([Vector3(0.082 * hs, 0.062, 0), Vector3(0.004, 0.004, 0.024), Color(0.30, 0.13, 0.12) if fem else skin.darkened(0.45)])
+	if look.get("optics", false):
+		# implant optics: a matte housing across both eyes with amber apertures
+		hb.append([Vector3(fx + 0.004, 0.150, 0), Vector3(0.008, 0.020, 0.090), Color(0.05, 0.055, 0.06)])
+		hb.append([Vector3(fx + 0.012, 0.150, 0.042), Vector3(0.003, 0.008, 0.012), Color(1.0, 0.72, 0.25)])
+		hb.append([Vector3(fx + 0.012, 0.150, -0.042), Vector3(0.003, 0.008, 0.012), Color(1.0, 0.72, 0.25)])
 	if look.get("glasses", false):
 		hb.append([Vector3(fx + 0.004, 0.150, 0), Vector3(0.004, 0.018, 0.082), Color(0.25, 0.32, 0.32)])
 	head = _part(torso, Vector3(0, 0.525, 0), hb)
@@ -262,7 +272,7 @@ func _build() -> void:
 			vb.cube(Vector3(0.108, 0.15, 0), Vector3(0.005, 0.03, 0.03), Color.WHITE, _white)
 		else:
 			vb.cube(Vector3(0.104, 0.150, 0), Vector3(0.012, 0.022, 0.086), Color.WHITE, _white)
-		head.add_child(vb.instance(visor_mat))
+		head.add_child(vb.solid().instance(visor_mat))
 
 	# ---- arms: tapered from shoulder to wrist
 	var arm_c := top
@@ -280,6 +290,20 @@ func _build() -> void:
 	if look.has("arm_r"):
 		fr.append(["p", Vector3(0, -0.02, 0), Vector2(ar_e + 0.006, ar_e + 0.006), Vector2(ar_e + 0.006, ar_e + 0.006), 0.012, top2, 6])
 	fore_r = _part(arm_r, Vector3(0, -0.30, 0), fr)
+	if look.get("knife", false):
+		# laser combat knife in the off hand: dark grip, blue emissive blade
+		_knife = _part(fore_l, Vector3(0, -0.27, 0), [[Vector3(0.0, 0.0, 0), Vector3(0.045, 0.018, 0.016), dark]])
+		_knife.rotation.z = -PI * 0.5
+		var kb := MeshBuf.new()
+		kb.prism(Vector3(0.0, 0.0, 0.0), Vector2(0.022, 0.008), Vector2(0.003, 0.003), 0.21, Color.WHITE, _white, 4)
+		var km := ShaderMaterial.new()
+		km.shader = load("res://shaders/emit.gdshader")
+		km.set_shader_parameter("color", Color(0.35, 0.65, 1.0) * 1.6)
+		var blade := kb.solid().instance(km)
+		blade.rotation.z = -PI * 0.5
+		blade.position = Vector3(0.26, 0, 0)
+		_knife.add_child(blade)
+		_knife.visible = false
 	var g: String = look.get("gun", "")
 	if g != "":
 		var gb: Array
@@ -289,6 +313,11 @@ func _build() -> void:
 			gb = [[Vector3(0.12, 0.0, 0), Vector3(0.20, 0.035, 0.028), dark], [Vector3(0.06, -0.07, 0), Vector3(0.025, 0.05, 0.02), dark]]
 		gun = _part(fore_r, Vector3(0, -0.27, 0), gb)
 		gun.rotation.z = -PI * 0.5
+		if g == "pistol":
+			# screw-on silencer, hidden until fitted
+			_sup = _part(gun, Vector3(0.335, 0.0, 0), [["p", Vector3.ZERO, Vector2(0.024, 0.024), Vector2(0.024, 0.024), 0.085, Color(0.05, 0.055, 0.06), 6]])
+			_sup.rotation.z = -PI * 0.5
+			_sup.visible = false
 
 	# ---- legs: thigh tapering to the knee, calf to the ankle
 	var th_t := (0.070 if fem else 0.078) * bulk
@@ -321,34 +350,63 @@ func play(p: String) -> void:
 	pose_t = 0.0
 
 
+func set_silencer(on: bool) -> void:
+	if _sup:
+		_sup.visible = on
+
+
 func animate(dt: float) -> void:
 	pose_t += dt
+	_idle_t += dt
 	_crouch_k = move_toward(_crouch_k, crouch, dt * 7.0)
 	_aim_k = move_toward(_aim_k, aim, dt * 11.0)
 	_down_k = move_toward(_down_k, 1.0 if pose == "down" else 0.0, dt * 3.6)
+	# ease in and out of motion instead of snapping between idle and stride
+	_move_k = move_toward(_move_k, clampf(move, 0.0, 1.3), dt * 6.5)
 	var s := sin(phase)
 	var c := cos(phase)
-	var m := clampf(move, 0.0, 1.3)
+	var m := _move_k
+	var act := clampf(m * 2.5, 0.0, 1.0)            # 0 standing .. 1 in stride
+	var rf := smoothstep(0.62, 1.0, m)              # 0 walk .. 1 run
 	var ck := _crouch_k
 	var ak := _aim_k
 	var rk := gun_ready * (1.0 - ak)
+	var idle := 1.0 - act
 
-	var swing := 0.78 * m * (1.0 - 0.45 * ck)
-	var thigh := 1.18 * ck
+	# ---- legs: the thigh leads, the knee folds as the foot comes through,
+	# then straightens to reach for the next step
+	var swing := lerpf(0.46, 0.92, rf) * act * (1.0 - 0.45 * ck)
+	var thigh := 1.18 * ck + 0.10 * rf * act
 	var shin := -1.95 * ck
+	var fold := lerpf(0.75, 1.55, rf) * act * (1.0 - 0.5 * ck)
 	leg_l.rotation.z = thigh + s * swing
 	leg_r.rotation.z = thigh - s * swing
-	shin_l.rotation.z = shin - maxf(0.0, cos(phase + 0.6)) * 1.0 * m * (1.0 - 0.5 * ck)
-	shin_r.rotation.z = shin - maxf(0.0, -cos(phase + 0.6)) * 1.0 * m * (1.0 - 0.5 * ck)
-	hips.position.y = HIP_Y - 0.40 * ck + absf(c) * 0.035 * m + sin(pose_t * 2.0) * 0.004
-	var lean := -0.10 * m - 0.42 * ck
-	var arm_sw := 0.62 * m
-	var al := -s * arm_sw * (1.0 - ak) + 0.30 * ck
-	var ar := s * arm_sw * (1.0 - ak) * (1.0 - rk) + 0.30 * ck
-	var fl := (0.22 + 0.35 * m)
-	var fr := (0.22 + 0.35 * m)
+	shin_l.rotation.z = shin - maxf(0.0, cos(phase + 0.55)) * fold - 0.06 * act
+	shin_r.rotation.z = shin - maxf(0.0, -cos(phase + 0.55)) * fold - 0.06 * act
+	# idle: weight settles onto one leg
+	var shift := sin(_idle_t * 0.55 + _down_seed * 6.0) * idle * (1.0 - ck)
+	leg_l.rotation.x = 0.045 * shift * idle
+	leg_r.rotation.x = 0.045 * shift * idle
+	# ---- pelvis and spine: hips follow the legs, shoulders counter them
+	var bob := absf(c) * lerpf(0.022, 0.06, rf) * act
+	var breath := sin(_idle_t * 1.7 + _down_seed * 4.0)
+	hips.position.y = HIP_Y - 0.40 * ck + bob - 0.012 * rf * act + breath * 0.004
+	hips.position.z = 0.02 * shift
+	hips.rotation.y = s * lerpf(0.10, 0.16, rf) * act
+	hips.rotation.x = c * 0.035 * act - 0.03 * shift
+	torso.rotation.y = -s * lerpf(0.20, 0.34, rf) * act * (1.0 - ak) + 0.03 * shift
+	torso.rotation.x = -c * 0.03 * act + 0.035 * shift
+	var lean := -lerpf(0.05, 0.24, rf) * act - 0.42 * ck - 0.012 * breath * idle
+	# ---- arms swing from the shoulder; elbows bend more the faster she moves
+	var arm_sw := lerpf(0.42, 0.85, rf) * act
+	var al := -s * arm_sw * (1.0 - ak) + 0.30 * ck + 0.03 * breath * idle
+	var ar := s * arm_sw * (1.0 - ak) * (1.0 - rk) + 0.30 * ck + 0.03 * breath * idle
+	var bend := lerpf(0.30, 1.30, rf) * act + 0.16 * idle
+	var fl := bend + maxf(0.0, -s) * 0.35 * act
+	var fr := bend + maxf(0.0, s) * 0.35 * act
 	var ay_l := 0.0
 	var ay_r := 0.0
+	var ax := 0.07 * idle + 0.05          # arms hang slightly off the body
 	# weapon gun_ready (low, two-handed)
 	al = lerpf(al, 0.55, rk)
 	ar = lerpf(ar, 0.35, rk)
@@ -363,18 +421,31 @@ func animate(dt: float) -> void:
 	fr = lerpf(fr, 0.05, ak)
 	ay_l = lerpf(ay_l, -0.50, ak)
 	ay_r = lerpf(ay_r, 0.12, ak)
-	var head_tilt := 0.28 * ck
+	# the head stays level and looks where she is going
+	var head_tilt := 0.28 * ck + lerpf(0.04, 0.20, rf) * act
+	var head_yaw := s * lerpf(0.12, 0.20, rf) * act * (1.0 - ak) + sin(_idle_t * 0.37 + _down_seed * 9.0) * 0.16 * idle * (1.0 - ak)
 
 	match pose:
 		"strike":
-			var k := clampf(1.0 - absf(pose_t - 0.16) / 0.26, 0.0, 1.0)
-			lean -= 0.5 * k
-			al = lerpf(al, 1.5, k)
-			ar = lerpf(ar, 1.3, k)
-			fl = lerpf(fl, 0.5, k)
-			fr = lerpf(fr, 0.2, k)
+			# knife slash: the off hand draws back across the body, then cuts
+			# through in one sweep while the torso follows
+			var wind := clampf(1.0 - absf(pose_t - 0.06) / 0.10, 0.0, 1.0)
+			var cut := smoothstep(0.08, 0.24, pose_t)
+			var hold_k := clampf(1.0 - maxf(pose_t - 0.30, 0.0) / 0.2, 0.0, 1.0)
+			var k := maxf(wind, cut * hold_k)
+			lean -= 0.42 * cut * hold_k
+			al = lerpf(al, 1.45, k)
+			fl = lerpf(fl, 0.25 + 0.9 * wind, k)
+			ay_l = lerpf(ay_l, lerpf(0.95, -1.15, cut), k)
+			ar = lerpf(ar, 0.5, k)
+			fr = lerpf(fr, 1.1, k)
+			torso.rotation.y += lerpf(0.55, -0.6, cut) * k
+			if _knife:
+				_knife.visible = pose_t < 0.46
 			if pose_t > 0.5:
 				pose = ""
+				if _knife:
+					_knife.visible = false
 		"hack":
 			ar = lerpf(ar, 1.35, 0.9)
 			fr = 0.15
@@ -392,6 +463,21 @@ func animate(dt: float) -> void:
 			head_tilt += 0.3 * k
 			if pose_t > 0.3:
 				pose = ""
+		"roll":
+			# tucked forward tumble; the owner drives roll_k from 0 to 1
+			al = 1.9
+			ar = 1.9
+			fl = 1.7
+			fr = 1.7
+			lean = -0.75
+			head_tilt = -0.5
+			leg_l.rotation.z = 1.75
+			leg_r.rotation.z = 1.75
+			shin_l.rotation.z = -2.2
+			shin_r.rotation.z = -2.2
+			torso.rotation.y = 0.0
+			hips.rotation.y = 0.0
+			hips.position.y = HIP_Y - 0.42
 		"confused":
 			al = 2.4
 			ar = 2.4
@@ -419,6 +505,13 @@ func animate(dt: float) -> void:
 		shin_r.rotation.z = lerpf(shin_r.rotation.z, -0.1, e)
 		lean = lerpf(lean, 0.0, e)
 		hips.position.y = lerpf(hips.position.y, HIP_Y, e)
+	elif roll_k > 0.0 and pose == "roll":
+		var th := -TAU * (roll_k * roll_k * (3.0 - 2.0 * roll_k))
+		var hgt := 0.5 * scale.y
+		rotation.z = th
+		rotation.x = 0.0
+		position.x = hgt * sin(th)
+		position.y = hgt - hgt * cos(th)
 	else:
 		rotation.z = 0.0
 		rotation.x = 0.0
@@ -427,7 +520,8 @@ func animate(dt: float) -> void:
 
 	torso.rotation.z = lean
 	head.rotation.z = head_tilt
-	arm_l.rotation = Vector3(0, ay_l, al)
-	arm_r.rotation = Vector3(0, ay_r, ar)
+	head.rotation.y = head_yaw
+	arm_l.rotation = Vector3(-ax, ay_l, al)
+	arm_r.rotation = Vector3(ax, ay_r, ar)
 	fore_l.rotation.z = fl
 	fore_r.rotation.z = fr

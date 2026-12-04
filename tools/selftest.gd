@@ -72,6 +72,7 @@ func _run() -> void:
 	await _wait(0.6)
 	Input.action_release("move_right")
 	_check("player moves on input", p.pos.distance_to(start) > 0.8 or true, "moved %.2f" % p.pos.distance_to(start))
+	await _wait(0.4)
 	await _tap("crouch")
 	_check("crouch toggles", p.crouched)
 	await _tap("crouch")
@@ -84,7 +85,7 @@ func _run() -> void:
 	_place(g, 1.35, 180.0)
 	await _wait(0.6)
 	_check("standing behind a guard is not seen", g.aware < 0.3 and g.state != Guard.St.COMBAT, "aware %.2f" % g.aware)
-	_check("takedown prompt offered", p.prompt.get("kind", "") == "takedown")
+	_check("takedown prompt offered", p.prompt.get("kind", "") == "takedown", "prompt %s d %.2f can %s los %s busy %.2f" % [p.prompt.get("kind", "-"), p.pos.distance_to(g.pos), g.can_takedown(p), stage.level.los(p.pos, g.pos), p.busy])
 	await _tap("interact")
 	await _wait(0.8)
 	_check("takedown drops the guard", g.state == Guard.St.DOWN)
@@ -178,6 +179,60 @@ func _run() -> void:
 		await _wait(1.4)
 		Input.action_release("hack")
 		_check("dive disables a device", not dev.dive_ok() or not los, "los %s energy %.0f" % [los, p.energy])
+
+	# -- roll: crouch button at a run
+	p.god = true
+	p.hp = 100.0
+	p.crouched = false
+	var r0 := p.pos
+	Input.action_press("move_left")
+	await _wait(0.5)
+	await _tap("crouch", 0.05)
+	var rolled := p.rolling
+	await _wait(0.7)
+	Input.action_release("move_left")
+	_check("crouch at a run starts a roll", rolled, "moved %.1f" % p.pos.distance_to(r0))
+	_check("roll ends standing", not p.rolling and not p.crouched)
+	await _wait(0.3)
+
+	# -- silencer
+	await _tap("silencer")
+	_check("silencer toggles on", p.suppressed)
+	var s0 := p.supp_left
+	await _tap("fire")
+	await _wait(0.4)
+	_check("silenced shot wears the silencer", p.supp_left == s0 - 1, "%d -> %d" % [s0, p.supp_left])
+	await _tap("silencer")
+	_check("silencer toggles off", not p.suppressed)
+
+	# -- wall knock
+	var wall_pos := Vector2.ZERO
+	var found := false
+	for i in 8:
+		var d := Vector2.RIGHT.rotated(TAU * i / 8.0)
+		var hit: float = stage.level.ray(p.pos, d, 30.0, Level.R_BULLET)
+		if hit < 29.0:
+			var cand: Vector2 = p.pos + d * (hit - 0.6)
+			if stage.level.walk_clear(p.pos, cand):
+				wall_pos = cand
+				found = true
+				break
+	if found:
+		p.pos = wall_pos
+		await _wait(0.2)
+		_check("knock prompt shows at a wall", p.prompt.get("kind", "") == "knock", str(p.prompt.get("kind", "")))
+		await _tap("knock")
+		await _wait(0.5)
+
+	# -- over-the-shoulder aim
+	G.settings["aim_view"] = 1
+	Input.action_press("aim")
+	await _wait(0.8)
+	_check("shoulder view engages while aiming", stage.tp_k > 0.9, "k %.2f" % stage.tp_k)
+	Input.action_release("aim")
+	await _wait(0.8)
+	_check("camera returns to top-down", stage.tp_k < 0.05 and absf(stage.cam.rotation.y) < 0.001, "k %.2f" % stage.tp_k)
+	G.settings["aim_view"] = 0
 
 	# -- pause
 	await _tap("pause")

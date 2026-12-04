@@ -179,6 +179,25 @@ func spark(p: Vector2, col := Color(1.0, 0.85, 0.5, 1.0), h := 1.2) -> void:
 	_add(mi, 0.12, "fade", col)
 
 
+## Blue arc left hanging in the air by the laser knife.
+func slash(p: Vector2, ang: float) -> void:
+	var mi := MeshInstance3D.new()
+	var mb := MeshBuf.new()
+	var r := Tex.uv("white")
+	var segs := 7
+	for i in segs:
+		var a0 := ang + lerpf(0.95, -0.95, float(i) / segs)
+		var a1 := ang + lerpf(0.95, -0.95, float(i + 1) / segs)
+		var w := 0.10 * sin(PI * (i + 0.5) / segs) + 0.015
+		var o0 := Vector3(p.x + cos(a0) * 0.95, 1.22 - 0.25 * float(i) / segs, p.y + sin(a0) * 0.95)
+		var o1 := Vector3(p.x + cos(a1) * 0.95, 1.22 - 0.25 * float(i + 1) / segs, p.y + sin(a1) * 0.95)
+		var up := Vector3(0, w, 0)
+		mb.quad(o0 + up, o1 + up, o1 - up, o0 - up, r, Vector3.UP)
+		mb.quad(o1 + up, o0 + up, o0 - up, o1 - up, r, Vector3.UP)
+	mi.mesh = mb.commit()
+	_add(mi, 0.22, "fade", Color(0.45, 0.75, 1.0, 1.0))
+
+
 func ring(p: Vector2, radius: float, col := Color(0.75, 0.9, 0.85, 0.5)) -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = ring_mesh(0.82, 1.0, Color.WHITE)

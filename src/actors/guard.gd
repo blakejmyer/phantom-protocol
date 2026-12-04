@@ -495,6 +495,8 @@ func _shoot(p: Player, d: float) -> void:
 		chance *= 0.85
 	if p.camo:
 		chance *= 0.5
+	if p.rolling:
+		chance *= 0.3
 	var hit := randf() < chance
 	var end := p.pos
 	if not hit:

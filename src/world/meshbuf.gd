@@ -78,6 +78,14 @@ func cube(center: Vector3, half: Vector3, c: Color, r: Rect2, top_c := Color(-1,
 	bottom(mn, mx, r, c.darkened(0.3))
 
 
+## Vertex alpha doubles as the "wet" flag for world geometry. Emissive parts
+## multiply it into their opacity, so they need it set to fully solid.
+func solid() -> MeshBuf:
+	for i in col.size():
+		col[i].a = 1.0
+	return self
+
+
 func commit() -> ArrayMesh:
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)
