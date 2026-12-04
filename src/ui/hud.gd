@@ -330,6 +330,12 @@ func _draw_weapon(p: Player) -> void:
 	else:
 		G.draw_text(c, Vector2(342, 229), "UNARMED", G.C_DIM)
 	G.draw_text(c, Vector2(342, 245), "GEL %d" % p.gel, G.C_GREEN if p.gel > 0 else G.C_DIM)
+	# suit pattern and how well it is working here
+	var idx := int(round((1.0 - p.suit_k) * 100.0))
+	var sc := G.C_TEAL if idx > 10 else (G.C_RED if idx < -10 else G.C_DIM)
+	G.draw_panel(c, Rect2(336, 208, 138, 16), G.C_PANEL, G.C_LINE, 0.8)
+	G.draw_text(c, Vector2(342, 208), "SUIT " + String(Player.SUITS[p.suit]["name"]), Color("f0863a") if p.suit == 0 else G.C_TEXT)
+	G.draw_text(c, Vector2(468, 208), "%+d%%" % idx if p.suit != 0 else "--", sc, 2)
 	if p.kit["camo"]:
 		G.draw_text(c, Vector2(392, 245), "HAZE", Color.WHITE if p.camo else (G.C_TEAL if p.energy >= Player.CAMO_MIN else G.C_DIM))
 	if p.kit["dive"]:

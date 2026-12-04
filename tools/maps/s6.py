@@ -63,7 +63,10 @@ P("vent", 17, 16)
 P("wing_w", 13, 14)
 P("wing_e", 38, 14)
 
+TGT_DIR = m.target_spot("root", "tgt", "tgt_stand")
+
 data = {
+    "target": {"id": "root", "name": "Secretary Arakaki", "role": "Cabinet signals secretary. He carries the root token"},
     "id": 6,
     "code": "KASUMI ANNEX",
     "place": "CABINET SIGNALS ANNEX - KASUMIGASEKI",
@@ -104,12 +107,14 @@ data = {
         {"at": [22, 4], "dir": 90, "sweep": 45, "range": 8.0, "phase": 0.0},
         {"at": [28, 4], "dir": 90, "sweep": 45, "range": 8.0, "phase": 3.0},
     ],
+    "civilians": [
+        {"at": "tgt", "kind": "mark", "id": "root", "look": "ceo", "dir": TGT_DIR, "objective": "root"},
+    ],
     "terminals": [
         {"at": "term_w", "id": "aw", "label": "CLEARANCE: OFFICE OF RECORD", "hold": 2.4,
          "do": [["flag", "aw"], ["checkpoint"], ["if", "ae", [["flag", "auth"]]]]},
         {"at": "term_e", "id": "ae", "label": "CLEARANCE: ARCHIVE", "hold": 2.4,
          "do": [["flag", "ae"], ["checkpoint"], ["if", "aw", [["flag", "auth"]]]]},
-        {"at": "root", "id": "root", "label": "ROOT TOKEN", "hold": 3.2, "objective": "root"},
     ],
     "pickups": [
         {"at": [12, 5], "kind": "key", "id": "pass", "label": "STAFF PASS", "do": [["unlock", "shut_e"], ["radio", "s6_pass"]]},
@@ -122,7 +127,7 @@ data = {
     ],
     "objectives": [
         {"id": "auth", "text": "Register clearance at both wing terminals, west and east", "at": "term_w", "kind": "flag", "terms": ["aw", "ae"]},
-        {"id": "root", "text": "The vault is open. Take the root token", "at": "root", "kind": "terminal"},
+        {"id": "root", "text": "The vault is open. Ghost-hack Secretary Arakaki", "at": "tgt_stand", "kind": "flag", "dive": "tgt"},
         {"id": "exit", "text": "Get back to the car park before the annex seals", "at": "exit", "kind": "exit"},
     ],
     "reinforce": {"at": [[3, 25], [9, 26]], "waves": 2},

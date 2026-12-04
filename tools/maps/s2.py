@@ -88,7 +88,10 @@ P("hall_mid", 25, 12)
 P("lobby", 34, 22)
 P("ceo_in", 38, 6)
 
+TGT_DIR = m.target_spot("ledger", "tgt", "tgt_stand")
+
 data = {
+    "target": {"id": "ledger", "name": "Reika Tsukuda", "role": "Vice-president, records. The ledger keys live in her head"},
     "id": 2,
     "code": "GLASS SILENCE",
     "place": "SHIROGANE TOWER - LEVEL 61",
@@ -122,10 +125,12 @@ data = {
         {"from": [18, 3], "to": [18, 7], "on": 2.0, "off": 1.5, "phase": 0.0},
         {"from": [12, 3], "to": [12, 7], "on": 2.0, "off": 1.5, "phase": 1.2},
     ],
+    "civilians": [
+        {"at": "tgt", "kind": "mark", "id": "ledger", "look": "civ_office", "dir": TGT_DIR, "objective": "ledger"},
+    ],
     "terminals": [
         {"at": "sec_term", "id": "sec", "label": "CAMERA GRID", "hold": 1.6, "do": [["off", "cam", 60.0], ["radio", "s2_cams"]]},
         {"at": "arc_term", "id": "arc", "label": "BEAM CONTROL", "hold": 1.6, "do": [["off", "laser", 75.0], ["radio", "s2_beams"]]},
-        {"at": "ledger", "id": "ledger", "label": "EXECUTIVE ARCHIVE", "hold": 3.0, "objective": "ledger"},
     ],
     "pickups": [
         {"at": "locker", "kind": "item", "id": "camo", "label": "REFRACTIVE WEAVE ACQUIRED", "objective": "camo"},
@@ -138,7 +143,7 @@ data = {
     ],
     "objectives": [
         {"id": "camo", "text": "Collect the prototype weave from the maintenance locker", "at": "locker", "kind": "pickup"},
-        {"id": "ledger", "text": "Reach the executive archive and copy the ledger keys", "at": "ledger", "kind": "terminal"},
+        {"id": "ledger", "text": "Find Vice-president Tsukuda in the executive archive and ghost-hack her", "at": "tgt_stand", "kind": "flag", "dive": "tgt"},
         {"id": "exit", "text": "Lockdown. Get to the roof access stair", "at": "exit", "kind": "exit"},
     ],
     "reinforce": {"at": [[33, 25], [36, 25]], "waves": 2},

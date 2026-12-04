@@ -15,6 +15,7 @@ var state := St.STROLL
 var route: Array[Vector2] = []
 var hackable := false
 var hacked := false
+var dead := false
 var actions: Array = []
 var objective := ""
 
@@ -112,6 +113,10 @@ func _target() -> Vector2:
 
 
 func tick(dt: float) -> void:
+	if dead:
+		model.animate(dt)
+		update_material(dt)
+		return
 	var p: Player = stage.player
 	var moved := 0.0
 	match state:
@@ -194,12 +199,15 @@ func _witness(p: Player) -> void:
 
 
 func scare(from: Vector2) -> void:
-	if state == St.PANIC or kind == "mark" and hacked:
+	if dead or state == St.PANIC or kind == "mark" and hacked:
 		return
 	state = St.PANIC
 	_panic_t = randf_range(6.0, 9.0)
 	var away := pos - from
 	_flee = (away.normalized() if away.length() > 0.05 else Vector2.RIGHT).rotated(randf_range(-0.5, 0.5))
+	if kind == "mark":
+		_flee = Vector2.ZERO    # a target freezes where he is
+		model.crouch = 1.0
 	model.play("confused")
 	Snd.play_at("huh", pos, 26.0, -2.0, randf_range(1.25, 1.6) if kind != "child" else 1.9)
 	stage.on_civilian_panic(self)
@@ -207,8 +215,27 @@ func scare(from: Vector2) -> void:
 
 # ---- ghost-hack: only people marked hackable
 
+## A target can be read alive or dead; a dead one is worth much less.
 func dive_ok() -> bool:
-	return hackable and not hacked and state != St.PANIC
+	return hackable and not hacked
+
+
+func is_down() -> bool:
+	return dead
+
+
+func on_shot(_dmg: int, from: Vector2) -> void:
+	if dead:
+		return
+	dead = true
+	state = St.WAIT
+	_wait = INF
+	_shadow.visible = false
+	model.crouch = 0.0
+	model.play("down")
+	Snd.play_at("hit", pos, 26.0, -3.0)
+	Snd.play_at("body", pos, 22.0, -4.0)
+	stage.on_civilian_killed(self, from)
 
 
 func on_dive(_p: Player) -> void:

@@ -171,6 +171,7 @@ civs += [
 ]
 
 data = {
+    "target": {"id": "ceo", "name": "Daigo Hoshikawa", "role": "Director, Hoshikawa Continuity. The ledger is in his cyberbrain"},
     "id": 1,
     "code": "OPEN AIR",
     "place": "KABUTO WARD - HOSHIKAWA CONTINUITY",
@@ -226,7 +227,7 @@ data = {
     "civilians": civs,
     "terminals": [
         {"at": "lift", "id": "lift", "label": "SERVICE LIFT", "hold": 1.2, "objective": "lift",
-         "do": [["warp", "lift_top", 0], ["banner", "44F - EXECUTIVE LEVEL"], ["checkpoint"], ["radio", "s1_top"]]},
+         "do": [["warp", "lift_top", 0], ["banner", "44F - EXECUTIVE LEVEL"], ["checkpoint"], ["radio", "s1_top"], ["hint", "suit"]]},
     ],
     "pickups": [
         {"at": [43, 15], "kind": "gel"},

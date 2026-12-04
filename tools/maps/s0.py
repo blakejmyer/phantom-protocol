@@ -33,6 +33,7 @@ P("vdoor", 36, 23)
 P("vport", 36, 22)
 
 data = {
+    "target": {"id": "dummy", "name": "Training dummy", "role": "Practice target"},
     "id": 0,
     "code": "VR TRAINING",
     "place": "OFFICE SEVEN - SIMULATION DECK",

@@ -50,7 +50,10 @@ P("office_door", 37, 9)
 P("yard_mid", 23, 13)
 P("ne", 44, 8)
 
+TGT_DIR = m.target_spot("manifest", "tgt", "tgt_stand")
+
 data = {
+    "target": {"id": "manifest", "name": "Goro Onuki", "role": "Harbourmaster, Pier 9. He signs every manifest"},
     "id": 3,
     "code": "PIER NINE",
     "place": "OHI CONTAINER TERMINAL - PIER 9",
@@ -86,8 +89,10 @@ data = {
         {"route": [[15, 12], [24, 12], [24, 13], [15, 13]], "speed": 2.2},
         {"route": [[42, 15], [51, 15], [51, 20], [42, 20]], "speed": 2.4},
     ],
+    "civilians": [
+        {"at": "tgt", "kind": "mark", "id": "manifest", "look": "civ_worker", "dir": TGT_DIR, "objective": "manifest"},
+    ],
     "terminals": [
-        {"at": "manifest", "id": "manifest", "label": "CARGO MANIFEST", "hold": 2.4, "objective": "manifest"},
         {"at": "box", "id": "box", "label": "CONTAINER K-77", "hold": 2.8, "objective": "box"},
     ],
     "pickups": [
@@ -98,7 +103,7 @@ data = {
         {"at": [9, 13], "kind": "ammo"},
     ],
     "objectives": [
-        {"id": "manifest", "text": "Pull the cargo manifest from the harbour office", "at": "manifest", "kind": "terminal"},
+        {"id": "manifest", "text": "Ghost-hack Harbourmaster Onuki in the harbour office", "at": "tgt_stand", "kind": "flag", "dive": "tgt"},
         {"id": "box", "text": "Find container K-77 in the north-east yard and open it", "at": "box", "kind": "terminal"},
         {"id": "exit", "text": "Reach the launch at the east pier", "at": "exit", "kind": "exit"},
     ],

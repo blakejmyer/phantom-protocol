@@ -51,6 +51,8 @@ var save := {
 
 # Flow: which stage is being played and whether story scenes are shown.
 var flow := {"stage": 1, "story": true}
+var suit := 0               # suit pattern carried between stages
+var ambushed := {}          # stages whose pursuit has already been played this session
 # State carried between a stage and its results screen.
 var last_result := {}
 
@@ -95,6 +97,8 @@ const ACTIONS := {
 	"intel": ["Objectives", KEY_TAB, JOY_BUTTON_BACK],
 	"silencer": ["Silencer on / off", KEY_X, JOY_BUTTON_DPAD_UP],
 	"view": ["Aim view (top / shoulder)", KEY_V, JOY_BUTTON_RIGHT_STICK],
+	"suit": ["Suit pattern: next", KEY_Z, JOY_BUTTON_DPAD_RIGHT],
+	"suit_prev": ["Suit pattern: previous", KEY_B, JOY_BUTTON_DPAD_LEFT],
 }
 
 
@@ -132,10 +136,10 @@ func _act(name: String, events: Array, deadzone := 0.3) -> void:
 
 
 func _setup_input() -> void:
-	_act("move_left", [_key(KEY_A), _key(KEY_LEFT), _axis(JOY_AXIS_LEFT_X, -1.0), _btn(JOY_BUTTON_DPAD_LEFT)], 0.18)
-	_act("move_right", [_key(KEY_D), _key(KEY_RIGHT), _axis(JOY_AXIS_LEFT_X, 1.0), _btn(JOY_BUTTON_DPAD_RIGHT)], 0.18)
-	_act("move_up", [_key(KEY_W), _key(KEY_UP), _axis(JOY_AXIS_LEFT_Y, -1.0), _btn(JOY_BUTTON_DPAD_UP)], 0.18)
-	_act("move_down", [_key(KEY_S), _key(KEY_DOWN), _axis(JOY_AXIS_LEFT_Y, 1.0), _btn(JOY_BUTTON_DPAD_DOWN)], 0.18)
+	_act("move_left", [_key(KEY_A), _key(KEY_LEFT), _axis(JOY_AXIS_LEFT_X, -1.0)], 0.18)
+	_act("move_right", [_key(KEY_D), _key(KEY_RIGHT), _axis(JOY_AXIS_LEFT_X, 1.0)], 0.18)
+	_act("move_up", [_key(KEY_W), _key(KEY_UP), _axis(JOY_AXIS_LEFT_Y, -1.0)], 0.18)
+	_act("move_down", [_key(KEY_S), _key(KEY_DOWN), _axis(JOY_AXIS_LEFT_Y, 1.0)], 0.18)
 	_act("aim_left", [_axis(JOY_AXIS_RIGHT_X, -1.0)], 0.25)
 	_act("aim_right", [_axis(JOY_AXIS_RIGHT_X, 1.0)], 0.25)
 	_act("aim_up", [_axis(JOY_AXIS_RIGHT_Y, -1.0)], 0.25)
@@ -338,8 +342,16 @@ func new_game() -> void:
 	save["seen_intro"] = true
 	save_all()
 	var cs: Node = load("res://src/ui/cutscene.gd").new()
-	cs.setup("prologue", func() -> void: to_briefing(1))
+	cs.setup("prologue", func() -> void: to_hub(1))
 	goto(cs)
+
+
+## The van between missions. `drill` runs the pursuit as a stand-alone exercise.
+func to_hub(stage_id: int, drill := false) -> void:
+	flow["stage"] = stage_id
+	var h: Node = load("res://src/ui/hub.gd").new()
+	h.setup(stage_id, drill)
+	goto(h)
 
 
 func to_briefing(stage_id: int) -> void:
@@ -375,7 +387,7 @@ func after_stage(stage_id: int) -> void:
 		if final:
 			goto(load("res://src/ui/credits.gd").new(), 0.8)
 		else:
-			to_briefing(stage_id + 1)
+			to_hub(stage_id + 1)
 	var cs: Node = load("res://src/ui/cutscene.gd").new()
 	var id := "post%d" % stage_id
 	if final:

@@ -69,6 +69,19 @@ class Stage:
         self.pts[name] = [x, y]
         return name
 
+    def target_spot(self, name, mark_pt, stand_pt):
+        """Floor next to wall point `name`: adds points for a person standing
+        there and for where to stand to face them. Returns the facing in degrees."""
+        x, y = self.pts[name]
+        for dx, dy, deg in ((0, 1, 90), (0, -1, -90), (1, 0, 0), (-1, 0, 180)):
+            if self.get(x + dx, y + dy) in ".,:;":
+                self.pt(mark_pt, x + dx, y + dy)
+                far = 2 if self.get(x + dx * 2, y + dy * 2) in ".,:;" and self.get(x + dx * 3, y + dy * 3) in ".,:;" else 1
+                far = far + 1 if self.get(x + dx * (far + 1), y + dy * (far + 1)) in ".,:;" else far
+                self.pt(stand_pt, x + dx * far, y + dy * far)
+                return deg
+        raise AssertionError("no floor beside " + name)
+
     # ------------------------------------------------------------- emit --
     def emit(self, n, doc, data):
         rows = ["".join(c + " " for c in r) for r in self.g]

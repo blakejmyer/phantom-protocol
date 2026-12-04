@@ -179,7 +179,7 @@ func _perceive(dt: float) -> void:
 		var a := absf(angle_difference(ang, to.angle()))
 		if a < fov or d < close:
 			visible = level.los(pos, p.pos, p.crouched)
-	if visible and stage.in_public(p.pos) and stage.phase < 2 and not p.aiming and not p.camo and stage.carrying() == null:
+	if visible and stage.in_public(p.pos) and stage.phase < 2 and not p.aiming and not p.camo and stage.carrying() == null and p.suit == 0:
 		# on a public street she is one more pedestrian until she gives them a reason
 		visible = false
 	if visible and p.camo and kind != "seeker":
@@ -194,6 +194,8 @@ func _perceive(dt: float) -> void:
 			rate *= 0.75
 		if p.camo:
 			rate *= 0.6
+		if d > 2.5:
+			rate *= p.suit_k
 		if state == St.SUSPICIOUS or state == St.INVESTIGATE or state == St.SEARCH:
 			rate *= 1.7
 		if stage.phase != 0:

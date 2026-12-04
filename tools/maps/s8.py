@@ -61,6 +61,7 @@ node_do = lambda me, a, b: [["flag", me], ["checkpoint"], ["sfx", "surge"], ["sh
                              ["if", a, [["if", b, [["flag", "nodes"]]]]]]
 
 data = {
+    "target": {"id": "", "name": "KAGAMI", "role": "Not a person. Not any more"},
     "id": 8,
     "code": "MIRROR HALL",
     "place": "KAGAMI CORE - 140 M UNDER TOKYO BAY",

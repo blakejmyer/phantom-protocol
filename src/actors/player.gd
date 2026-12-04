@@ -8,6 +8,8 @@ const WALK_SPEED := 2.4
 const CROUCH_SPEED := 2.1
 const AIM_SPEED := 1.8
 const ACCEL := 46.0
+const TONE_DARK := 0.45
+const TONE_BRIGHT := 0.85
 const TAKEDOWN_RANGE := 1.85
 const DIVE_RANGE := 13.0
 const DIVE_COST := 34.0
@@ -67,6 +69,17 @@ var _roll_was_crouched := false
 var choking: Guard = null
 var choke := 0.0            # 0..1 progress of a choke hold
 var _choke_t := 0.0
+var suit := 0
+var suit_k := 1.0           # how fast guards make her out, from the suit against the ground
+
+## Suit patterns. STREET passes for a civilian on public ground; the others are
+## camouflage that works where the ground matches.
+const SUITS := [
+	{"name": "STREET", "look": "sena"},
+	{"name": "LIGHT", "look": "sena_light"},
+	{"name": "DARK", "look": "sena_dark"},
+	{"name": "CAMO", "look": "sena_camo"},
+]
 var _act_cd := 0.0
 
 
@@ -74,7 +87,8 @@ func init(s: Node, lv: Level, p: Vector2, a: float) -> void:
 	stage = s
 	level = lv
 	mat = lv.make_actor_mat(Color(0.25, 0.75, 0.68, 1.0))
-	model = Humanoid.make("sena", mat)
+	suit = int(G.debug.get("suit", G.suit))
+	model = Humanoid.make(SUITS[suit]["look"], mat)
 	add_child(model)
 	_shadow = Fx.blob_shadow()
 	add_child(_shadow)
@@ -222,6 +236,10 @@ func tick(dt: float, control: bool) -> void:
 			_toggle_camo()
 		if Input.is_action_just_pressed("heal"):
 			_heal()
+		if Input.is_action_just_pressed("suit"):
+			set_suit(suit + 1)
+		elif Input.is_action_just_pressed("suit_prev"):
+			set_suit(suit - 1)
 		if Input.is_action_just_pressed("fire"):
 			_fire(want)
 		if prompt.is_empty() and _knock_cd <= 0.0 and not aiming and not _wall_near().is_empty():
@@ -241,6 +259,7 @@ func tick(dt: float, control: bool) -> void:
 	else:
 		energy = minf(energy + ENERGY_REGEN * dt, 100.0)
 
+	suit_k = move_toward(suit_k, _suit_factor(), dt * 1.5)
 	if carried:
 		# over the shoulder
 		carried.pos = pos
@@ -644,6 +663,40 @@ func _tick_roll(dt: float) -> void:
 	mat.set_shader_parameter("camo", _camo_k)
 	sync()
 	update_material(dt)
+
+
+func set_suit(i: int) -> void:
+	suit = posmod(i, SUITS.size())
+	G.suit = suit
+	var old := model
+	model = Humanoid.make(SUITS[suit]["look"], mat)
+	model.phase = old.phase
+	add_child(model)
+	old.queue_free()
+	model.set_silencer(suppressed)
+	Snd.play("cloth", -4.0, 1.3)
+	Snd.play("camo_on", -12.0, 1.6)
+	stage.hud.toast("SUIT: " + String(SUITS[suit]["name"]))
+
+
+## Brightness of the ground she stands on, 0 dark .. 1 bright.
+func ground_tone() -> float:
+	var l := level.light_at(pos)
+	return clampf((l.r * 0.3 + l.g * 0.5 + l.b * 0.2), 0.0, 1.5)
+
+
+## Multiplier on how quickly a guard recognises her (lower is better hidden).
+func _suit_factor() -> float:
+	var t := ground_tone()
+	var bright := smoothstep(TONE_DARK, TONE_BRIGHT, t)
+	match suit:
+		1:
+			return lerpf(1.35, 0.55, bright)
+		2:
+			return lerpf(0.55, 1.35, bright)
+		3:
+			return 0.8
+	return 1.0
 
 
 func _toggle_camo() -> void:

@@ -61,7 +61,10 @@ P("car3", 25, 5)
 P("car4", 37, 5)
 P("car5", 51, 5)
 
+TGT_DIR = m.target_spot("lockterm", "tgt", "tgt_stand")
+
 data = {
+    "target": {"id": "lock", "name": "Chief Hida", "role": "Train security chief. The coupling lock answers to him"},
     "id": 5,
     "code": "HAYATE 07",
     "place": "TOHOKU MAGLEV - SERVICE 07, NORTHBOUND",
@@ -96,8 +99,10 @@ data = {
     "turrets": [
         {"at": [61, 4], "dir": 180, "sweep": 8, "range": 9.0, "phase": 0.0},
     ],
+    "civilians": [
+        {"at": "tgt", "kind": "mark", "id": "lock", "look": "civ_suit", "dir": TGT_DIR, "objective": "lock"},
+    ],
     "terminals": [
-        {"at": "lockterm", "id": "lock", "label": "COUPLING LOCK", "hold": 2.4, "objective": "lock"},
     ],
     "pickups": [
         {"at": [10, 4], "kind": "shard", "id": "5a"},
@@ -108,7 +113,7 @@ data = {
         {"at": [62, 4], "kind": "ammo"},
     ],
     "objectives": [
-        {"id": "lock", "text": "Work forward to the security car and release the coupling lock", "at": "lockterm", "kind": "terminal"},
+        {"id": "lock", "text": "Work forward to the security car and ghost-hack Chief Hida", "at": "tgt_stand", "kind": "flag", "dive": "tgt"},
         {"id": "kurobe", "text": "Kurobe holds the last flatbed. Put him down", "at": "arena", "kind": "flag"},
         {"id": "ishi", "text": "Reach Dr. Ishimine in the lead car", "at": "ishi", "kind": "reach", "r": 2.0},
     ],

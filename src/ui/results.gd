@@ -15,7 +15,7 @@ func _ready() -> void:
 	if _r.is_empty():
 		# opened directly with --scene=results: show a representative sheet
 		_r = {"stage": 3, "time": 412.0, "score": 8450, "rank": "A", "ghost": false, "par": 480.0, "ending": "",
-			"difficulty": 1, "alerts": 1, "takedowns": 4, "kills": 1, "shot_down": 0, "shots": 2, "damage": 18.0, "bodies": 0,
+			"difficulty": 1, "alerts": 1, "takedowns": 4, "kills": 1, "target": "alive", "shot_down": 0, "shots": 2, "damage": 18.0, "bodies": 0,
 			"noises": 2, "dives": 3, "shards": 2, "shards_total": 3, "new_best": true, "retries": 0}
 	var layer := CanvasLayer.new()
 	add_child(layer)
@@ -61,8 +61,15 @@ func _draw() -> void:
 	_c.draw_rect(Rect2(28, 58, 424, 1), G.C_LINE)
 	var par := float(_r.get("par", 0.0))
 	var time := float(_r.get("time", 0.0))
-	_row(0, "TIME", G.fmt_time(time), G.C_TEXT if time <= par else G.C_AMBER)
-	_row(1, "PAR TIME", G.fmt_time(par), G.C_DIM)
+	_row(0, "TIME / PAR", "%s / %s" % [G.fmt_time(time), G.fmt_time(par)], G.C_TEXT if time <= par else G.C_AMBER)
+	var tg := String(_r.get("target", ""))
+	var tname := String(Stages.get_data(id).get("target", {}).get("name", "TARGET")).to_upper()
+	if tg == "alive":
+		_row(1, tname, "READ ALIVE  +800", G.C_TEAL)
+	elif tg == "dead":
+		_row(1, tname, "READ DEAD  -1500", G.C_RED)
+	else:
+		_row(1, "TARGET", "-", G.C_DIM)
 	_row(2, "ALERTS", str(int(_r.get("alerts", 0))), G.C_TEXT if int(_r.get("alerts", 0)) == 0 else G.C_RED)
 	var kills := int(_r.get("kills", 0))
 	_row(3, "TAKEDOWNS / KILLS", "%d / %d" % [int(_r.get("takedowns", 0)), kills], G.C_TEXT if kills == 0 else G.C_AMBER)

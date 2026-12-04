@@ -5,7 +5,7 @@ extends Node
 const W := 480.0
 const H := 270.0
 
-var _dio: Diorama
+var _ride: VanRide
 var _c: Control
 var _menu: MenuList
 var _sub: MenuList = null
@@ -22,8 +22,8 @@ var _shots := [
 
 
 func _ready() -> void:
-	_dio = Diorama.new()
-	add_child(_dio)
+	_ride = VanRide.new()
+	add_child(_ride)
 	var layer := CanvasLayer.new()
 	layer.layer = 10
 	add_child(layer)
@@ -32,9 +32,9 @@ func _ready() -> void:
 	_c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(_c)
 	_c.draw.connect(_draw)
-	_dio.play_shot(_shots[0])
 	Snd.stop_ambience()
-	Snd.ambience("rain", 0.35)
+	Snd.ambience("city", 0.45)
+	Snd.ambience("train", 0.16)
 	Snd.music("title", "", "")
 	_build_main()
 
@@ -54,7 +54,7 @@ func _build_main() -> void:
 	if _has_progress():
 		_menu.add("CONTINUE", func() -> void:
 			G.flow = {"stage": int(G.save["unlocked"]), "story": true}
-			G.to_briefing(int(G.save["unlocked"])))
+			G.to_hub(int(G.save["unlocked"])))
 	_menu.add("NEW GAME", func() -> void:
 		if _has_progress():
 			_confirm_new()
@@ -62,9 +62,7 @@ func _build_main() -> void:
 			G.new_game())
 	if _has_progress():
 		_menu.add("STAGE SELECT", _open_stages)
-	_menu.add("VR MISSIONS", func() -> void:
-		G.flow = {"stage": 0, "story": false}
-		G.to_stage(0))
+	_menu.add("VR MISSIONS", _open_vr)
 	_menu.add("ARCHIVE", func() -> void:
 		_mode = "archive"
 		_archive_sel = 0)
@@ -83,6 +81,20 @@ func _confirm_new() -> void:
 	_sub.on_back = _build_main
 
 
+func _open_vr() -> void:
+	_mode = "confirm"
+	_sub = MenuList.new()
+	_sub.title = "VR MISSIONS"
+	_sub.add("TRAINING DECK", func() -> void:
+		G.flow = {"stage": 0, "story": false}
+		G.to_stage(0))
+	_sub.add("PURSUIT DRILL", func() -> void:
+		G.flow = {"stage": 0, "story": false}
+		G.to_hub(0, true))
+	_sub.add("BACK", _build_main)
+	_sub.on_back = _build_main
+
+
 func _open_stages() -> void:
 	_mode = "stages"
 	_sub = MenuList.new()
@@ -92,7 +104,7 @@ func _open_stages() -> void:
 		var open := i <= int(G.save["unlocked"])
 		var it := _sub.add("%d  %s" % [i, Stages.TITLES[i] if open else "- - - - - -"], func() -> void:
 			G.flow = {"stage": id, "story": false}
-			G.to_briefing(id), func() -> String:
+			G.to_hub(id), func() -> String:
 				var b: Dictionary = G.save["best"].get(str(id), {})
 				return ("RANK %s" % b.get("rank", "-")) if not b.is_empty() else "")
 		it["enabled"] = open
@@ -103,10 +115,6 @@ func _open_stages() -> void:
 func _process(delta: float) -> void:
 	_t += delta
 	_shot_t += delta
-	if _shot_t > float(_shots[_shot]["time"]) - 0.5:
-		_shot = (_shot + 1) % _shots.size()
-		_shot_t = 0.0
-		_dio.play_shot(_shots[_shot])
 	_c.queue_redraw()
 	if G.main.is_fading():
 		return

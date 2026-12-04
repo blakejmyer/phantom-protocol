@@ -22,6 +22,13 @@ soundtrack and effects are synthesised by the scripts in `tools/audio`.
 - **Takedowns**: choke a guard out, drop him with the shock tool, or use the
   laser knife. Only the knife kills. The unconscious wake up, so carry bodies
   out of sight or stow them in lockers.
+- **The van**: the crew's mobile unit is the hub. Moth names a target, you pick
+  a suit and deploy. Some nights the van is followed, and you fight from the
+  roof hatch while steering through traffic.
+- **Targets**: every operation is a person whose memory you read. Alive scores
+  best, dead scores badly, unread means the job is not done.
+- **Suit patterns**: STREET orange blends with crowds; LIGHT, DARK and CAMO
+  hide you where the ground matches.
 - **VR Missions**: a bare training deck on the title menu for trying all of it.
 - **Your kit**: a suppressed sidearm, knocking to lure, an
   optical-camo weave, and a remote "dive" that puts machines to sleep and later
@@ -46,6 +53,7 @@ soundtrack and effects are synthesised by the scripts in `tools/audio`.
 | Next to a guard: shock tool | Space | Triangle |
 | Knock on a wall (lure) | Q | Square |
 | Silencer on / off | X | D-pad up |
+| Suit pattern: next / previous | Z / B | D-pad right / left |
 | Aim view: top-down / over shoulder | V | R3 |
 | Optical camo | Space | Triangle |
 | Remote dive | F (hold) | R1 (hold) |

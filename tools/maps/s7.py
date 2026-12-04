@@ -72,7 +72,10 @@ P("pump", 31, 14)
 P("alley", 12, 22)
 P("east", 30, 21)
 
+TGT_DIR = m.target_spot("relay", "tgt", "tgt_stand")
+
 data = {
+    "target": {"id": "relay", "name": "Genzo", "role": "Fixer who runs the pump house relay"},
     "id": 7,
     "code": "LOW TIDE",
     "place": "KOTO SINK WARD - BELOW THE SEAWALL",
@@ -103,8 +106,10 @@ data = {
         {"route": [[29, 24], [44, 27]], "speed": 2.2, "radius": 2.4},
         {"route": [[16, 14], [24, 13], [20, 18]], "speed": 2.0, "radius": 2.4, "loop": True},
     ],
+    "civilians": [
+        {"at": "tgt", "kind": "mark", "id": "relay", "look": "civ_elder", "dir": TGT_DIR, "objective": "relay"},
+    ],
     "terminals": [
-        {"at": "relay", "id": "relay", "label": "RELAY MAST", "hold": 3.0, "objective": "relay"},
     ],
     "pickups": [
         {"at": [8, 5], "kind": "shard", "id": "7a"},
@@ -116,7 +121,7 @@ data = {
         {"at": [45, 7], "kind": "gel"},
     ],
     "objectives": [
-        {"id": "relay", "text": "No uplink. Reach the relay mast in the pump house and patch in", "at": "relay", "kind": "terminal"},
+        {"id": "relay", "text": "No uplink. Ghost-hack Genzo, the fixer in the pump house", "at": "tgt_stand", "kind": "flag", "dive": "tgt"},
         {"id": "moth", "text": "Find Moth's safehouse in the north-east", "at": "moth", "kind": "reach", "r": 1.8},
         {"id": "exit", "text": "Take the cable shaft down to the Mirror Hall", "at": "exit", "kind": "exit"},
     ],

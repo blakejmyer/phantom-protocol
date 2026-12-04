@@ -72,7 +72,10 @@ P("reg_in", 20, 9)
 P("east", 33, 14)
 P("pump", 38, 18)
 
+TGT_DIR = m.target_spot("registry", "tgt", "tgt_stand")
+
 data = {
+    "target": {"id": "registry", "name": "Dr. Sagawa", "role": "Registrar of the continuity clinic"},
     "id": 4,
     "code": "DEEP WARD",
     "place": "SHIROGANE CONTINUITY CLINIC - SUBLEVEL 6",
@@ -108,8 +111,10 @@ data = {
         {"from": [36, 13], "to": [36, 15], "on": 2.4, "off": 1.6, "phase": 0.0},
         {"from": [41, 13], "to": [41, 15], "on": 2.4, "off": 1.6, "phase": 2.0},
     ],
+    "civilians": [
+        {"at": "tgt", "kind": "mark", "id": "registry", "look": "civ_coat", "dir": TGT_DIR, "objective": "registry"},
+    ],
     "terminals": [
-        {"at": "registry", "id": "registry", "label": "CONTINUITY REGISTRY", "hold": 3.0, "objective": "registry"},
         {"at": [27, 16], "id": "power", "label": "WARD POWER", "hold": 1.6, "do": [["off", "turret", 50.0], ["off", "laser", 50.0], ["radio", "s4_power"]]},
     ],
     "pickups": [
@@ -121,7 +126,7 @@ data = {
         {"at": [44, 17], "kind": "ammo"},
     ],
     "objectives": [
-        {"id": "registry", "text": "Find the continuity registry and search it", "at": "registry", "kind": "terminal"},
+        {"id": "registry", "text": "Find the registrar, Dr. Sagawa, and ghost-hack him", "at": "tgt_stand", "kind": "flag", "dive": "tgt"},
         {"id": "ishi", "text": "Dr. Ishimine's laboratory is unlocked. Reach her", "at": "ishi", "kind": "reach", "r": 2.2},
         {"id": "exit", "text": "Leave through the pump hall service lift", "at": "exit", "kind": "exit"},
     ],

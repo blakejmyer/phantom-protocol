@@ -43,6 +43,7 @@ var timer_label := ""
 var stats := {
 	"alerts": 0, "takedowns": 0, "shots": 0, "shot_down": 0, "damage": 0.0, "deaths": 0,
 	"bodies": 0, "shards": 0, "dives": 0, "noises": 0, "spotted": 0, "hacks": 0, "kills": 0,
+	"civ_dead": 0, "target": "",
 }
 
 var _queue: Array = []
@@ -514,6 +515,10 @@ func fire_bullet(shooter: Actor, from: Vector2, dir: Vector2, _by_player: bool) 
 	var best: Node = null
 	var best_t := wall_d
 	var targets := shootables()
+	if shooter is Player:
+		for cv in civs:
+			if not cv.dead:
+				targets.append(cv)
 	for d in devices:
 		if d is Turret:
 			targets.append(d)
@@ -608,8 +613,24 @@ func on_civilian_panic(cv: Civilian) -> void:
 		set_tense(16.0)
 
 
+func on_civilian_killed(cv: Civilian, from: Vector2) -> void:
+	var tid := String(data.get("target", {}).get("id", "?"))
+	if cv.id == tid:
+		hud.toast("TARGET KILLED. HIS MEMORY IS FADING")
+	else:
+		stats["civ_dead"] += 1
+		hud.toast("CIVILIAN KILLED")
+	for o in civs:
+		if o != cv and o.pos.distance_to(cv.pos) < 14.0:
+			o.scare(from)
+	emit_noise(cv.pos, 8.0, "scuffle", null)
+
+
 func on_mark_hacked(cv: Civilian) -> void:
 	stats["hacks"] += 1
+	if cv.id == String(data.get("target", {}).get("id", "?")):
+		stats["target"] = "dead" if cv.dead else "alive"
+		hud.toast("TARGET READ: DEAD MEMORY, PARTIAL" if cv.dead else "TARGET READ ALIVE")
 	for a in cv.actions:
 		_queue.append(a)
 	if cv.objective != "":
@@ -1024,8 +1045,13 @@ func _finish() -> void:
 	score -= int(stats["shots"]) * 40
 	score -= int(stats["bodies"]) * 300
 	score -= int(stats["kills"]) * 200
+	score -= int(stats["civ_dead"]) * 1500
+	if stats["target"] == "alive":
+		score += 800
+	elif stats["target"] == "dead":
+		score -= 1500
 	score += int(stats["shards"]) * 250
-	var ghost: bool = stats["alerts"] == 0 and stats["takedowns"] == 0 and stats["shot_down"] == 0
+	var ghost: bool = stats["alerts"] == 0 and stats["takedowns"] == 0 and stats["shot_down"] == 0 and stats["target"] != "dead" and stats["civ_dead"] == 0
 	if ghost:
 		score += 1500
 	elif stats["alerts"] == 0:
@@ -1040,6 +1066,8 @@ func _finish() -> void:
 		rank = "B"
 	elif score >= 4500:
 		rank = "C"
+	if stats["target"] == "dead" and rank in ["S", "A"]:
+		rank = "B"   # a dead target is never a clean job
 	var res := {
 		"stage": id, "time": time, "score": score, "rank": rank, "ghost": ghost, "par": par,
 		"ending": _ending, "difficulty": G.difficulty(),

@@ -139,6 +139,21 @@ func _run_vr() -> void:
 	g3._wake_t = 0.2
 	await _wait(1.5)
 	_check("dead guard stays down", g3.state == Guard.St.DOWN)
+	# suits and casualties
+	p.set_suit(2)
+	_check("suit switches", p.suit == 2 and G.suit == 2)
+	p.set_suit(0)
+	var by: Civilian = stage.civs[0]
+	by.on_shot(1, p.pos)
+	await _wait(0.3)
+	_check("a shot civilian dies and is counted", by.dead and stage.stats["civ_dead"] == 1)
+	var m2: Civilian = Civilian.new()
+	stage.add_child(m2)
+	m2.init(stage, stage.level, {"at": [20, 12], "kind": "mark", "id": "dummy"}, 99)
+	m2.on_shot(1, p.pos)
+	_check("a dead target can still be read", m2.dead and m2.dive_ok() and stage.stats["civ_dead"] == 1)
+	m2.on_dive(p)
+	_check("dead read is recorded", stage.stats["target"] == "dead", String(stage.stats["target"]))
 	print("SELFTEST DONE fails=%d" % fails)
 	get_tree().quit(1 if fails else 0)
 
