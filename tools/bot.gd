@@ -44,6 +44,7 @@ func _process(dt: float) -> void:
 		print("BOT OK stage=%d time=%.1f rank=%s score=%d alerts=%d" % [stage.id, stage.time, r.get("rank", "?"), r.get("score", 0), r.get("alerts", 0)])
 		if not G.debug.has("botstay"):
 			get_tree().quit(0)
+		queue_free()
 		return
 	if _t > limit:
 		_done = true

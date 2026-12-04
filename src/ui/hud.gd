@@ -43,7 +43,6 @@ func init(s: Stage) -> void:
 	stage = s
 	layer = 10
 	c = Control.new()
-	c.set_anchors_preset(Control.PRESET_FULL_RECT)
 	c.size = Vector2(W, H)
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(c)
@@ -374,25 +373,28 @@ func _draw_radio() -> void:
 		return
 	var line: Array = _radio[0]
 	var sp: Dictionary = Story.SPEAKERS.get(line[0], {})
-	var r := Rect2(8, 222, 320, 42)
-	G.draw_panel(c, r)
+	var full := Story.glyphs(String(line[1]))
 	var tx := 14.0
 	if sp.get("look", "") != "":
-		var pr := Rect2(11, 225, 32, 36)
+		tx = 48.0
+	var lines := G.wrap(full, 320 - tx - 4)
+	var rows := clampi(lines.size(), 2, 3)
+	var hh := 10.0 + rows * 16.0
+	var r := Rect2(8, 264 - hh, 320, hh)
+	G.draw_panel(c, r)
+	if sp.get("look", "") != "":
+		var pr := Rect2(11, r.position.y + 3, 32, 36)
 		c.draw_texture_rect_region(_radio_portrait.get_texture(), pr, Rect2(8, 4, 44, 50))
 		c.draw_rect(pr, G.C_LINE, false, 1.0)
 		for yy in range(0, 36, 2):
-			c.draw_rect(Rect2(11, 225 + yy, 32, 1), Color(0, 0, 0, 0.22))
-		tx = 48.0
+			c.draw_rect(Rect2(11, pr.position.y + yy, 32, 1), Color(0, 0, 0, 0.22))
 	var shown := int((_radio_len - _radio_t) * 60.0)
-	var text := String(line[1]).substr(0, shown)
-	var lines := G.wrap(String(line[1]), 320 - tx - 2)
 	var col: Color = sp.get("color", G.C_TEXT)
 	var count := 0
-	for i in mini(lines.size(), 2):
+	for i in mini(lines.size(), 3):
 		var seg := lines[i]
-		var take := clampi(text.length() - count, 0, seg.length())
-		G.draw_text(c, Vector2(tx, 226 + i * 17), seg.substr(0, take), col if i == 0 else col)
+		var take := clampi(shown - count, 0, seg.length())
+		G.draw_text(c, Vector2(tx, r.position.y + 4 + i * 16), seg.substr(0, take), col)
 		count += seg.length() + 1
 
 

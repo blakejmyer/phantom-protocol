@@ -33,9 +33,9 @@ func _ready() -> void:
 	_root.add_child(we)
 	var cam := Camera3D.new()
 	cam.fov = 26.0
-	cam.position = Vector3(1.55, 1.74, 0.42)
+	cam.position = Vector3(1.72, 1.94, 0.47)
 	_root.add_child(cam)
-	cam.look_at(Vector3(0.0, 1.71, 0.0))
+	cam.look_at(Vector3(0.0, 1.90, 0.0))
 	cam.current = true
 	_mat = ShaderMaterial.new()
 	_mat.shader = load("res://shaders/actor.gdshader")

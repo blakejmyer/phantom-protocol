@@ -217,5 +217,12 @@ func _debug_tick() -> void:
 			var kv := part.split(":", true, 1)
 			if kv.size() == 2 and int(kv[0]) == _frame:
 				_screenshot(kv[1], G.debug.has("final"))
+	if G.debug.has("campaign"):
+		# tap Confirm through every menu, briefing and cutscene
+		Input.action_release("menu_ok")
+		if _frame == 10:
+			G.new_game()
+		elif _frame % 8 == 0 and not (scene is Stage):
+			Input.action_press("menu_ok")
 	if G.debug.has("quit") and _frame >= int(G.debug["quit"]):
 		get_tree().quit()

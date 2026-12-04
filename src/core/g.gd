@@ -72,6 +72,10 @@ func _parse_args() -> void:
 		var s := String(a).trim_prefix("--")
 		var kv := s.split("=", true, 1)
 		debug[kv[0]] = kv[1] if kv.size() > 1 else "1"
+	if debug.has("campaign"):
+		# automated end-to-end run of the whole story (tools/validate.sh)
+		for k in ["bot", "god", "botstay", "nosave"]:
+			debug[k] = "1"
 
 
 # ---------------------------------------------------------------- input ----
@@ -329,17 +333,23 @@ func to_results() -> void:
 
 ## Called by the results screen: continue the campaign.
 func after_stage(stage_id: int) -> void:
-	if not flow.get("story", true):
+	var final := stage_id >= STAGE_COUNT
+	if final:
+		var e := String(last_result.get("ending", "silence"))
+		if e != "" and not save["endings"].has(e):
+			save["endings"].append(e)
+			save_all()
+	if not flow.get("story", true) and not final:
 		to_title()
 		return
 	var next_fn := func() -> void:
-		if stage_id >= STAGE_COUNT:
-			to_title()
+		if final:
+			goto(load("res://src/ui/credits.gd").new(), 0.8)
 		else:
 			to_briefing(stage_id + 1)
 	var cs: Node = load("res://src/ui/cutscene.gd").new()
 	var id := "post%d" % stage_id
-	if stage_id >= STAGE_COUNT:
+	if final:
 		id = "ending_" + String(last_result.get("ending", "silence"))
 	if cs.has_scene(id):
 		cs.setup(id, next_fn)
