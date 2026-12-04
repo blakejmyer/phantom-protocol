@@ -65,7 +65,7 @@ const DATA := {
 		"low": ["crate_metal", "crate_metal_top"], "low2": ["crate", "crate_top"],
 		"ambient": Color(0.22, 0.27, 0.28), "sun": Color(0.05, 0.07, 0.08),
 		"fog": Color("0a1314"), "fog_near": 22.0, "fog_far": 44.0,
-		"rain": 0.8, "wet": 0.0, "bg": Color("050a0b"),
+		"rain": 0.3, "wet": 0.0, "bg": Color("050a0b"),
 		"guard": "corp",
 	},
 	"ministry": {

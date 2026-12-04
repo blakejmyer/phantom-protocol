@@ -412,7 +412,8 @@ func _draw_hint() -> void:
 	var a := clampf(_hint_t / 0.6, 0.0, 1.0)
 	var lines := G.wrap(_hint, 330.0)
 	var hh := 8.0 + lines.size() * 16.0
-	var y0 := 216.0 - hh
+	# sit above the radio subtitle box when a call is on screen
+	var y0 := (200.0 if (_radio_t > 0.0 and not _radio.is_empty()) else 216.0) - hh
 	var r := Rect2(70, y0, 340, hh)
 	c.draw_rect(r, Color(G.C_BG, 0.86 * a))
 	c.draw_rect(Rect2(r.position + Vector2(0.5, 0.5), r.size - Vector2(1, 1)), Color(G.C_TEAL, a), false, 1.0)
