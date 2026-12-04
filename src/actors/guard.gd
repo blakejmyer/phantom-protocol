@@ -586,8 +586,9 @@ func can_takedown(p: Player) -> bool:
 		return false
 	if state == St.BLIND:
 		return true
-	if kind != "guard" or state == St.COMBAT:
-		# armoured or alerted: only from behind
+	if kind != "guard":
+		# CQC works on regular guards from any side, even mid-firefight.
+		# Armoured units still have to be taken from behind.
 		var from_dir := (p.pos - pos).angle()
 		return absf(angle_difference(ang, from_dir)) > deg_to_rad(105.0)
 	return true

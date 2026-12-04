@@ -1,7 +1,9 @@
 class_name Portrait
 extends SubViewport
-## Renders a low-poly bust of a character into a small texture, for dialogue.
-## The real 3D head is used, so portraits always match the in-game models.
+## Dialogue portrait. Named characters use hand-styled pixel art from
+## assets/portraits (three frames: neutral, talking, blink; see
+## tools/make_portraits.py). Anyone without art falls back to a bust of the
+## real 3D model.
 
 const W := 60
 const H := 68
@@ -12,6 +14,8 @@ var _mat: ShaderMaterial
 var _look := ""
 var _t := 0.0
 var talking := false
+var _art: Sprite2D
+var _blink := 2.0
 
 
 func _init() -> void:
@@ -59,7 +63,20 @@ func set_look(look: String) -> void:
 	if _model:
 		_model.queue_free()
 		_model = null
+	if _art:
+		_art.queue_free()
+		_art = null
 	if look == "":
+		return
+	var path := "res://assets/portraits/%s.png" % look
+	if ResourceLoader.exists(path):
+		_art = Sprite2D.new()
+		_art.texture = load(path)
+		_art.centered = false
+		_art.region_enabled = true
+		_art.region_rect = Rect2(0, 0, W, H)
+		_art.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		add_child(_art)
 		return
 	_model = Humanoid.make(look, _mat)
 	_model.set_visor(Color(0.45, 0.95, 0.85))
@@ -68,6 +85,16 @@ func set_look(look: String) -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
+	if _art:
+		_blink -= delta
+		if _blink < -0.12:
+			_blink = randf_range(2.0, 5.0)
+		var frame := 0
+		if talking and fmod(_t, 0.26) < 0.13:
+			frame = 1
+		elif _blink < 0.0:
+			frame = 2
+		_art.region_rect = Rect2(frame * W, 0, W, H)
 	if _model:
 		_model.animate(delta)
 		_model.head.rotation.y = sin(_t * 0.7) * 0.06

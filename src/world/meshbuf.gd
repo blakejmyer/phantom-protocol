@@ -97,3 +97,55 @@ func instance(mat: Material) -> MeshInstance3D:
 	mi.mesh = commit()
 	mi.material_override = mat
 	return mi
+
+
+## Upright tapered prism (for actor limbs and bodies): an n-sided frustum with
+## elliptical ends. hb / ht are the half extents (x, z) at the bottom and top,
+## shift moves the top centre sideways for slanted parts.
+func prism(center: Vector3, hb: Vector2, ht: Vector2, hy: float, c: Color, r: Rect2, sides := 8, top_c := Color(-1, 0, 0), shift := Vector2.ZERO) -> void:
+	var off := PI / sides
+	var cb := center - Vector3(0, hy, 0)
+	var ct := center + Vector3(shift.x, hy, shift.y)
+	var pb: Array[Vector3] = []
+	var pt: Array[Vector3] = []
+	# circumscribe so flat faces sit at the stated half extents
+	var k := 1.0 / cos(off)
+	for i in sides:
+		var a := off + TAU * i / sides
+		pb.append(cb + Vector3(cos(a) * hb.x * k, 0, sin(a) * hb.y * k))
+		pt.append(ct + Vector3(cos(a) * ht.x * k, 0, sin(a) * ht.y * k))
+	var tc := top_c if top_c.r >= 0.0 else c
+	for i in sides:
+		var j := (i + 1) % sides
+		var nrm := (pt[j] - pb[i]).cross(pt[i] - pb[j])
+		if nrm.length() < 0.000001:
+			nrm = Vector3(cos(off + TAU * (i + 0.5) / sides), 0, sin(off + TAU * (i + 0.5) / sides))
+		nrm = nrm.normalized()
+		var mid := (pb[i] + pb[j] + pt[i] + pt[j]) * 0.25 - (cb + ct) * 0.5
+		if nrm.dot(Vector3(mid.x, 0, mid.z)) < 0.0:
+			nrm = -nrm
+		quad(pt[j], pt[i], pb[i], pb[j], r, nrm, c)
+	# caps
+	for cap in 2:
+		var base := v.size()
+		var cc := ct if cap == 0 else cb
+		var ring := pt if cap == 0 else pb
+		var col_c := tc if cap == 0 else c.darkened(0.3)
+		v.append(cc)
+		n.append(Vector3(0, 1 if cap == 0 else -1, 0))
+		uv.append(r.position + r.size * 0.5)
+		col.append(Color(col_c.r, col_c.g, col_c.b, 0.0))
+		for i in sides:
+			v.append(ring[i])
+			n.append(Vector3(0, 1 if cap == 0 else -1, 0))
+			uv.append(r.position + r.size * 0.5)
+			col.append(Color(col_c.r, col_c.g, col_c.b, 0.0))
+		for i in sides:
+			var j := (i + 1) % sides
+			idx.append(base)
+			if cap == 0:
+				idx.append(base + 1 + i)
+				idx.append(base + 1 + j)
+			else:
+				idx.append(base + 1 + j)
+				idx.append(base + 1 + i)

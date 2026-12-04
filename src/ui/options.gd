@@ -89,7 +89,7 @@ static func controls(on_back: Callable) -> MenuList:
 			func() -> String:
 				if Rebind.waiting == act:
 					return "PRESS..."
-				return "%s / %s" % [G.key_name(G.bind_code(act, "key")), G.PAD_NAMES.get(G.bind_code(act, "pad"), "?")])
+				return "%s / %s" % [G.key_name(G.bind_code(act, "key")), G.pad_name(G.bind_code(act, "pad"))])
 	m.add("MOVE", Callable(), func() -> String: return "WASD / L-STICK")
 	m.add("AIM + FIRE", Callable(), func() -> String: return "RMB+LMB / LT+RT")
 	m.add("RESET TO DEFAULTS", func() -> void: G.reset_binds())

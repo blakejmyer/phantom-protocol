@@ -194,26 +194,51 @@ const PAD_NAMES := {
 	JOY_BUTTON_DPAD_UP: "D-UP", JOY_BUTTON_DPAD_DOWN: "D-DOWN",
 	JOY_BUTTON_DPAD_LEFT: "D-LEFT", JOY_BUTTON_DPAD_RIGHT: "D-RIGHT",
 }
+# PlayStation naming is the reference layout: it is used for Sony pads and for
+# any pad the game cannot identify. Only pads that report as Xbox show ABXY.
+const PS_NAMES := {
+	JOY_BUTTON_A: "×", JOY_BUTTON_B: "○", JOY_BUTTON_X: "□", JOY_BUTTON_Y: "△",
+	JOY_BUTTON_LEFT_SHOULDER: "L1", JOY_BUTTON_RIGHT_SHOULDER: "R1",
+	JOY_BUTTON_START: "OPTIONS", JOY_BUTTON_BACK: "SHARE",
+	JOY_BUTTON_LEFT_STICK: "L3", JOY_BUTTON_RIGHT_STICK: "R3",
+	JOY_BUTTON_DPAD_UP: "D-UP", JOY_BUTTON_DPAD_DOWN: "D-DOWN",
+	JOY_BUTTON_DPAD_LEFT: "D-LEFT", JOY_BUTTON_DPAD_RIGHT: "D-RIGHT",
+}
+
+
+## True unless the connected pad identifies itself as an Xbox-style controller.
+func ps_pad() -> bool:
+	for id in Input.get_connected_joypads():
+		var n := Input.get_joy_name(id).to_lower()
+		if n.contains("xbox") or n.contains("xinput") or n.contains("x-box") or n.contains("microsoft"):
+			return false
+		break
+	return true
 
 
 ## Short on-screen label for an action on the device currently in use.
 func glyph(action: String) -> String:
+	var ps := ps_pad()
 	match action:
 		"fire":
-			return "RT" if pad else "LMB"
+			return ("R2" if ps else "RT") if pad else "LMB"
 		"aim":
-			return "LT" if pad else "RMB"
+			return ("L2" if ps else "LT") if pad else "RMB"
 		"move":
 			return "L-STICK" if pad else "WASD"
 		"menu_ok":
-			return "(A)" if pad else "ENTER"
+			return ("×" if ps else "(A)") if pad else "ENTER"
 		"menu_back":
-			return "(B)" if pad else "ESC"
+			return ("○" if ps else "(B)") if pad else "ESC"
 	if not ACTIONS.has(action):
 		return "?"
 	if pad:
-		return PAD_NAMES.get(bind_code(action, "pad"), "PAD")
+		return pad_name(bind_code(action, "pad"))
 	return key_name(bind_code(action, "key"))
+
+
+func pad_name(code: int) -> String:
+	return (PS_NAMES if ps_pad() else PAD_NAMES).get(code, "PAD")
 
 
 func key_name(code: int) -> String:

@@ -10,7 +10,7 @@ const LOOKS := {
 		"skin": Color(0.86, 0.72, 0.62), "hair": Color(0.80, 0.82, 0.77), "hair_style": "swept",
 		"top": Color(0.19, 0.29, 0.30), "top2": Color(0.86, 0.58, 0.20), "legs": Color(0.13, 0.16, 0.17),
 		"boots": Color(0.07, 0.08, 0.09), "arm_r": Color(0.09, 0.10, 0.11), "collar": true, "gun": "pistol",
-		"stripe": true,
+		"stripe": true, "fem": true, "under": Color(0.10, 0.13, 0.14),
 	},
 	"patrol": {
 		"skin": Color(0.78, 0.66, 0.56), "hair": Color(0.10, 0.10, 0.10), "hair_style": "none",
@@ -53,7 +53,7 @@ const LOOKS := {
 		"pads": true, "mask": true,
 	},
 	"oyama": {
-		"skin": Color(0.76, 0.64, 0.54), "hair": Color(0.56, 0.58, 0.57), "hair_style": "crop",
+		"skin": Color(0.76, 0.64, 0.54), "hair": Color(0.56, 0.58, 0.57), "hair_style": "long", "fem": true,
 		"top": Color(0.28, 0.30, 0.31), "top2": Color(0.74, 0.76, 0.70), "legs": Color(0.22, 0.24, 0.25),
 		"boots": Color(0.06, 0.06, 0.07), "tie": true, "glasses": true,
 	},
@@ -70,7 +70,7 @@ const LOOKS := {
 	"ishimine": {
 		"skin": Color(0.82, 0.72, 0.64), "hair": Color(0.30, 0.28, 0.27), "hair_style": "bun",
 		"top": Color(0.78, 0.82, 0.76), "top2": Color(0.30, 0.52, 0.48), "legs": Color(0.24, 0.27, 0.28),
-		"boots": Color(0.10, 0.10, 0.10), "coat": true, "glasses": true,
+		"boots": Color(0.10, 0.10, 0.10), "coat": true, "glasses": true, "fem": true,
 	},
 	"kagami": {
 		"skin": Color(0.78, 0.92, 0.84), "hair": Color(0.78, 0.92, 0.84), "hair_style": "none",
@@ -131,8 +131,15 @@ func _part(parent: Node3D, at: Vector3, boxes: Array) -> Node3D:
 	parent.add_child(node)
 	var mb := MeshBuf.new()
 	for b in boxes:
-		var top_c: Color = b[3] if b.size() > 3 else Color(-1, 0, 0)
-		mb.cube(b[0], b[1], b[2], _white, top_c)
+		if b[0] is String:
+			# ["p", centre, half bottom, half top, half height, colour, sides, top colour, top shift]
+			var sides: int = b[6] if b.size() > 6 else 8
+			var tc: Color = b[7] if b.size() > 7 else Color(-1, 0, 0)
+			var sh: Vector2 = b[8] if b.size() > 8 else Vector2.ZERO
+			mb.prism(b[1], b[2], b[3], b[4], b[5], _white, sides, tc, sh)
+		else:
+			var top_c: Color = b[3] if b.size() > 3 else Color(-1, 0, 0)
+			mb.cube(b[0], b[1], b[2], _white, top_c)
 	var mi := mb.instance(mat)
 	node.add_child(mi)
 	return node
@@ -142,6 +149,7 @@ func _build() -> void:
 	_white = Tex.uv("white")
 	_down_seed = randf()
 	var bulk: float = look.get("bulk", 1.0)
+	var fem: bool = look.get("fem", false)
 	scale = Vector3.ONE * 1.2 * (1.06 if bulk > 1.0 else 1.0)
 	var skin := _c("skin")
 	var hair := _c("hair")
@@ -150,98 +158,127 @@ func _build() -> void:
 	var legs := _c("legs")
 	var boots := _c("boots")
 	var dark := Color(0.04, 0.045, 0.05)
+	var under := _c("under") if look.has("under") else top
 
-	hips = _part(self, Vector3(0, HIP_Y, 0), [[Vector3(0, 0, 0), Vector3(0.11, 0.10, 0.165 * bulk), legs]])
+	# Body proportions. x is depth (front to back), z is width.
+	var hip_w := (0.158 if fem else 0.155) * bulk
+	var waist_w := (0.094 if fem else 0.150) * bulk
+	var chest_w := (0.150 if fem else 0.205) * bulk
+	var sh_w := (0.170 if fem else 0.245) * bulk
+	var hip_d := (0.100 if fem else 0.105) * bulk
+	var waist_d := (0.070 if fem else 0.100) * bulk
+	var chest_d := (0.105 if fem else 0.125) * bulk
+
+	hips = _part(self, Vector3(0, HIP_Y, 0), [["p", Vector3(0, 0, 0), Vector2(hip_d, hip_w), Vector2(waist_d, waist_w), 0.10, legs]])
 	if look.get("coat", false):
-		# coat skirt hanging below the waist
-		_part(hips, Vector3.ZERO, [[Vector3(-0.02, -0.16, 0), Vector3(0.12, 0.18, 0.18 * bulk), top]])
+		# coat skirt hanging below the waist, flaring out
+		_part(hips, Vector3.ZERO, [["p", Vector3(-0.01, -0.13, 0), Vector2(0.145, hip_w + 0.05), Vector2(hip_d + 0.012, hip_w + 0.012), 0.21, top]])
 
 	var tb: Array = [
-		[Vector3(0, 0.22, 0), Vector3(0.125 * bulk, 0.22, 0.19 * bulk), top],
-		[Vector3(0, 0.41, 0), Vector3(0.135 * bulk, 0.065, 0.25 * bulk), top],
+		["p", Vector3(0, 0.09, 0), Vector2(waist_d, waist_w), Vector2(lerpf(waist_d, chest_d, 0.5), lerpf(waist_w, chest_w, 0.5)), 0.09, under],
+		["p", Vector3(0, 0.26, 0), Vector2(lerpf(waist_d, chest_d, 0.5), lerpf(waist_w, chest_w, 0.5)), Vector2(chest_d, chest_w), 0.08, top],
+		["p", Vector3(0, 0.40, 0), Vector2(chest_d, chest_w), Vector2(chest_d * 0.72, sh_w), 0.06, top],
+		["p", Vector3(0, 0.495, 0), Vector2(0.042, 0.042), Vector2(0.038, 0.038), 0.04, skin, 6],
 	]
+	if fem:
+		tb.append(["p", Vector3(0.058, 0.30, 0), Vector2(0.040, 0.100), Vector2(0.058, 0.122), 0.055, top, 6])
 	if look.get("vest", false):
-		tb.append([Vector3(0.01, 0.24, 0), Vector3(0.14 * bulk, 0.17, 0.20 * bulk), top2])
+		tb.append(["p", Vector3(0.008, 0.24, 0), Vector2(waist_d + 0.03, waist_w + 0.025), Vector2(chest_d + 0.02, chest_w + 0.012), 0.16, top2])
 	if look.get("tie", false):
-		tb.append([Vector3(0.128, 0.30, 0), Vector3(0.006, 0.13, 0.05), top2])
-		tb.append([Vector3(0.132, 0.28, 0), Vector3(0.006, 0.12, 0.018), dark])
+		tb.append([Vector3(chest_d + 0.003, 0.30, 0), Vector3(0.006, 0.12, 0.05), top2])
+		tb.append([Vector3(chest_d + 0.008, 0.28, 0), Vector3(0.006, 0.11, 0.018), dark])
 	if look.get("collar", false):
-		tb.append([Vector3(-0.01, 0.50, 0), Vector3(0.10, 0.045, 0.13), top.darkened(0.25)])
+		tb.append(["p", Vector3(-0.012, 0.485, 0), Vector2(0.075, 0.10), Vector2(0.085, 0.115), 0.035, top.darkened(0.25), 6])
 	if look.get("stripe", false):
-		tb.append([Vector3(0.0, 0.415, -0.2), Vector3(0.138, 0.068, 0.045), top2])
+		tb.append([Vector3(0.0, 0.405, -sh_w + 0.03), Vector3(chest_d * 0.8, 0.062, 0.04), top2])
 	if look.get("pads", false):
-		tb.append([Vector3(0, 0.46, -0.27 * bulk), Vector3(0.10, 0.05, 0.08), top2])
-		tb.append([Vector3(0, 0.46, 0.27 * bulk), Vector3(0.10, 0.05, 0.08), top2])
+		tb.append(["p", Vector3(0, 0.455, -sh_w - 0.02), Vector2(0.09, 0.075), Vector2(0.06, 0.05), 0.05, top2, 6])
+		tb.append(["p", Vector3(0, 0.455, sh_w + 0.02), Vector2(0.09, 0.075), Vector2(0.06, 0.05), 0.05, top2, 6])
 	torso = _part(hips, Vector3(0, 0.10, 0), tb)
 
-	# ---- head
-	var hb: Array = [[Vector3(0.005, 0.13, 0), Vector3(0.105, 0.12, 0.098), skin]]
+	# ---- head: jaw tapering to a chin, rounded cranium
+	var hs := 0.94 if fem else 1.0
+	var hb: Array = [
+		["p", Vector3(0.012, 0.065, 0), Vector2(0.060, 0.050) * hs, Vector2(0.100, 0.094) * hs, 0.055, skin],
+		["p", Vector3(0.005, 0.175, 0), Vector2(0.104, 0.097) * hs, Vector2(0.086, 0.080) * hs, 0.055, skin],
+	]
 	var style: String = look.get("hair_style", "none")
 	match style:
 		"swept":
-			hb.append([Vector3(-0.02, 0.235, 0.01), Vector3(0.125, 0.04, 0.112), hair])
-			hb.append([Vector3(-0.10, 0.15, 0.0), Vector3(0.035, 0.10, 0.108), hair])
-			hb.append([Vector3(0.03, 0.20, 0.085), Vector3(0.09, 0.055, 0.03), hair])       # long side, swept right
-			hb.append([Vector3(0.06, 0.215, -0.01), Vector3(0.06, 0.03, 0.09), hair.lightened(0.1)])
-			hb.append([Vector3(-0.02, 0.13, -0.10), Vector3(0.07, 0.07, 0.006), hair.darkened(0.55)])  # undercut
+			# asymmetric bob: cropped close on the left, long sweep to the right jaw
+			hb.append(["p", Vector3(-0.012, 0.215, 0.004), Vector2(0.118, 0.110), Vector2(0.080, 0.074), 0.05, hair, 8, hair.lightened(0.12)])
+			hb.append(["p", Vector3(-0.072, 0.105, 0.0), Vector2(0.040, 0.092), Vector2(0.052, 0.108), 0.085, hair])                 # back, to the nape
+			hb.append(["p", Vector3(0.012, 0.085, 0.098), Vector2(0.055, 0.016), Vector2(0.085, 0.026), 0.105, hair, 6])            # long right side
+			hb.append(["p", Vector3(-0.005, 0.150, -0.098), Vector2(0.060, 0.014), Vector2(0.075, 0.020), 0.045, hair.darkened(0.35), 6])  # cropped left
+			hb.append(["p", Vector3(0.088, 0.205, 0.030), Vector2(0.022, 0.060), Vector2(0.030, 0.070), 0.032, hair.lightened(0.08), 6, Color(-1, 0, 0), Vector2(-0.02, -0.02)])  # fringe
 		"crop":
-			hb.append([Vector3(-0.015, 0.24, 0), Vector3(0.115, 0.03, 0.105), hair])
-			hb.append([Vector3(-0.095, 0.16, 0), Vector3(0.025, 0.09, 0.103), hair])
+			hb.append(["p", Vector3(-0.012, 0.225, 0), Vector2(0.112, 0.103), Vector2(0.084, 0.078), 0.032, hair])
+			hb.append(["p", Vector3(-0.085, 0.15, 0), Vector2(0.026, 0.085), Vector2(0.032, 0.100), 0.07, hair])
 		"slick":
-			hb.append([Vector3(-0.02, 0.24, 0), Vector3(0.12, 0.028, 0.105), hair])
-			hb.append([Vector3(-0.10, 0.13, 0), Vector3(0.03, 0.12, 0.103), hair])
+			hb.append(["p", Vector3(-0.018, 0.225, 0), Vector2(0.115, 0.102), Vector2(0.088, 0.076), 0.03, hair, 8, hair.lightened(0.15)])
+			hb.append(["p", Vector3(-0.09, 0.13, 0), Vector2(0.026, 0.085), Vector2(0.034, 0.100), 0.10, hair])
 		"messy":
-			hb.append([Vector3(-0.01, 0.245, 0), Vector3(0.13, 0.05, 0.125), hair])
-			hb.append([Vector3(-0.10, 0.12, 0), Vector3(0.045, 0.14, 0.12), hair])
-			hb.append([Vector3(0.07, 0.20, 0.06), Vector3(0.05, 0.05, 0.06), hair])
-			hb.append([Vector3(0.07, 0.19, -0.07), Vector3(0.05, 0.04, 0.05), hair])
+			hb.append(["p", Vector3(-0.008, 0.23, 0), Vector2(0.125, 0.120), Vector2(0.085, 0.085), 0.05, hair])
+			hb.append(["p", Vector3(-0.09, 0.12, 0), Vector2(0.040, 0.100), Vector2(0.050, 0.118), 0.12, hair])
+			hb.append(["p", Vector3(0.075, 0.205, 0.055), Vector2(0.03, 0.05), Vector2(0.05, 0.06), 0.045, hair, 6])
+			hb.append(["p", Vector3(0.075, 0.195, -0.065), Vector2(0.03, 0.04), Vector2(0.05, 0.05), 0.04, hair, 6])
 		"bun":
-			hb.append([Vector3(-0.015, 0.24, 0), Vector3(0.115, 0.03, 0.105), hair])
-			hb.append([Vector3(-0.10, 0.15, 0), Vector3(0.03, 0.10, 0.103), hair])
-			hb.append([Vector3(-0.14, 0.24, 0), Vector3(0.05, 0.05, 0.05), hair])
+			hb.append(["p", Vector3(-0.012, 0.225, 0), Vector2(0.112, 0.103), Vector2(0.084, 0.078), 0.032, hair])
+			hb.append(["p", Vector3(-0.088, 0.15, 0), Vector2(0.028, 0.088), Vector2(0.034, 0.100), 0.085, hair])
+			hb.append(["p", Vector3(-0.135, 0.235, 0), Vector2(0.045, 0.045), Vector2(0.035, 0.035), 0.045, hair])
+		"long":
+			# straight shoulder-length cut with a centre part
+			hb.append(["p", Vector3(-0.012, 0.22, 0), Vector2(0.116, 0.108), Vector2(0.082, 0.076), 0.04, hair, 8, hair.lightened(0.1)])
+			hb.append(["p", Vector3(-0.07, 0.07, 0), Vector2(0.042, 0.10), Vector2(0.052, 0.108), 0.12, hair])
+			hb.append(["p", Vector3(0.0, 0.07, 0.098), Vector2(0.05, 0.014), Vector2(0.075, 0.022), 0.11, hair, 6])
+			hb.append(["p", Vector3(0.0, 0.07, -0.098), Vector2(0.05, 0.014), Vector2(0.075, 0.022), 0.11, hair, 6])
 	if look.has("helmet"):
 		var hc := _c("helmet")
-		hb.append([Vector3(-0.01, 0.20, 0), Vector3(0.13, 0.075, 0.122), hc])
-		hb.append([Vector3(-0.09, 0.11, 0), Vector3(0.05, 0.10, 0.12), hc.darkened(0.15)])
+		hb.append(["p", Vector3(-0.008, 0.205, 0), Vector2(0.128, 0.120), Vector2(0.080, 0.075), 0.07, hc, 8, hc.lightened(0.08)])
+		hb.append(["p", Vector3(-0.075, 0.105, 0), Vector2(0.045, 0.100), Vector2(0.058, 0.118), 0.075, hc.darkened(0.15)])
 	if look.get("mask", false):
-		hb.append([Vector3(0.10, 0.11, 0), Vector3(0.02, 0.10, 0.09), _c("helmet")])
+		hb.append(["p", Vector3(0.085, 0.10, 0), Vector2(0.025, 0.05), Vector2(0.03, 0.085), 0.09, _c("helmet"), 6])
 	if look.get("phones", false):
-		hb.append([Vector3(0.0, 0.13, 0.115), Vector3(0.05, 0.06, 0.02), dark])
-		hb.append([Vector3(0.0, 0.13, -0.115), Vector3(0.05, 0.06, 0.02), dark])
-		hb.append([Vector3(0.0, 0.265, 0), Vector3(0.02, 0.015, 0.12), dark])
+		hb.append([Vector3(0.0, 0.13, 0.108), Vector3(0.05, 0.06, 0.02), dark])
+		hb.append([Vector3(0.0, 0.13, -0.108), Vector3(0.05, 0.06, 0.02), dark])
+		hb.append([Vector3(0.0, 0.275, 0), Vector3(0.02, 0.015, 0.115), dark])
+	var fx := 0.107 * hs
 	if not look.get("faceless", false) and not look.get("mask", false):
 		if not look.get("visor", false):
-			hb.append([Vector3(0.108, 0.145, 0.045), Vector3(0.004, 0.012, 0.022), dark])
-			hb.append([Vector3(0.108, 0.145, -0.045), Vector3(0.004, 0.012, 0.022), dark])
-			hb.append([Vector3(0.108, 0.175, 0.045), Vector3(0.004, 0.005, 0.028), hair.darkened(0.3)])
-			hb.append([Vector3(0.108, 0.175, -0.045), Vector3(0.004, 0.005, 0.028), hair.darkened(0.3)])
-		hb.append([Vector3(0.108, 0.058, 0), Vector3(0.004, 0.005, 0.03), skin.darkened(0.45)])
+			hb.append([Vector3(fx, 0.150, 0.042), Vector3(0.004, 0.011 if fem else 0.010, 0.022), dark])
+			hb.append([Vector3(fx, 0.150, -0.042), Vector3(0.004, 0.011 if fem else 0.010, 0.022), dark])
+			hb.append([Vector3(fx, 0.176, 0.042), Vector3(0.004, 0.004, 0.027), hair.darkened(0.3)])
+			hb.append([Vector3(fx, 0.176, -0.042), Vector3(0.004, 0.004, 0.027), hair.darkened(0.3)])
+		hb.append([Vector3(0.082 * hs, 0.062, 0), Vector3(0.004, 0.004, 0.024), Color(0.30, 0.13, 0.12) if fem else skin.darkened(0.45)])
 	if look.get("glasses", false):
-		hb.append([Vector3(0.112, 0.145, 0), Vector3(0.004, 0.02, 0.085), Color(0.25, 0.32, 0.32)])
-	head = _part(torso, Vector3(0, 0.49, 0), hb)
+		hb.append([Vector3(fx + 0.004, 0.150, 0), Vector3(0.004, 0.018, 0.082), Color(0.25, 0.32, 0.32)])
+	head = _part(torso, Vector3(0, 0.525, 0), hb)
 	if look.get("visor", false) or look.get("faceless", false):
 		visor_mat = ShaderMaterial.new()
 		visor_mat.shader = load("res://shaders/emit.gdshader")
 		visor_mat.set_shader_parameter("color", Color(0.45, 0.95, 0.85))
 		var vb := MeshBuf.new()
 		if look.get("faceless", false):
-			vb.cube(Vector3(0.108, 0.13, 0), Vector3(0.005, 0.03, 0.03), Color.WHITE, _white)
+			vb.cube(Vector3(0.108, 0.15, 0), Vector3(0.005, 0.03, 0.03), Color.WHITE, _white)
 		else:
-			vb.cube(Vector3(0.108, 0.145, 0), Vector3(0.012, 0.022, 0.088), Color.WHITE, _white)
+			vb.cube(Vector3(0.104, 0.150, 0), Vector3(0.012, 0.022, 0.086), Color.WHITE, _white)
 		head.add_child(vb.instance(visor_mat))
 
-	# ---- arms
+	# ---- arms: tapered from shoulder to wrist
 	var arm_c := top
 	var arm_r_c := _c("arm_r") if look.has("arm_r") else top
 	var hand_l := skin
 	var hand_r := _c("arm_r") if look.has("arm_r") else skin
-	var az := 0.255 * bulk
-	arm_l = _part(torso, Vector3(0, 0.42, -az), [[Vector3(0, -0.15, 0), Vector3(0.055 * bulk, 0.16, 0.055 * bulk), arm_c]])
-	arm_r = _part(torso, Vector3(0, 0.42, az), [[Vector3(0, -0.15, 0), Vector3(0.055 * bulk, 0.16, 0.055 * bulk), arm_r_c]])
-	fore_l = _part(arm_l, Vector3(0, -0.30, 0), [[Vector3(0, -0.11, 0), Vector3(0.048 * bulk, 0.12, 0.048 * bulk), arm_c], [Vector3(0, -0.26, 0), Vector3(0.042, 0.04, 0.042), hand_l]])
-	var fr: Array = [[Vector3(0, -0.11, 0), Vector3(0.048 * bulk, 0.12, 0.048 * bulk), arm_r_c], [Vector3(0, -0.26, 0), Vector3(0.042, 0.04, 0.042), hand_r]]
+	var ar_s := (0.043 if fem else 0.056) * bulk     # shoulder
+	var ar_e := (0.035 if fem else 0.046) * bulk     # elbow
+	var ar_w := (0.028 if fem else 0.038) * bulk     # wrist
+	var az := sh_w + ar_s * 0.75
+	arm_l = _part(torso, Vector3(0, 0.42, -az), [["p", Vector3(0, -0.15, 0), Vector2(ar_e, ar_e), Vector2(ar_s, ar_s), 0.16, arm_c, 6]])
+	arm_r = _part(torso, Vector3(0, 0.42, az), [["p", Vector3(0, -0.15, 0), Vector2(ar_e, ar_e), Vector2(ar_s, ar_s), 0.16, arm_r_c, 6]])
+	fore_l = _part(arm_l, Vector3(0, -0.30, 0), [["p", Vector3(0, -0.11, 0), Vector2(ar_w, ar_w), Vector2(ar_e, ar_e), 0.12, arm_c, 6], [Vector3(0, -0.255, 0), Vector3(0.034, 0.036, 0.03), hand_l]])
+	var fr: Array = [["p", Vector3(0, -0.11, 0), Vector2(ar_w, ar_w), Vector2(ar_e, ar_e), 0.12, arm_r_c, 6], [Vector3(0, -0.255, 0), Vector3(0.034, 0.036, 0.03), hand_r]]
 	if look.has("arm_r"):
-		fr.append([Vector3(0, -0.02, 0), Vector3(0.052, 0.012, 0.052), top2])
+		fr.append(["p", Vector3(0, -0.02, 0), Vector2(ar_e + 0.006, ar_e + 0.006), Vector2(ar_e + 0.006, ar_e + 0.006), 0.012, top2, 6])
 	fore_r = _part(arm_r, Vector3(0, -0.30, 0), fr)
 	var g: String = look.get("gun", "")
 	if g != "":
@@ -253,12 +290,24 @@ func _build() -> void:
 		gun = _part(fore_r, Vector3(0, -0.27, 0), gb)
 		gun.rotation.z = -PI * 0.5
 
-	# ---- legs
-	var lz := 0.088 * bulk
-	leg_l = _part(hips, Vector3(0, -0.08, -lz), [[Vector3(0, -0.21, 0), Vector3(0.075 * bulk, 0.22, 0.075 * bulk), legs]])
-	leg_r = _part(hips, Vector3(0, -0.08, lz), [[Vector3(0, -0.21, 0), Vector3(0.075 * bulk, 0.22, 0.075 * bulk), legs]])
-	shin_l = _part(leg_l, Vector3(0, -0.43, 0), [[Vector3(0, -0.19, 0), Vector3(0.065 * bulk, 0.20, 0.065 * bulk), legs.darkened(0.1)], [Vector3(0.035, -0.40, 0), Vector3(0.11, 0.04, 0.068), boots]])
-	shin_r = _part(leg_r, Vector3(0, -0.43, 0), [[Vector3(0, -0.19, 0), Vector3(0.065 * bulk, 0.20, 0.065 * bulk), legs.darkened(0.1)], [Vector3(0.035, -0.40, 0), Vector3(0.11, 0.04, 0.068), boots]])
+	# ---- legs: thigh tapering to the knee, calf to the ankle
+	var th_t := (0.070 if fem else 0.078) * bulk
+	var th_k := (0.050 if fem else 0.060) * bulk
+	var sh_a := (0.036 if fem else 0.048) * bulk
+	var lz := (0.076 if fem else 0.086) * bulk
+	for side in 2:
+		var z := -lz if side == 0 else lz
+		var leg := _part(hips, Vector3(0, -0.08, z), [["p", Vector3(0, -0.21, 0), Vector2(th_k, th_k), Vector2(th_t, th_t), 0.22, legs, 6]])
+		var shin := _part(leg, Vector3(0, -0.43, 0), [
+			["p", Vector3(0, -0.19, 0), Vector2(sh_a, sh_a), Vector2(th_k, th_k), 0.20, legs.darkened(0.1), 6],
+			["p", Vector3(0.03, -0.395, 0), Vector2(0.10, 0.058), Vector2(0.07, 0.046), 0.045, boots, 6],
+		])
+		if side == 0:
+			leg_l = leg
+			shin_l = shin
+		else:
+			leg_r = leg
+			shin_r = shin
 
 
 func set_visor(c: Color, pulse := 0.0) -> void:
