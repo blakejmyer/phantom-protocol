@@ -56,6 +56,7 @@ var _taken: Array = []
 var _used: Array = []
 var _strobes: Array = []
 var _ending := ""
+var _ghost := false
 
 
 func setup(stage_id: int, resume_data := {}) -> void:
@@ -154,6 +155,7 @@ func _ready() -> void:
 		hud.start_intro(data.get("code", ""), data.get("place", ""), data.get("time", ""))
 	_update_camera(0.0, true)
 	if G.debug.has("bot"):
+		_ghost = true
 		var bot: Node = load("res://tools/bot.gd").new()
 		add_child(bot)
 		bot.init(self)
@@ -406,6 +408,8 @@ func separate(who: Actor, p: Vector2) -> Vector2:
 	for o in others:
 		if o == who or not o.blocks():
 			continue
+		if _ghost and (who == player or o == player):
+			continue  # test bot: bodies never wedge the route shut
 		var d: Vector2 = p - o.pos
 		var l := d.length()
 		var min_d: float = who.radius + o.radius

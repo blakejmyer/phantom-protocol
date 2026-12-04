@@ -58,6 +58,10 @@ func build(data: Dictionary) -> void:
 	_rng.seed = hash(String(data.get("code", "x")))
 	custom_floors = data.get("floors", {})
 	_parse(data["map"])
+	# named points (any length) declared beside the map
+	var pts: Dictionary = data.get("points", {})
+	for k in pts:
+		markers[k] = Vector2i(int(pts[k][0]), int(pts[k][1]))
 	_setup_materials()
 	_collect_auto_lights()
 	for l in data.get("lights", []):
