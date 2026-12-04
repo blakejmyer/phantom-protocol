@@ -12,6 +12,11 @@ var _menu: MenuList
 
 func _ready() -> void:
 	_r = G.last_result
+	if _r.is_empty():
+		# opened directly with --scene=results: show a representative sheet
+		_r = {"stage": 3, "time": 412.0, "score": 8450, "rank": "A", "ghost": false, "par": 480.0, "ending": "",
+			"difficulty": 1, "alerts": 1, "takedowns": 4, "shot_down": 0, "shots": 2, "damage": 18.0, "bodies": 0,
+			"noises": 2, "dives": 3, "shards": 2, "shards_total": 3, "new_best": true, "retries": 0}
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	_c = Control.new()

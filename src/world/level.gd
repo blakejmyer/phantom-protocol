@@ -852,7 +852,9 @@ func _build_wall(x: int, y: int, ch: String, hgt: float) -> void:
 				r.size.y *= seg / 2.0
 				_mb.face(mn + Vector3(0, yy, 0), mx + Vector3(0, yy + seg, 0), d, r, Color.WHITE, 2, 1)
 				yy += seg
-	_mb.top(mn, mx + Vector3(0, hgt, 0), Tex.uv(spec[2]))
+	# outdoors the roofs catch the sky glow, which keeps them from reading as void
+	var roof_tint := Color(1.75, 1.9, 1.95) if float(theme["wet"]) > 0.0 else Color.WHITE
+	_mb.top(mn, mx + Vector3(0, hgt, 0), Tex.uv(spec[2]), roof_tint)
 
 
 func _void_visible(_nx: int, _ny: int) -> bool:
@@ -1146,8 +1148,67 @@ func _wall_banner(t: Vector2i, text: String, color: Color) -> void:
 	_label(text, c + dv * 0.03, FACE_ROT[d], Color(0.08, 0.1, 0.1), 0.045, true)
 
 
+## Rooftop dressing for outdoor stages: a parapet lip along every roof edge so
+## building outlines read from above, plus scattered plant (AC units, vent
+## stacks, skylights, pipe runs) on the interior of large roofs.
 func _auto_decor() -> void:
-	pass
+	if float(theme["wet"]) <= 0.0:
+		return
+	var steel := Tex.uv("steel_box")
+	var lip_tint := Color(1.25, 1.3, 1.3)
+	for y in h:
+		for x in w:
+			var hgt := _solid_h(x, y)
+			if hgt <= 0.0:
+				continue
+			var mn := Vector3(x * T, hgt, y * T)
+			var interior := true
+			for d in 4:
+				var nh := _solid_h(x + DIRS[d].x, y + DIRS[d].y)
+				if nh >= hgt:
+					continue
+				interior = false
+				# parapet strip on this edge
+				var a := mn
+				var b := mn + Vector3(T, 0.22, T)
+				var dv: Vector2i = DIRS[d]
+				if dv.x > 0:
+					a.x = mn.x + T - 0.16
+				elif dv.x < 0:
+					b.x = mn.x + 0.16
+				elif dv.y > 0:
+					a.z = mn.z + T - 0.16
+				else:
+					b.z = mn.z + 0.16
+				_mb.box(a, b, steel, steel, lip_tint)
+			if not interior or hgt > WALL_H + 0.01:
+				continue
+			for dy in [-1, 1]:
+				for dx in [-1, 1]:
+					if _solid_h(x + dx, y + dy) < hgt:
+						interior = false
+			if not interior:
+				continue
+			var r := hash(Vector3i(x, y, 7717)) % 100
+			var c := mn + Vector3(T * 0.5, 0, T * 0.5)
+			if r < 9:
+				# AC unit with a grille on top
+				_mb.box(c + Vector3(-0.6, 0, -0.45), c + Vector3(0.6, 0.7, 0.45), steel, Tex.uv("vent"), Color(1.15, 1.2, 1.2))
+			elif r < 14:
+				# vent stack
+				_mb.box(c + Vector3(-0.22, 0, -0.22), c + Vector3(0.22, 1.1, 0.22), steel, Tex.uv("black"), Color(1.1, 1.15, 1.15))
+				_mb.box(c + Vector3(-0.3, 1.1, -0.3), c + Vector3(0.3, 1.2, 0.3), steel, steel, Color(1.2, 1.25, 1.25))
+			elif r < 20:
+				# skylight, dimly lit from the room below
+				_mb.box(c + Vector3(-0.7, 0, -0.5), c + Vector3(0.7, 0.14, 0.5), steel, steel, lip_tint)
+				var warm := r % 2 == 0
+				_mb.top(c + Vector3(-0.6, 0.15, -0.4), c + Vector3(0.6, 0.15, 0.4), Tex.uv("glass"), Color(2.4, 2.0, 1.3) if warm else Color(1.2, 2.2, 2.0))
+			elif r < 30:
+				# pipe run across the tile
+				if r % 2 == 0:
+					_mb.box(mn + Vector3(0, 0.08, T * 0.5 - 0.09), mn + Vector3(T, 0.26, T * 0.5 + 0.09), steel, steel, Color(1.1, 1.1, 1.05))
+				else:
+					_mb.box(mn + Vector3(T * 0.5 - 0.09, 0.08, 0), mn + Vector3(T * 0.5 + 0.09, 0.26, T), steel, steel, Color(1.1, 1.1, 1.05))
 
 
 # ------------------------------------------------------------ environment --
