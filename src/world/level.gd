@@ -124,7 +124,7 @@ static func _class_of(ch: String) -> int:
 			return C_OPEN
 		"#", "W", "M", "H", "B", "C", "v", "S", "t":
 			return C_WALL
-		"=", "x", "c", "d", "p", "q", "s":
+		"=", "x", "c", "d", "p", "q", "s", "m", "k":
 			return C_LOW
 		"G":
 			return C_GLASS
@@ -921,6 +921,18 @@ func _build_solid_prop(x: int, y: int, ch: String, done: Dictionary) -> void:
 			# monitor
 			var o := Vector3(1.05, 0.85, 0.35)
 			_mb.box(mn + o, mn + o + Vector3(0.6, 0.45, 0.12), Tex.uv("screen"), Tex.uv("black"))
+		"m":
+			# market table: trestle top with trays of goods ("k" is an unseen blocker)
+			_mb.box(mn + Vector3(0.12, 0.62, 0.12), mx + Vector3(-0.12, 0.74, -0.12), Tex.uv("crate"), Tex.uv("crate_top"))
+			for lx in [0.2, 1.72]:
+				for lz in [0.2, 1.72]:
+					_mb.box(mn + Vector3(lx, 0, lz), mn + Vector3(lx + 0.08, 0.62, lz + 0.08), Tex.uv("steel_box"), Tex.uv("steel_box"))
+			var goods := [Color(1.5, 0.55, 0.3), Color(0.6, 1.3, 0.5), Color(1.5, 1.2, 0.4), Color(0.5, 0.9, 1.4), Color(1.4, 0.5, 0.7), Color(1.3, 1.3, 1.2)]
+			for i in 4:
+				var gx := 0.22 + (i % 2) * 0.8
+				var gz := 0.22 + (i / 2) * 0.8
+				var gh := 0.10 + ((seed_v >> (i * 2)) & 3) * 0.05
+				_mb.box(mn + Vector3(gx, 0.74, gz), mn + Vector3(gx + 0.7, 0.74 + gh, gz + 0.7), Tex.uv("white"), Tex.uv("white"), goods[(seed_v + i * 5) % goods.size()] * 0.62)
 		"p":
 			var ins := 0.1
 			_mb.box(mn + Vector3(ins, 0, ins), mx + Vector3(-ins, 0.75, -ins), Tex.uv("planter_side"), Tex.uv("planter_top"))
@@ -1071,12 +1083,40 @@ func _build_prop(p: Array) -> void:
 					_mb.box(c + Vector3(sx - 0.04, 0, sz - 0.04), c + Vector3(sx + 0.04, 2.25, sz + 0.04), steel, steel)
 			for i in 4:
 				var x0 := -1.05 + i * 0.525
-				var tint := Color(col.r * 1.5, col.g * 1.5, col.b * 1.5) if i % 2 == 0 else Color(1.7, 1.7, 1.6)
+				var tint := Color(col.r * 1.3, col.g * 1.3, col.b * 1.3) if i % 2 == 0 else Color(1.22, 1.18, 1.06)
 				_mb.box(c + Vector3(x0, 2.25, -1.05), c + Vector3(x0 + 0.525, 2.33, 1.05), Tex.uv("white"), Tex.uv("white"), tint, true)
 		"sign":
 			_wall_sign(t, String(p[2]), Themes.light_color(p[3] if p.size() > 3 else "teal"), p[4] if p.size() > 4 else 1.0)
 		"banner":
 			_wall_banner(t, String(p[2]), Themes.light_color(p[3] if p.size() > 3 else "amber"))
+		"lanterns":
+			# a string of paper lanterns between two points
+			var hy: float = p[4] if p.size() > 4 else 2.9
+			var a := to3(pos, hy)
+			var b := to3(_at(p[2]), hy)
+			_cable(a, b)
+			var col: Color = Themes.light_color(p[3] if p.size() > 3 else "red")
+			var n := maxi(int(a.distance_to(b) / 1.1), 2)
+			for i in range(1, n):
+				var f := float(i) / n
+				var q := a.lerp(b, f)
+				q.y -= sin(f * PI) * 0.7 + 0.2
+				var tint := Color(col.r * 2.2, col.g * 2.2, col.b * 2.2) if i % 2 == 1 else Color(2.1, 2.0, 1.7)
+				_mb.box(q + Vector3(-0.13, -0.17, -0.13), q + Vector3(0.13, 0.17, 0.13), Tex.uv("white"), Tex.uv("white"), tint, true)
+		"viaduct":
+			# an elevated rail line across the street: deck, parapets and piers
+			var a := to3(pos)
+			var b := to3(_at(p[2]))
+			var x0 := minf(a.x, b.x) - T * 0.5
+			var x1 := maxf(a.x, b.x) + T * 0.5
+			var z0 := minf(a.z, b.z) - T * 0.5
+			var z1 := maxf(a.z, b.z) + T * 0.5
+			var conc := Tex.uv("up_conc")
+			_mb.box(Vector3(x0, 3.7, z0), Vector3(x1, 4.5, z1), conc, Tex.uv("roof"), Color.WHITE, true)
+			_mb.box(Vector3(x0, 4.5, z0), Vector3(x0 + 0.25, 5.2, z1), conc, conc)
+			_mb.box(Vector3(x1 - 0.25, 4.5, z0), Vector3(x1, 5.2, z1), conc, conc)
+			for pz in [z0 + 0.2, z1 - 1.0]:
+				_mb.box(Vector3(x0 + 0.6, 0, pz), Vector3(x1 - 0.6, 3.7, pz + 0.8), conc, conc)
 		"boat":
 			var c := to3(pos, -0.5)
 			_mb.box(c + Vector3(-2.6, 0, -0.8), c + Vector3(2.6, 0.55, 0.8), Tex.uv("boat"), Tex.uv("wood"))

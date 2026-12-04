@@ -23,6 +23,7 @@ const SPEAKERS := {
 
 const HINTS := {
 	"vr": "VR deck. Bays for CQC, bodies, armour, crowds and devices. In reach of a guard: tap [interact] to choke, [knock] for the knife, [camo] for the shock tool. [interact] by a body carries it.",
+	"street": "Wait for the green signal with the crowd, or cross between the vans. Drivers brake for you, but they lean on the horn and guards hear it.",
 	"crowd": "Guards ignore you on the open street. Past it, walk with the crowd: two people beside you and you are just another face. Running or a drawn gun breaks it.",
 	"ghost": "People can be dived too. Hold [hack] on a guard to jam his eyes, or on a marked target to read his mind.",
 	"move": "[move] to move. Hold [sneak] to walk silently. Running is fast, but guards hear it.",

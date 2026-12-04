@@ -5,28 +5,70 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from build import Stage  # noqa: E402
 
-m = Stage(58, 40)
+m = Stage(58, 43)
 
 # ---------------------------------------------------------------- street --
+# North to south: the Hoshikawa forecourt with market blocks either side, a
+# two-lane street with zebra crossings, then a dense covered market.
 m.rect(0, 13, 57, 39, "B")
+m.vline(0, 39, 39, "H")
+m.vline(57, 39, 39, "H")
+m.rect(0, 40, 57, 42, "W")            # rooftops beyond the south shopfronts
 m.rect(0, 13, 57, 13, "H")            # the tower itself rises behind the lobby
 m.vline(0, 13, 39, "H")
 m.vline(57, 13, 39, "H")
-m.rect(1, 25, 56, 27, ",")            # plaza and pavement
-m.rect(1, 28, 56, 33, ".")            # market street
-m.rect(0, 34, 57, 34, "W")            # shopfronts on the south side
 m.rect(1, 24, 56, 24, "W")            # shopfronts on the north side
-# market stalls: a table under each awning
-STALLS_N = [(5, "amber"), (9, "red"), (13, "blue"), (35, "green"), (39, "amber"), (43, "red"), (48, "blue"), (52, "amber")]
-STALLS_S = [(7, "green"), (11, "amber"), (20, "red"), (24, "blue"), (33, "amber"), (41, "green"), (46, "red"), (51, "blue")]
-for x, _c in STALLS_N:
-    m.set(x, 28, "d")
-for x, _c in STALLS_S:
-    m.set(x, 33, "d")
-m.cells([(16, 33), (29, 33), (37, 33)], "v")
-m.cells([(18, 28), (31, 33), (54, 33)], "q")
-m.cells([(2, 33), (3, 33), (55, 28)], "=")
-m.cells([(21, 27), (25, 27), (33, 27), (37, 27), (8, 25), (48, 25)], "p")
+m.rect(1, 25, 56, 29, ",")            # forecourt, north market and pavement
+m.rect(0, 30, 57, 33, "a")            # the street runs out under the viaducts
+m.rect(1, 34, 56, 38, ",")            # pavement and the south market
+m.rect(0, 39, 57, 39, ",")
+m.vline(0, 30, 33, "k")
+m.vline(57, 30, 33, "k")
+CROSS = [(6, 7), (27, 30)]
+for x0, x1 in CROSS:
+    m.rect(x0, 30, x1, 33, "z")
+for x in range(1, 57):
+    if x % 3 != 0 and m.get(x, 31) == "a":
+        m.set(x, 31, "l")
+
+STALLS = []          # (x, y, colour) of every awning
+
+
+def stall_row(y, x0, x1, gaps, colours, huts=()):
+    """A row of market tables with awnings; `gaps` are left open to walk through."""
+    k = 0
+    for x in range(x0, x1 + 1):
+        if x in gaps:
+            continue
+        if x in huts:
+            m.set(x, y, "W")
+            continue
+        m.set(x, y, "m")
+        STALLS.append((x, y, colours[k % len(colours)]))
+        k += 1
+
+
+COLS = ["red", "amber", "blue", "green", "teal"]
+# south market: two alleys (rows 36 and 38) between three rows of trading
+stall_row(35, 1, 56, {4, 5, 6, 7, 8, 13, 19, 26, 27, 28, 29, 30, 31, 37, 43, 49, 55}, COLS, huts={10, 11, 22, 23, 40, 41, 52, 53})
+stall_row(37, 2, 55, {5, 12, 18, 24, 29, 35, 42, 48, 54}, COLS[2:] + COLS[:2], huts={8, 9, 15, 16, 32, 33, 45, 46})
+# the back alley is lined on its far side too, so it never hides under a roof
+stall_row(39, 1, 56, {14, 25, 31, 36, 47, 56, 17, 41}, COLS[3:] + COLS[:3], huts={6, 7, 20, 21, 28, 29, 44, 45, 50, 51})
+m.cells([(14, 39), (25, 39), (36, 39), (47, 39)], "v")
+m.cells([(1, 36), (31, 39), (56, 39)], "q")
+m.cells([(17, 39), (41, 39)], "=")
+# north market blocks either side of the forecourt
+stall_row(26, 1, 11, {4, 9}, COLS[1:], huts={6, 7})
+stall_row(28, 1, 11, {5, 6, 7, 8}, COLS[3:], huts={2})
+stall_row(26, 47, 56, {50, 54}, COLS[4:] + COLS[:3], huts={52})
+stall_row(28, 47, 56, {49, 53}, COLS, huts={55, 56})
+m.cells([(12, 25), (46, 25)], "v")
+# forecourt furniture
+m.cells([(21, 27), (25, 27), (33, 27), (37, 27), (19, 25), (39, 25)], "p")
+m.cells([(42, 28), (43, 28)], "k")     # a van unloading at the kerb
+m.cells([(53, 36), (54, 36)], "k")     # a kei truck wedged into the market alley
+m.set(34, 34, "k")                     # and one half on the pavement
+m.set(35, 34, "k")
 
 # ----------------------------------------------- Hoshikawa building, ground --
 m.rect(18, 14, 40, 24, "M")
@@ -74,7 +116,7 @@ m.cells([(46, 2), (46, 9)], "p")
 m.cells([(20, 9), (32, 8)], "p")
 
 P = m.pt
-P("start", 3, 30)
+P("start", 2, 38)
 P("alley_mouth", 15, 26)
 P("port", 18, 17)
 P("port_stand", 16, 17)
@@ -87,30 +129,42 @@ P("ceo_stand", 39, 8)
 P("terrace", 45, 4)
 P("jump", 49, 5)
 P("lobby", 29, 22)
-P("market", 12, 30)
+P("market", 14, 36)
+P("crossing", 28, 34)
 P("glass", 36, 8)
 
 civs = []
 LANES = [
-    [[2, 30], [14, 30], [28, 30], [42, 30], [55, 30]],
-    [[55, 31], [40, 31], [27, 31], [13, 31], [2, 31]],
-    [[2, 26], [12, 26], [22, 26], [36, 26], [46, 26], [55, 26]],
-    [[55, 29], [44, 29], [30, 29], [19, 29], [4, 29]],
-    [[3, 32], [17, 32], [29, 32], [44, 32], [54, 32]],
+    [[1, 36], [12, 36], [24, 36], [36, 36], [48, 36], [52, 36]],              # market alley
+    [[56, 38], [44, 38], [30, 38], [18, 38], [2, 38]],                        # back alley
+    [[2, 34], [14, 34], [26, 34], [40, 34], [55, 34]],                        # south pavement
+    [[55, 29], [44, 29], [31, 29], [18, 29], [2, 29]],                        # north pavement
+    [[28, 38], [28, 34], [28, 29], [23, 26], [14, 27], [12, 27], [1, 27]],    # over the main crossing
+    [[45, 27], [34, 28], [29, 29], [29, 34], [29, 36], [36, 36], [42, 36], [42, 38]],
+    [[1, 25], [5, 27], [7, 29], [7, 34], [6, 36], [12, 36], [12, 38]],        # over the west crossing
+    [[47, 27], [56, 27], [54, 25], [47, 25]],                                 # east market block
 ]
+COUNTS = [9, 7, 6, 6, 8, 7, 5, 4]
 n = 0
 for li, lane in enumerate(LANES):
-    for k in range(6 if li != 2 else 7):
-        kind = "child" if (n % 9 == 4) else "walker"
+    for k in range(COUNTS[li]):
+        kind = "child" if (n % 8 == 4) else "walker"
         civs.append({"route": lane, "from": k, "kind": kind})
         n += 1
-for x, _c in STALLS_N:
-    civs.append({"at": [x, 29], "kind": "vendor", "dir": 90})
-for x, _c in STALLS_S:
-    civs.append({"at": [x, 32], "kind": "vendor", "dir": -90})
+# someone behind most tables
+for k, (x, y, _c) in enumerate(STALLS):
+    if k % 3 != 0:
+        continue
+    side = {35: 1, 37: 1, 26: 1, 28: 1, 39: -1}[y]
+    if m.get(x, y + side) not in (",",):
+        side = -side
+    if m.get(x, y + side) != ",":
+        continue
+    civs.append({"at": [x, y + side], "kind": "vendor", "dir": -90 * side})
 civs += [
     {"at": [29, 21], "kind": "idle", "look": "civ_office", "dir": 90},          # receptionist
     {"at": [16, 21], "kind": "idle", "look": "civ_worker", "dir": 0},           # smoker in the alley
+    {"at": [41, 27], "kind": "idle", "look": "civ_worker", "dir": 0},           # driver unloading
     {"route": [[12, 4], [20, 4], [20, 6], [12, 6]], "kind": "walker", "look": "civ_suit", "speed": 1.1},
     {"at": [17, 3], "kind": "idle", "look": "civ_office", "dir": -90},
     {"at": [41, 3], "kind": "mark", "id": "ceo", "look": "ceo", "dir": 90, "objective": "ghost"},
@@ -127,7 +181,27 @@ data = {
     "par": 480.0,
     "kit": {"gun": True, "camo": True, "dive": True, "blind": True, "ammo": 6, "gel": 1},
     "start": "start", "start_dir": 0,
-    "public": [[1, 28, 56, 33]],
+    "public": [[1, 29, 56, 38], [1, 25, 12, 28], [46, 25, 56, 28]],
+    "cam_x": [10.6, 105.4],
+    "floors": {"a": "asphalt", "z": "asphalt_cross", "l": "asphalt_line_h"},
+    "traffic": {
+        "road": [0, 30, 57, 33], "cross": [[6, 7], [27, 30]], "cycle": [12.0, 9.0],
+        "vehicles": [
+            {"y": 61.7, "dir": 1, "x": 4.0, "kind": "van", "color": "white"},
+            {"y": 61.7, "dir": 1, "x": 34.0, "kind": "truck", "color": "blue"},
+            {"y": 61.7, "dir": 1, "x": 78.0, "kind": "van", "color": "yellow", "speed": 0.9},
+            {"y": 61.7, "dir": 1, "x": 104.0, "kind": "truck", "color": "white", "load": False},
+            {"y": 65.9, "dir": -1, "x": 20.0, "kind": "truck", "color": "green"},
+            {"y": 65.9, "dir": -1, "x": 48.0, "kind": "van", "color": "silver"},
+            {"y": 65.9, "dir": -1, "x": 86.0, "kind": "van", "color": "cream", "speed": 0.92},
+            {"y": 65.9, "dir": -1, "x": 110.0, "kind": "truck", "color": "red"},
+        ],
+        "parked": [
+            {"at": [42, 28], "dx": 1.0, "dir": 0, "kind": "van", "color": "teal"},
+            {"at": [53, 36], "dx": 1.0, "dir": 180, "kind": "truck", "color": "white"},
+            {"at": [34, 34], "dx": 1.0, "dir": 0, "kind": "truck", "color": "yellow"},
+        ],
+    },
     "guards": [
         {"route": [[27, 26]], "dir": 90, "scan": [90, 60, 120]},
         {"route": [[31, 26]], "dir": 90, "scan": [90, 120, 60]},
@@ -161,7 +235,7 @@ data = {
         {"at": [31, 3], "kind": "shard", "id": "1b"},
     ],
     "objectives": [
-        {"id": "plaza", "text": "Cross the market to the Hoshikawa building", "at": "alley_mouth", "kind": "reach", "r": 3.5},
+        {"id": "plaza", "text": "Go through the market and over the crossing to the Hoshikawa building", "at": "alley_mouth", "kind": "reach", "r": 3.5},
         {"id": "door", "text": "Dive the lock on the service door in the side alley", "at": "port_stand", "kind": "flag", "dive": "port"},
         {"id": "lift", "text": "Ride the service lift to the executive floor", "at": "lift", "kind": "terminal"},
         {"id": "ghost", "text": "Ghost-hack Director Hoshikawa", "at": "ceo_stand", "kind": "flag", "dive": "ceo"},
@@ -178,24 +252,29 @@ data = {
     "props": [
         ["jump", "exit"],
         [[29, 24], "sign", "星川", "blue"],
-        [[6, 34], "sign", "ラーメン", "amber"],
-        [[14, 34], "sign", "薬", "green"],
-        [[22, 34], "sign", "電脳修理", "teal"],
-        [[35, 34], "sign", "酒", "red"],
-        [[44, 34], "sign", "質", "amber"],
-        [[52, 34], "sign", "金融", "blue"],
         [[5, 24], "sign", "義体整備", "amber"],
-        [[11, 24], "sign", "喫茶", "green"],
-        [[47, 24], "sign", "書店", "teal"],
-        [[53, 24], "sign", "花", "red"],
-        [[10, 34], "banner", "白銀電子", "blue"],
-        [[27, 34], "banner", "義体整備", "amber"],
-        [[48, 34], "banner", "金融", "red"],
-        [[3, 27], "lamp"], [[18, 27], "lamp"], [[40, 27], "lamp"], [[54, 27], "lamp"],
-    ] + [[[x, 28], "stall", c] for x, c in STALLS_N] + [[[x, 33], "stall", c] for x, c in STALLS_S],
+        [[10, 24], "sign", "喫茶", "green"],
+        [[48, 24], "sign", "書店", "teal"],
+        [[54, 24], "sign", "花", "red"],
+        [[10, 35], "sign", "魚", "blue"], [[23, 35], "sign", "茶", "green"], [[40, 35], "sign", "麺", "amber"], [[53, 35], "sign", "米", "red"],
+        [[9, 37], "sign", "酒", "red"], [[16, 37], "sign", "電", "teal"], [[33, 37], "sign", "肉", "amber"], [[46, 37], "sign", "本", "blue"],
+        [[7, 26], "sign", "薬", "green"], [[52, 26], "sign", "花", "red"],
+        [[18, 24], "banner", "白銀電子", "blue"],
+        [[40, 24], "banner", "金融", "red"],
+        [[18, 29], "lamp"], [[40, 29], "lamp"], [[13, 34], "lamp"], [[44, 34], "lamp"],
+        [[0, 30], "viaduct", [1, 33]], [[56, 30], "viaduct", [57, 33]],
+    ] + [[[x, y], "stall", c] for x, y, c in STALLS] + [
+        [[x, 35], "lanterns", [x + 5, 37], "red"] for x in (2, 14, 32, 44)
+    ] + [
+        [[x, 37], "lanterns", [x + 5, 39], "amber"] for x in (8, 20, 37, 49)
+    ] + [
+        [[1, 26], "lanterns", [11, 28], "red"], [[47, 26], "lanterns", [56, 28], "red"],
+        [[5, 35], "cable", [13, 39], 3.4], [[24, 35], "cable", [35, 39], 3.4], [[42, 35], "cable", [50, 39], 3.4],
+    ],
     "events": [
         {"on": "start", "do": [["radio", "s1_start"], ["hint", "crowd"]]},
         {"on": "near:market:5", "do": [["hint", "move"]]},
+        {"on": "near:crossing:4", "do": [["hint", "street"]]},
         {"on": "obj:plaza", "do": [["radio", "s1_alley"], ["hint", "camo"], ["checkpoint"]]},
         {"on": "near:port_stand:3", "do": [["hint", "dive"]]},
         {"on": "obj:door", "do": [["checkpoint"], ["hint", "takedown"]]},

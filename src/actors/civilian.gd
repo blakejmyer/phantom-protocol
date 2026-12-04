@@ -125,14 +125,19 @@ func tick(dt: float) -> void:
 				_next_keep_state()
 			else:
 				var v := to.normalized() * _speed
-				# step around the player and each other rather than through them
-				var away := pos - p.pos
-				if away.length() < 0.9 and away.length() > 0.01:
-					v += away.normalized() * 1.2
-				var np := level.move_circle(pos, v * dt, radius, false)
-				moved = np.distance_to(pos)
-				pos = np
-				turn_toward(v.angle(), 7.0, dt)
+				# wait at the kerb until the crossing signal says walk
+				var tr: Traffic = stage.traffic
+				if tr and not tr.can_walk() and not tr.in_road(pos) and tr.in_road(pos + to.normalized() * 1.1):
+					turn_toward(to.angle(), 5.0, dt)
+				else:
+					# step around the player and each other rather than through them
+					var away := pos - p.pos
+					if away.length() < 0.9 and away.length() > 0.01:
+						v += away.normalized() * 1.2
+					var np := level.move_circle(pos, v * dt, radius, false)
+					moved = np.distance_to(pos)
+					pos = np
+					turn_toward(v.angle(), 7.0, dt)
 		St.WAIT:
 			_wait -= dt
 			_look_cd -= dt

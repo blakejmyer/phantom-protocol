@@ -52,6 +52,7 @@ var _near: Array = []
 var _focus := Vector3.ZERO
 var _shake := 0.0
 var _hitstop := 0.0
+var traffic: Traffic = null
 var _lost_t := 0.0
 var _waves := 0
 var _checkpoint := {}
@@ -117,6 +118,10 @@ func _ready() -> void:
 		add_child(lk)
 		lk.init(level, def)
 		lockers.append(lk)
+	if data.has("traffic"):
+		traffic = Traffic.new()
+		add_child(traffic)
+		traffic.init(self, level, data["traffic"])
 	for def in data.get("civilians", []):
 		var cv := Civilian.new()
 		add_child(cv)
@@ -310,6 +315,8 @@ func _tick_world(dt: float, control: bool, frozen_ai := false) -> void:
 			g.update_material(dt)
 	for pk in pickups:
 		pk.tick(dt)
+	if traffic and not frozen_ai:
+		traffic.tick(dt)
 	if not civs.is_empty():
 		var near := 0
 		for cv in civs:
@@ -1074,6 +1081,9 @@ func _update_camera(dt: float, snap := false) -> void:
 			m = m.clampf(-0.5, 0.5)
 			peek = Vector2(m.x * 8.0, m.y * 7.0) * (1.0 if player.aiming else 0.4)
 		want += Vector3(lead.x + peek.x, 0, lead.y + peek.y)
+		if data.has("cam_x") and tp_k < 0.01:
+			# keep the edge of the world out of frame on open-street maps
+			want.x = clampf(want.x, data["cam_x"][0], data["cam_x"][1])
 	var rate := 5.5
 	if mode == "intro":
 		rate = 1.5

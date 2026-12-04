@@ -44,6 +44,14 @@ Low cover hides a crouching player from anything more than a metre away.
 - `"public"`: rectangles `[x0, y0, x1, y1]` where she blends into the crowd
   until she draws a weapon or carries a body.
 - Event action `["warp", point, dir_deg]` moves the player (lifts).
+- `"traffic"`: street traffic. `road` (tile rectangle), `cross` (tile columns
+  of each zebra crossing), `cycle` (`[drive_s, walk_s]`), `vehicles` (world
+  `x`, `y`, `dir`, `kind` of `van` or `truck`, `color`) and `parked` (`at`,
+  `dir` in degrees). Civilians wait for the walk signal; drivers brake.
+- `"floors"`: extra floor tiles, e.g. `{"a": "asphalt", "z": "asphalt_cross"}`.
+  Tile `m` is a market table and `k` an unseen blocker (under parked vehicles).
+- `"cam_x"`: clamp the camera's x in metres so the map edge stays off screen.
+- Props `lanterns` (`[from, "lanterns", to, colour]`) and `viaduct`.
 - `"terminals"`: `at` (a wall tile), `label`, `hold`, then either
   `objective` (completes it) or `do` (a list of actions).
 - `"pickups"`: `kind` is `ammo`, `gel`, `shard`, `key` or `item`.

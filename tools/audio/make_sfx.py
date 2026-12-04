@@ -436,6 +436,17 @@ def ui_back():
     return seq([(0.0, pluck("A4", 0.1, 2500, "square", 0.05)), (0.05, pluck("D4", 0.2, 2500, "square", 0.07))])
 
 
+@sfx(0.7, 0.12, 0.4)
+def horn():
+    """small-van horn: two reedy tones a third apart"""
+    n = int(SR * 0.42)
+    t = np.arange(n) / SR
+    x = np.sign(np.sin(2 * np.pi * 415 * t)) * 0.5 + np.sign(np.sin(2 * np.pi * 523 * t)) * 0.5
+    x = np.convolve(x, np.ones(9) / 9.0, mode="same")
+    env = np.minimum(1.0, t / 0.012) * np.minimum(1.0, (0.42 - t) / 0.05)
+    return x * env
+
+
 @sfx(0.3)
 def blip():
     return crush(tick(1050, 0.022), 5, 2)
