@@ -30,6 +30,7 @@ var last_known := Vector2.ZERO
 var objectives: Array = []
 var flags := {}
 var fired: Array = []
+var fire_gate := 0.0
 var mode := "intro"      # intro | play | talk | cine | dead | done | paused
 var time := 0.0
 var timer := -1.0
@@ -157,6 +158,10 @@ func _ready() -> void:
 		_focus = Vector3(from.x, 0.9, from.y)
 		hud.start_intro(data.get("code", ""), data.get("place", ""), data.get("time", ""))
 	_update_camera(0.0, true)
+	if G.debug.has("selftest") and ResourceLoader.exists("res://tools/selftest.gd"):
+		var st: Node = load("res://tools/selftest.gd").new()
+		add_child(st)
+		st.init(self)
 	if G.debug.has("bot") and ResourceLoader.exists("res://tools/bot.gd"):
 		_ghost = true
 		var bot: Node = load("res://tools/bot.gd").new()

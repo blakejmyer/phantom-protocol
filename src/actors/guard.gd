@@ -168,7 +168,7 @@ func _perceive(dt: float) -> void:
 		rng += 3.0
 		fov += deg_to_rad(14.0)
 	var visible := false
-	var close := 1.0 if p.crouched else 1.45
+	var close := 0.8 if p.crouched else 1.15
 	if d < rng:
 		var a := absf(angle_difference(ang, to.angle()))
 		if a < fov or d < close:
@@ -457,13 +457,19 @@ func _tick_combat(dt: float) -> void:
 		var delay: float = [0.8, 0.6, 0.45][G.difficulty()]
 		if kind == "heavy":
 			delay += 0.15
+		# squads take turns: only one guard opens a burst at a time, so a
+		# firefight stays readable instead of being an instant wall of damage
+		if _burst == 0 and _aim_t > delay and _shot_cd <= 0.0 and stage.time < stage.fire_gate:
+			_shot_cd = 0.05
 		if _aim_t > delay and _shot_cd <= 0.0:
+			if _burst == 0:
+				stage.fire_gate = stage.time + [0.62, 0.42, 0.2][G.difficulty()]
 			_shoot(p, d)
 			_burst += 1
 			_shot_cd = 0.12
 			if _burst >= 3:
 				_burst = 0
-				_aim_t = delay * 0.25
+				_aim_t = 0.0
 	else:
 		_aim_t = maxf(_aim_t - dt * 0.5, 0.0)
 		_burst = 0
@@ -501,7 +507,7 @@ func _shoot(p: Player, d: float) -> void:
 	level.add_dyn(Vector3(pos.x + cos(ang) * 0.6, 1.4, pos.y + sin(ang) * 0.6), Color(1.0, 0.72, 0.4), 5.0, 0.07)
 	Snd.play_at("shot_guard", pos, 40.0, -3.0, randf_range(0.94, 1.06))
 	if hit:
-		p.hurt(11.0 if kind != "heavy" else 14.0, pos)
+		p.hurt(9.0 if kind != "heavy" else 13.0, pos)
 
 
 func _tick_search(dt: float) -> void:

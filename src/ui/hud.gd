@@ -146,7 +146,11 @@ func open_choice(prompt: String, options: Array, done: Callable) -> void:
 
 # ----------------------------------------------------------------- menus --
 
+var _pause_frame := 0
+
+
 func open_pause() -> void:
+	_pause_frame = Engine.get_process_frames()
 	_menu = MenuList.new()
 	_menu_kind = "pause"
 	_menu.title = "PAUSED"
@@ -193,6 +197,10 @@ func _process(delta: float) -> void:
 		_options.update(delta)
 	elif _menu and not G.main.is_fading():
 		_menu.update(delta)
+		# Start on a pad should close the pause menu as well as open it
+		if _menu_kind == "pause" and _menu and Engine.get_process_frames() > _pause_frame + 1 \
+				and Input.is_action_just_pressed("pause") and not Input.is_action_just_pressed("menu_back"):
+			_close_pause()
 	if stage.mode == "paused" or stage.mode == "talk":
 		c.queue_redraw()
 		return
