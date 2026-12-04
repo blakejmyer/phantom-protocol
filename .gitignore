@@ -1,0 +1,9 @@
+# Godot 4
+.godot/
+*.translation
+export_credentials.cfg
+# Builds
+build/
+*.tmp
+.DS_Store
+__pycache__/
