@@ -272,6 +272,12 @@ func _process(delta: float) -> void:
 				_fire("start")
 		"play":
 			time += dt
+			if G.debug.has("ghost") and _mode_t > 1.5 and not fired.has("dbg_ghost"):
+				fired.append("dbg_ghost")
+				for cv in civs:
+					if cv.hackable:
+						begin_ghost(cv)
+						break
 			_tick_world(dt, _queue_wait <= 0.0)
 			_tick_timer(dt)
 			_check_near()
@@ -282,7 +288,7 @@ func _process(delta: float) -> void:
 				hud.open_pause()
 			elif Input.is_action_just_pressed("intel"):
 				hud.show_objective(6.0)
-		"talk":
+		"talk", "ghost":
 			_update_fx_only(dt)
 		"cine":
 			_tick_world(dt, false, true)
@@ -298,7 +304,7 @@ func _process(delta: float) -> void:
 			_tick_world(dt, false, true)
 		"paused":
 			pass
-	if mode != "paused" and mode != "talk":
+	if mode != "paused" and mode != "talk" and mode != "ghost":
 		_run_queue(dt)
 	_update_camera(dt)
 
@@ -628,6 +634,27 @@ func on_civilian_killed(cv: Civilian, from: Vector2) -> void:
 		if o != cv and o.pos.distance_to(cv.pos) < 14.0:
 			o.scare(from)
 	emit_noise(cv.pos, 8.0, "scuffle", null)
+
+
+## Diving a person is a set piece: the world stops while she is in their head.
+func begin_ghost(cv: Civilian) -> void:
+	if G.debug.has("bot") or G.debug.has("selftest") or G.debug.has("campaign"):
+		cv.on_dive(player)
+		return
+	mode = "ghost"
+	var tg: Dictionary = data.get("target", {})
+	var nm: String = String(tg.get("name", "UNKNOWN")) if cv.id == String(tg.get("id", "?")) else "UNREGISTERED CIVILIAN"
+	hud.ghost.start(nm, cv.look, Story.GHOST.get(id, Story.GHOST[0]), cv.dead, func(ok: bool) -> void:
+		mode = "play"
+		if ok:
+			hud.flash(Color(0.7, 1.0, 0.95, 0.5))
+			cv.on_dive(player)
+		else:
+			# thrown out: he felt it, and so did everyone near him
+			hud.flash(Color(1.0, 0.2, 0.15, 0.4))
+			hud.toast("EJECTED - TARGET SHAKEN")
+			cv.scare(player.pos)
+			emit_noise(cv.pos, 9.0, "scuffle", null))
 
 
 func on_mark_hacked(cv: Civilian) -> void:

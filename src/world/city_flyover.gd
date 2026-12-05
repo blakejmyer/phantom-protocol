@@ -21,6 +21,15 @@ var _cars: Array = []       # {"node", "path", "d", "v", "off"}
 var _van_d := 0.0
 var close := false          # hold a near view of the van instead of cutting between shots
 var _close_k := 0.0
+var map := false            # rise to a view of the whole city, for mission select
+var _map_k := 0.0
+var _pins: Array = []       # {"node", "mat"} beacons standing on the mission sites
+## Where each operation sits in the city, by stage id.
+const SITES := [
+	Vector3.ZERO, Vector3(-165, 0, 110), Vector3(-45, 0, -55), Vector3(230, 0, 20), Vector3(-205, 0, -50),
+	Vector3(70, 0, 115), Vector3(160, 0, -175), Vector3(-80, 0, 225), Vector3(35, 0, -195),
+]
+const PIN_H := 110.0
 var _shot := -1
 var _shot_t := 0.0
 var _w := Rect2()
@@ -62,10 +71,35 @@ func _ready() -> void:
 	_build_city()
 	_build_roads()
 	_build_van()
+	_build_pins()
 	for i in 46:
 		_add_car(i)
 	_next_shot()
 	_update(0.0)
+
+
+func _build_pins() -> void:
+	for i in range(1, SITES.size()):
+		var mb := MeshBuf.new()
+		mb.cube(Vector3(0, PIN_H * 0.5, 0), Vector3(1.1, PIN_H * 0.5, 1.1), Color.WHITE, _w)
+		mb.cube(Vector3(0, PIN_H, 0), Vector3(5.0, 5.0, 5.0), Color.WHITE, _w)
+		mb.cube(Vector3(0, 0.6, 0), Vector3(16.0, 0.6, 16.0), Color.WHITE, _w)
+		var m: ShaderMaterial = Fx.emit_mat(Color(0.4, 0.9, 0.8), 0.0)
+		var mi := mb.solid().instance(m)
+		mi.position = SITES[i]
+		mi.visible = false
+		add_child(mi)
+		_pins.append({"node": mi, "mat": m})
+
+
+## Colour the beacons: the chosen site, sites already cleared, and the rest.
+func set_pins(sel: int, unlocked: int, col_sel: Color, col_open: Color, col_locked: Color) -> void:
+	for i in _pins.size():
+		var id := i + 1
+		var m: ShaderMaterial = _pins[i]["mat"]
+		var col := col_sel if id == sel else (col_open if id <= unlocked else col_locked)
+		m.set_shader_parameter("color", col)
+		_pins[i]["node"].scale = Vector3(1.6, 1.0, 1.6) if id == sel else Vector3.ONE
 
 
 # ------------------------------------------------------------------- paths --
@@ -408,3 +442,16 @@ func _update(dt: float) -> void:
 		var near_tf := cam.global_transform
 		cam.global_transform = far_tf.interpolate_with(near_tf, e)
 		cam.fov = lerpf(float(shot["fov"]), 34.0, e)
+	# the pull-out: up to a wide view of the whole city with the sites lit
+	_map_k = move_toward(_map_k, 1.0 if map else 0.0, dt / 1.8)
+	for pin in _pins:
+		pin["node"].visible = _map_k > 0.25
+	if _map_k > 0.0:
+		var e2 := _map_k * _map_k * (3.0 - 2.0 * _map_k)
+		var from_tf := cam.global_transform
+		var from_fov := cam.fov
+		cam.position = Vector3(sin(t * 0.05) * 24.0, 400.0, 385.0)
+		cam.look_at(Vector3(0, 0, 25.0))
+		var map_tf := cam.global_transform
+		cam.global_transform = from_tf.interpolate_with(map_tf, e2)
+		cam.fov = lerpf(from_fov, 47.0, e2)

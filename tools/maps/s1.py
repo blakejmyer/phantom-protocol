@@ -118,6 +118,8 @@ m.cells([(20, 9), (32, 8)], "p")
 P = m.pt
 P("start", 3, 34)
 P("alley_mouth", 15, 26)
+P("first_cross", 7, 34)
+P("alley_in", 16, 23)
 P("port", 18, 17)
 P("port_stand", 16, 17)
 P("sdoor", 18, 15)
@@ -180,7 +182,7 @@ data = {
     "music": "infil_a",
     "ambience": {"city": 0.9},
     "par": 480.0,
-    "kit": {"gun": True, "camo": True, "dive": True, "blind": True, "ammo": 6, "gel": 1},
+    "kit": {"gun": True, "camo": False, "dive": False, "blind": False, "ammo": 6, "gel": 1},   # the rest comes online as the new body is calibrated
     "start": "start", "start_dir": 0,
     "public": [[1, 29, 56, 38], [1, 25, 12, 28], [46, 25, 56, 28]],
     "dropoff": {"at": [5, 33], "dir": 180},
@@ -237,7 +239,8 @@ data = {
         {"at": [31, 3], "kind": "shard", "id": "1b"},
     ],
     "objectives": [
-        {"id": "plaza", "text": "Cross the street to the Hoshikawa building", "at": "alley_mouth", "kind": "reach", "r": 3.5},
+        {"id": "walk", "text": "Walk to the crossing", "at": "first_cross", "kind": "reach", "r": 2.5},
+        {"id": "plaza", "text": "Cross with the crowd to the west alley", "at": "alley_mouth", "kind": "reach", "r": 3.5},
         {"id": "door", "text": "Dive the service door lock in the west alley", "at": "port_stand", "kind": "flag", "dive": "port"},
         {"id": "lift", "text": "Ride the service lift to the executive floor", "at": "lift", "kind": "terminal"},
         {"id": "ghost", "text": "Ghost-hack Director Hoshikawa", "at": "ceo_stand", "kind": "flag", "dive": "ceo"},
@@ -274,19 +277,24 @@ data = {
         [[5, 35], "cable", [13, 39], 3.4], [[24, 35], "cable", [35, 39], 3.4], [[42, 35], "cable", [50, 39], 3.4],
     ],
     "events": [
+        # the mission doubles as the calibration run for her new body: one system at a time
         {"on": "start", "do": [["radio", "s1_start"], ["hint", "move"]]},
-        {"on": "near:crossing:5", "do": [["hint", "crowd"]]},
-        {"on": "obj:plaza", "do": [["radio", "s1_alley"], ["hint", "camo"], ["checkpoint"]]},
-        {"on": "near:port_stand:3", "do": [["hint", "dive"]]},
-        {"on": "obj:door", "do": [["checkpoint"], ["hint", "takedown"]]},
+        {"on": "obj:walk", "do": [["radio", "s1_cross"], ["hint", "street"]]},
+        {"on": "obj:plaza", "do": [["radio", "s1_alley"], ["hint", "cones"], ["checkpoint"]]},
+        {"on": "near:alley_in:3.5", "do": [["radio", "s1_hands"], ["hint", "takedown"]]},
+        {"on": "guard_down", "do": [["radio", "s1_carry"], ["hint", "carry"]]},
+        {"on": "near:port_stand:3", "do": [["give", "dive"], ["radio", "s1_dive"], ["hint", "dive"]]},
+        {"on": "obj:door", "do": [["give", "camo"], ["hint", "camo"], ["checkpoint"]]},
+        {"on": "near:lift_stand:5", "do": [["radio", "s1_gun"], ["hint", "gun"]]},
         {"on": "near:glass:6", "do": [["radio", "s1_glass"], ["hint", "ghost"]]},
-        {"on": "obj:ghost", "do": [["link", "s1_ghost"], ["unlock", "terrace"], ["tense", 30.0], ["radio", "s1_out"],
+        {"on": "obj:ghost", "do": [["link", "s1_ghost"], ["give", "blind"], ["unlock", "terrace"], ["tense", 30.0], ["radio", "s1_out"],
                                    ["spawn", {"route": [[12, 10], [30, 8], [44, 8]], "loop": False, "pause": 1.0}]]},
     ],
 }
 
 m.emit(1, """
 Stage 1 - OPEN AIR. A market street at midday, then the Hoshikawa building.
-Introduces: crowds as cover, public and watched ground, diving a door lock,
-optical camo, takedowns, and ghost-hacking a person. Exit by the terrace.
+It doubles as the tutorial: Sena is in a new body and the crew bring one
+system online at a time. Walk, cross with the crowd, crouch, choke, carry,
+dive a lock, optical camo, sidearm, then ghost-hack a person. Exit by the terrace.
 """, data)

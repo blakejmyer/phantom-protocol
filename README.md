@@ -23,7 +23,7 @@ soundtrack and effects are synthesised by the scripts in `tools/audio`.
   carry bodies out of sight or stow them in lockers.
 - **The van**: the crew's mobile unit is the hub. Moth names a target, you pick
   a suit and deploy. Some nights the van is followed, and you fight from the
-  roof hatch while steering through traffic.
+  open sliding door while steering through traffic.
 - **Targets**: every operation is a person whose memory you read. Alive scores
   best, dead scores badly, unread means the job is not done.
 - **Suit patterns**: STREET orange blends with crowds; LIGHT, DARK and CAMO

@@ -26,6 +26,7 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	G.main.ui(self)
 	c = Control.new()
 	c.size = Vector2(W, H)
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -112,7 +113,7 @@ func _draw_link() -> void:
 	if not active:
 		return
 	var sp := _speaker()
-	var y0 := 12.0 if top_layout else 178.0
+	var y0 := 12.0 if top_layout else 166.0
 	var r := Rect2(8, y0, 464, 84)
 	G.draw_panel(c, r, G.C_PANEL, G.C_LINE, 0.94)
 	# header strip
@@ -149,4 +150,4 @@ func _draw_link() -> void:
 		count += seg.length() + 1
 	if _chars >= text.length() and fmod(_t, 0.8) < 0.5:
 		c.draw_colored_polygon(PackedVector2Array([Vector2(456, y0 + 72), Vector2(464, y0 + 72), Vector2(460, y0 + 78)]), G.C_AMBER)
-	G.draw_text(c, Vector2(466, y0 + 84), "%s NEXT   HOLD %s SKIP" % [G.glyph("menu_ok"), G.glyph("pause")], Color(G.C_DIM, 0.8), 2)
+	G.draw_text(c, Vector2(470, y0 + 86), "%s NEXT   HOLD %s SKIP" % [G.glyph("menu_ok"), G.glyph("pause")], Color(G.C_DIM, 0.8), 2)

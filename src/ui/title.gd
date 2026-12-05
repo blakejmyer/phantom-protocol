@@ -28,6 +28,7 @@ func _ready() -> void:
 	add_child(_ride)
 	var layer := CanvasLayer.new()
 	layer.layer = 10
+	G.main.ui(layer)
 	add_child(layer)
 	_c = Control.new()
 	_c.size = Vector2(W, H)

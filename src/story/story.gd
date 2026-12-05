@@ -28,6 +28,8 @@ const HINTS := {
 	"crowd": "Walk with the crowd and guards will not pick you out.",
 	"ghost": "Hold [hack] on the target to read his mind.",
 	"move": "[move] to move. Hold [sneak] to walk quietly.",
+	"carry": "[interact] by a body picks it up. Lockers hide it.",
+	"gun": "Hold [aim] and press [fire] to shoot. Guards hear it.",
 	"cones": "Stay out of the lit wedge. [crouch] to crouch.",
 	"takedown": "Tap [interact] next to a guard to choke him out.",
 	"camo": "[camo] toggles optical camo. It drains CYBER.",
@@ -46,11 +48,16 @@ const HINTS := {
 }
 
 const RADIO := {
-	"s1_start": [["oyama", "Haze. Hoshikawa is the glass front across the street."], ["sena", "Copy. Walking."]],
-	"s1_alley": [["moth", "Front is staffed. Try the service door in the west alley."]],
-	"s1_door": [["moth", "Lock is yours. Service lift is halfway along that corridor."]],
+	"s1_start": [["moth", "New body, Sena. We calibrate it on the job. Start by walking."]],
+	"s1_cross": [["moth", "Balance reads clean. Now cross with the crowd. Nobody looks at a crowd."]],
+	"s1_alley": [["moth", "Guard ahead. Your knees are silent now. Get low and stay out of his eyes."]],
+	"s1_hands": [["oyama", "Those arms will put a man to sleep. Come up behind him."]],
+	"s1_carry": [["oyama", "Good grip. Now carry him somewhere dark."]],
+	"s1_dive": [["moth", "Switching on your dive. That lock is on the network. Reach for it."]],
+	"s1_door": [["moth", "You are in. Optical camo is live too. It eats charge, so pick your moments."]],
+	"s1_gun": [["oyama", "Sidearm is on your hip. It is loud. Last resort."]],
 	"s1_top": [["oyama", "Forty-fourth floor. The Director is in the glass office, east end."]],
-	"s1_glass": [["moth", "That is him. A dive goes through glass."]],
+	"s1_glass": [["moth", "That is him. Last system: a dive on a person. It goes through glass."]],
 	"s1_out": [["oyama", "They know someone was in his head. The lift is locked down."], ["sena", "I saw a terrace."], ["moth", "It is forty-four floors, Sena."], ["sena", "I know how many it is."]],
 
 	"s2_start": [["moth", "Welcome to the sixty-first floor. I left you a present in the maintenance locker."]],
@@ -101,11 +108,20 @@ const RADIO := {
 	"s8_run": [["moth", "The whole hall is coming down. Lift. Now!"]],
 }
 
+## What goes past in a ghost-hack, by stage. Short, sensory, one line each.
+const GHOST := {
+	0: ["a door code, four digits", "rain on a window", "a name he never says aloud", "the thing you came for"],
+	1: ["a birthday, candles, nobody singing", "a hospital corridor he paid to forget", "sixty thousand client names", "THE LEDGER - COPIED"],
+	2: ["a key card warm from her pocket", "her sister's voice on an old machine", "numbers she signs and never reads", "THE LEDGER KEYS - COPIED"],
+	3: ["diesel and salt at four in the morning", "an envelope under a mooring log", "container nine, never inspected", "THE MANIFEST - COPIED"],
+	4: ["a scalpel, steady, the first time", "a patient who asked to stay asleep", "serial numbers filed off a spine", "THE SURGICAL RECORDS - COPIED"],
+	5: ["a badge he polishes on Sundays", "a list of officers who look away", "the order he was told to lose", "THE WATCH ROSTER - COPIED"],
+	6: ["tea going cold beside a red phone", "a signature that is not his own", "a vote counted before it was cast", "THE MINISTER'S DIARY - COPIED"],
+	7: ["a workshop that smelled of solder", "the first shell he ever built", "a daughter's voice, compressed", "THE ROOT KEY - COPIED"],
+}
+
 const LINK := {
 	"s1_ghost": [
-		["sys", "GHOST LINE - HOSHIKAWA, DAIGO - UNSECURED"],
-		["nar", "A boardroom. A birthday. A hospital corridor he has paid to forget, still there underneath, like a stain through paint."],
-		["sena", "I am in. He keeps the client ledger in his own head. Copying."],
 		["nar", "Sixty thousand names go past. For a moment one of them is familiar. Then it is gone."],
 		["sena", "...Copy complete. He will remember a headache."],
 	],

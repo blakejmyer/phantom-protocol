@@ -18,6 +18,7 @@ func _ready() -> void:
 			"difficulty": 1, "alerts": 1, "takedowns": 4, "kills": 1, "target": "alive", "shot_down": 0, "shots": 2, "damage": 18.0, "bodies": 0,
 			"noises": 2, "dives": 3, "shards": 2, "shards_total": 3, "new_best": true, "retries": 0}
 	var layer := CanvasLayer.new()
+	G.main.ui(layer)
 	add_child(layer)
 	_c = Control.new()
 	_c.size = Vector2(W, H)

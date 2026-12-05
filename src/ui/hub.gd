@@ -1,7 +1,7 @@
 extends Node
 ## The van between missions. Moth names the next target, the player picks a
 ## suit and deploys. Some nights the van is followed, and then it is a running
-## fight: steer through traffic and shoot from the roof hatch until the
+## fight: steer through traffic and shoot from the open side door until the
 ## pursuit breaks off.
 
 const W := 480.0
@@ -20,6 +20,8 @@ var _st := 0.0
 var _data := {}
 var _line := ""
 var _face: Portrait
+var _next := 1          # the stage the story is up to
+var _line_t := 0.0
 
 # ---- pursuit
 var hull := 100.0
@@ -65,6 +67,7 @@ func _ready() -> void:
 	_face.set_look("moth")
 	var layer := CanvasLayer.new()
 	layer.layer = 10
+	G.main.ui(layer)
 	add_child(layer)
 	_c = Control.new()
 	_c.size = Vector2(W, H)
@@ -75,11 +78,8 @@ func _ready() -> void:
 	Snd.ambience("city", 0.45)
 	Snd.ambience("train", 0.18)
 	Snd.music("briefing", "", "")
-	var tg: Dictionary = _data.get("target", {})
-	if id >= G.STAGE_COUNT:
-		_line = "No face this time. It is KAGAMI itself."
-	else:
-		_line = "Got a name. %s." % tg.get("name", "Unknown")
+	_next = id
+	_set_line()
 	_build_menu()
 	var skip := G.debug.has("bot") or G.debug.has("campaign")
 	var due: bool = drill or (G.flow.get("story", true) and AMBUSH_BEFORE.has(id) and not G.ambushed.has(id))
@@ -95,9 +95,36 @@ func _exit_tree() -> void:
 	Snd.stop_ambience()
 
 
+func _set_line() -> void:
+	var tg: Dictionary = _data.get("target", {})
+	if id >= G.STAGE_COUNT:
+		_line = "No face this time. It is KAGAMI itself."
+	elif id < _next:
+		_line = "Old ground. %s again." % tg.get("name", "Unknown")
+	else:
+		_line = "Got a name. %s." % tg.get("name", "Unknown")
+	_line_t = _t
+
+
+## How far the campaign has got: every site up to here can be chosen.
+func _open() -> int:
+	return clampi(maxi(int(G.save["unlocked"]), _next), 1, G.STAGE_COUNT)
+
+
+func _pick(d: int) -> void:
+	var n := clampi(id + d, 1, _open())
+	if n == id:
+		Snd.play("deny", -10.0)
+		return
+	id = n
+	_data = Stages.get_data(id)
+	_set_line()
+	Snd.play("ui_move", -6.0)
+
+
 func _build_menu() -> void:
 	_menu = MenuList.new()
-	_menu.add("DEPLOY", func() -> void: G.to_briefing(id))
+	_menu.add("DEPLOY", func() -> void: G.to_briefing(id), func() -> String: return "%d / %d" % [id, _open()], _pick)
 	_menu.add("SUIT", Callable(), func() -> String: return String(Player.SUITS[G.suit]["name"]), func(d: int) -> void:
 		G.suit = posmod(G.suit + d, Player.SUITS.size())
 		Snd.play("cloth", -5.0, 1.3))
@@ -212,7 +239,7 @@ func _spawn(kind: String, n: int) -> void:
 	var eye := MeshBuf.new()
 	eye.cube(Vector3(0, 1.36 if kind == "car" else (0.0 if kind == "drone" else 0.84), -0.4 if kind == "drone" else 0.2), Vector3(0.1, 0.04, 0.1), Color.WHITE, w)
 	node.add_child(eye.solid().instance(Fx.emit_mat(Color(1.0, 0.25, 0.2), 0.8)))
-	var side := -1.0 if n % 2 == 0 else 1.0
+	var side := 1.0 if n % 4 == 3 else -1.0
 	var slot := Vector3(side * randf_range(3.6, 5.6), 0.0, randf_range(-6.0, 1.5))
 	if kind == "drone":
 		slot = Vector3(side * randf_range(2.0, 5.0), randf_range(4.2, 5.8), randf_range(-12.0, -6.0))
@@ -250,7 +277,7 @@ func _tick_fight(dt: float) -> void:
 	var ray_o := _ride.cam.project_ray_origin(_aim * _scale())
 	var ray_n := _ride.cam.project_ray_normal(_aim * _scale())
 	var far := ray_o + ray_n * 40.0
-	var from := _ride.van.position + Vector3(0, 2.9, 0.55)
+	var from := _ride.van.position + Vector3(-1.35, 1.95, 0.62)
 	var dir := (far - from)
 	dir.y = 0.0
 	if dir.length() > 0.1 and not aiming:
@@ -373,7 +400,8 @@ func _tick_foe(f: Dictionary, dt: float) -> void:
 		if f["kind"] == "drone":
 			f["slot"] = Vector3(randf_range(-5.0, 5.0), randf_range(4.0, 6.0), randf_range(-13.0, -6.0))
 		else:
-			f["slot"] = Vector3(signf(s.x) * randf_range(3.4, 5.8) * (-1.0 if randf() < 0.3 else 1.0), 0.0, randf_range(-7.0, 2.0))
+			# they favour the open door side, where she can see them
+			f["slot"] = Vector3((-1.0 if randf() < 0.75 else 1.0) * randf_range(3.4, 5.8), 0.0, randf_range(-8.0, 2.5))
 	var slot: Vector3 = f["slot"]
 	var goal := slot + Vector3(sin(f["wob"] * 1.3) * 0.5, 0.0, sin(f["wob"] * 0.8) * 0.8)
 	if f["kind"] != "drone":
@@ -452,6 +480,11 @@ func _process(delta: float) -> void:
 	match _state:
 		"menu":
 			if _t > 3.4:
+				# pull out over the city and choose where to go
+				if _city:
+					_city.map = true
+					var pulse := 0.75 + 0.25 * sin(_t * 5.0)
+					_city.set_pins(id, _open(), Color(1.0, 0.68, 0.22) * pulse * 1.3, Color(0.35, 0.85, 0.76), Color(0.25, 0.28, 0.30))
 				_menu.update(delta)
 		"warn":
 			if _st > 2.2:
@@ -479,7 +512,7 @@ func _draw() -> void:
 			_c.draw_rect(Rect2(0, 96, W, 44), Color(0.25, 0.02, 0.02, 0.75))
 			if fmod(_st, 0.5) < 0.34:
 				G.draw_text(_c, Vector2(240, 100), "CONTACT REAR", G.C_RED, 1, 32)
-			G.draw_text(_c, Vector2(240, 146), "MOTH: We're being followed. Get up top and keep them off us.", G.C_TEXT, 1)
+			G.draw_text(_c, Vector2(240, 146), "MOTH: We're being followed. Get on the door and keep them off us.", G.C_TEXT, 1)
 		"fight", "clear", "down":
 			_draw_fight()
 
@@ -490,9 +523,39 @@ func _draw_menu() -> void:
 	if a <= 0.0:
 		return
 	var tg: Dictionary = _data.get("target", {})
+	# the sites, pinned on the city once the camera has pulled out
+	var mk := clampf((_t - 4.6) / 0.6, 0.0, 1.0)
+	if mk > 0.0 and _city:
+		_c.draw_rect(Rect2(6, 6, 128, 34), Color(G.C_BG, 0.8 * mk))
+		_c.draw_rect(Rect2(6, 6, 2, 34), Color(G.C_AMBER, mk))
+		G.draw_text(_c, Vector2(12, 8), "NEO TOKYO", Color(G.C_DIM, mk))
+		G.draw_text(_c, Vector2(12, 22), "SELECT OPERATION", Color(G.C_TEXT, mk))
+		for i in range(1, G.STAGE_COUNT + 1):
+			var top: Vector3 = CityFlyover.SITES[i] + Vector3(0, CityFlyover.PIN_H, 0)
+			if _city.cam.is_position_behind(top):
+				continue
+			var sp: Vector2 = _city.cam.unproject_position(top).round()
+			var open := i <= _open()
+			var col := G.C_AMBER if i == id else (G.C_TEAL if open else G.C_DIM)
+			var r := 7.0 if i == id else 5.0
+			_c.draw_colored_polygon(PackedVector2Array([sp + Vector2(0, -r), sp + Vector2(r, 0), sp + Vector2(0, r), sp + Vector2(-r, 0)]), Color(G.C_BG, 0.9 * mk))
+			_c.draw_polyline(PackedVector2Array([sp + Vector2(0, -r), sp + Vector2(r, 0), sp + Vector2(0, r), sp + Vector2(-r, 0), sp + Vector2(0, -r)]), Color(col, mk), 1.5, true)
+			if i == id:
+				var pr2 := 11.0 + fmod(_t, 1.2) * 9.0
+				_c.draw_arc(sp, pr2, 0.0, TAU, 24, Color(col, mk * (1.0 - fmod(_t, 1.2) / 1.2)), 1.0, true)
+				var label := "%d  %s" % [i, String(Stages.TITLES[i])]
+				var lw := G.text_w(label) + 12.0
+				var lx := clampf(sp.x + 12.0, 4.0, W - lw - 4.0)
+				_c.draw_rect(Rect2(lx, sp.y - 9, lw, 18), Color(G.C_BG, 0.85 * mk))
+				_c.draw_rect(Rect2(lx, sp.y - 9, 2, 18), Color(col, mk))
+				G.draw_text(_c, Vector2(lx + 7, sp.y - 9), label, Color(col, mk))
+			else:
+				var best: Dictionary = G.save["best"].get(str(i), {})
+				var tag := String(best.get("rank", str(i))) if open else "-"
+				G.draw_text(_c, sp + Vector2(0, -r - 16), tag, Color(col, mk), 1)
 	# Moth chimes in, bottom left, with his face
-	var said := _line.substr(0, int(maxf(_t - 2.0, 0.0) * 34.0))
-	G.draw_panel(_c, Rect2(8, 214, 250, 46), G.C_PANEL, G.C_LINE, 0.85 * a)
+	var said := _line.substr(0, int(maxf(_t - maxf(_line_t, 2.0), 0.0) * 34.0))
+	G.draw_panel(_c, Rect2(8, 214, 250, 46), G.C_PANEL, G.C_LINE, 0.9 * a)
 	var pr := Rect2(12, 218, 32, 38)
 	_c.draw_texture_rect_region(_face.get_texture(), pr, Rect2(8, 4, 44, 52), Color(1, 1, 1, a))
 	_c.draw_rect(pr, Color(G.C_LINE, a), false, 1.0)
@@ -501,16 +564,17 @@ func _draw_menu() -> void:
 	var wl := G.wrap(said, 200.0)
 	for i in mini(wl.size(), 2):
 		G.draw_text(_c, Vector2(50, 230 + i * 14), wl[i], Color(G.C_TEXT, a))
-	# target card and the two things you can do, bottom right
+	# target card and what you can do about it, bottom right
 	if _t < 3.4:
 		return
 	var b := clampf((_t - 3.4) / 0.5, 0.0, 1.0)
-	var r := Rect2(292, 176, 180, 84)
-	G.draw_panel(_c, r, G.C_PANEL, G.C_AMBER, 0.88 * b)
-	G.draw_text(_c, r.position + Vector2(8, 2), String(tg.get("name", "UNKNOWN")).to_upper(), Color(G.C_AMBER, b))
-	G.draw_text(_c, r.position + Vector2(8, 17), "OP %d  %s" % [id, String(Stages.TITLES[id])], Color(G.C_DIM, b))
-	_c.draw_rect(Rect2(r.position + Vector2(8, 35), Vector2(r.size.x - 16, 1)), Color(G.C_LINE, b))
-	_menu.draw(_c, r.position + Vector2(14, 36), r.size.x - 28, 15)
+	var r := Rect2(292, 162, 180, 98)
+	G.draw_panel(_c, r, G.C_PANEL, G.C_AMBER, 0.92 * b)
+	G.draw_text(_c, r.position + Vector2(8, 2), String(tg.get("name", "KAGAMI")).to_upper(), Color(G.C_AMBER, b))
+	G.draw_text(_c, r.position + Vector2(8, 17), "OP %d  %s" % [id, String(Stages.TITLES[id])], Color(G.C_TEXT, b))
+	G.draw_text(_c, r.position + Vector2(8, 31), String(_data.get("place", "")).split(" - ")[0], Color(G.C_DIM, b))
+	_c.draw_rect(Rect2(r.position + Vector2(8, 49), Vector2(r.size.x - 16, 1)), Color(G.C_LINE, b))
+	_menu.draw(_c, r.position + Vector2(14, 50), r.size.x - 28, 15)
 
 
 func _draw_fight() -> void:

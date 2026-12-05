@@ -15,6 +15,7 @@ var state := St.STROLL
 var route: Array[Vector2] = []
 var hackable := false
 var hacked := false
+var look := ""
 var dead := false
 var actions: Array = []
 var objective := ""
@@ -39,7 +40,7 @@ func init(s: Node, lv: Level, def: Dictionary, index: int) -> void:
 	alive = false          # never blocks doors or bodies
 	id = def.get("id", "")
 	kind = def.get("kind", "walker")
-	var look: String = def.get("look", "")
+	look = def.get("look", "")
 	if look == "":
 		if kind == "child":
 			look = "civ_child"

@@ -36,7 +36,7 @@ var _cam_look := Vector3.ZERO
 var _cam_fov := 40.0
 var _snap := true
 var _bay := Vector3(0.1, 0.62, 0.2)
-var _hatch := Vector3(0.0, 1.06, 0.55)
+var _door := Vector3(-0.84, 0.60, 0.62)   # the sill of the open sliding door
 var _wheels: Array = []
 var _lean := 0.0
 var _last_x := -1.75
@@ -237,13 +237,9 @@ func _build_van() -> void:
 	mb.cube(Vector3(-1.10, 1.42, 2.30), Vector3(0.02, 0.72, 0.86), body.lightened(0.06), w)   # door slid back
 	mb.cube(Vector3(0, 1.38, 2.84), Vector3(1.04, 0.82, 0.02), body, w)
 	mb.cube(Vector3(0, 1.62, 2.87), Vector3(0.70, 0.24, 0.01), glass, w)
-	# roof with a hatch left open over the bay
-	mb.cube(Vector3(0, 2.22, -0.82), Vector3(1.04, 0.04, 0.46), roof, w)
-	mb.cube(Vector3(0, 2.22, 2.02), Vector3(1.04, 0.04, 0.84), roof, w)
-	for sx in [-0.78, 0.78]:
-		mb.cube(Vector3(sx, 2.22, 0.41), Vector3(0.26, 0.04, 0.78), roof, w)
-	mb.cube(Vector3(0, 2.34, 1.22), Vector3(0.54, 0.03, 0.05), trim, w)
-	mb.cube(Vector3(0, 2.46, 1.42), Vector3(0.52, 0.02, 0.36), roof.lightened(0.08), w)    # hatch lid, tipped back
+	mb.cube(Vector3(0, 2.22, 0.78), Vector3(1.04, 0.04, 2.06), roof, w)
+	# grab rail over the door she leans out of
+	mb.cube(Vector3(-1.00, 2.10, 0.62), Vector3(0.02, 0.02, 0.70), trim, w)
 	# sensor mast, dish and a light bar that stays dark
 	mb.cube(Vector3(0.62, 2.9, 2.3), Vector3(0.03, 0.66, 0.03), trim, w)
 	mb.cube(Vector3(0.62, 3.5, 2.3), Vector3(0.22, 0.03, 0.22), Color(0.3, 0.33, 0.33), w)
@@ -377,9 +373,10 @@ func _pose_crew(dt: float) -> void:
 	if lead:
 		lead.visible = not out
 	if out:
-		# up through the roof hatch, weapon out, turning with the reticle
-		sena_holder.position = sena_holder.position.lerp(_hatch, 1.0 - exp(-dt * 8.0))
-		sena.crouch = 0.0
+		# braced in the open sliding door, leaning out, turning with the reticle
+		sena_holder.position = sena_holder.position.lerp(_door, 1.0 - exp(-dt * 8.0))
+		sena_holder.rotation.z = lerpf(sena_holder.rotation.z, 0.24, 1.0 - exp(-dt * 6.0))
+		sena.crouch = 0.3
 		sena.aim = 1.0
 		sena.pose = ""
 		var yaw := atan2(-aim_dir.z, aim_dir.x)
@@ -387,6 +384,7 @@ func _pose_crew(dt: float) -> void:
 	else:
 		# jacked in at the console
 		sena_holder.position = sena_holder.position.lerp(_bay + Vector3(0, -0.36, 0), 1.0 - exp(-dt * 8.0))
+		sena_holder.rotation.z = lerpf(sena_holder.rotation.z, 0.0, 1.0 - exp(-dt * 6.0))
 		sena.crouch = 1.0
 		sena.aim = 0.0
 		sena.pose = "hack"
@@ -409,12 +407,13 @@ func _camera(dt: float) -> void:
 			want_look = p + Vector3(1.6, 1.25, -0.4)
 			fov = 38.0
 		"chase":
-			want_pos = Vector3(p.x * 0.7, 4.7, 10.5)
-			want_look = Vector3(p.x * 0.85, 1.4, -10.0)
+			# behind and off the door side, so she is always in frame
+			want_pos = Vector3(p.x * 0.75 - 3.4, 4.3, 10.0)
+			want_look = Vector3(p.x * 0.85 - 1.8, 1.4, -10.0)
 			fov = 52.0
 		"aim":
-			want_pos = Vector3(p.x + 0.9 - aim_dir.x * 2.6, 3.9, 0.55 - aim_dir.z * 4.4)
-			want_look = Vector3(p.x, 2.2, 0.55) + aim_dir * 14.0
+			want_pos = Vector3(p.x - 2.3 - aim_dir.x * 2.2, 2.75, 0.62 - aim_dir.z * 3.6)
+			want_look = Vector3(p.x - 1.5, 1.8, 0.62) + aim_dir * 14.0
 			fov = 44.0
 		_:
 			# title: a slow drift around the open side of the van

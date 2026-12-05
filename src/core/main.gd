@@ -5,8 +5,10 @@ extends Control
 var vp: SubViewport
 var blit: TextureRect
 var blit_mat: ShaderMaterial
+var ui_vp: SubViewport
+var ui_blit: TextureRect
+var ui_scale := 1.0
 var scene: Node = null
-var _fade_layer: CanvasLayer
 var _fade_rect: ColorRect
 var _post_layer: CanvasLayer
 var _post_mat: ShaderMaterial
@@ -54,15 +56,6 @@ func _ready() -> void:
 	post.material = _post_mat
 	_post_layer.add_child(post)
 
-	_fade_layer = CanvasLayer.new()
-	_fade_layer.layer = 100
-	vp.add_child(_fade_layer)
-	_fade_rect = ColorRect.new()
-	_fade_rect.color = Color(0, 0, 0, 1)
-	_fade_rect.size = Vector2(G.SCREEN)
-	_fade_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_fade_layer.add_child(_fade_rect)
-
 	blit = TextureRect.new()
 	blit.texture = vp.get_texture()
 	blit.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -73,6 +66,30 @@ func _ready() -> void:
 	blit_mat.shader = load("res://shaders/blit.gdshader")
 	blit.material = blit_mat
 	add_child(blit)
+
+	# The interface is drawn at the window's own resolution, on top of the
+	# low-res world, so text and line work stay sharp at any size.
+	ui_vp = SubViewport.new()
+	ui_vp.size = G.SCREEN
+	ui_vp.transparent_bg = true
+	ui_vp.disable_3d = true
+	ui_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	ui_vp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
+	ui_vp.handle_input_locally = false
+	ui_vp.gui_disable_input = true
+	add_child(ui_vp)
+	ui_blit = TextureRect.new()
+	ui_blit.texture = ui_vp.get_texture()
+	ui_blit.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ui_blit.stretch_mode = TextureRect.STRETCH_SCALE
+	ui_blit.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	ui_blit.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(ui_blit)
+
+	_fade_rect = ColorRect.new()
+	_fade_rect.color = Color(0, 0, 0, 1)
+	_fade_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_fade_rect)
 
 	get_window().min_size = Vector2i(640, 360)
 	get_window().title = "Phantom Protocol"
@@ -123,6 +140,24 @@ func _layout() -> void:
 	blit.position = ((win - sz) * 0.5).floor()
 	blit.size = sz
 	blit_mat.set_shader_parameter("scale", sc)
+	_fade_rect.position = blit.position
+	_fade_rect.size = sz
+	ui_blit.position = blit.position
+	ui_blit.size = sz
+	var px := Vector2i(sz.round())
+	if ui_vp.size != px or not is_equal_approx(ui_scale, sc):
+		ui_scale = sc
+		ui_vp.size = px
+		ui_vp.oversampling_override = sc
+	for l in get_tree().get_nodes_in_group("ui_layer"):
+		(l as CanvasLayer).scale = Vector2(sc, sc)
+
+
+## Route a scene's interface layer to the sharp full-resolution canvas.
+func ui(layer: CanvasLayer) -> void:
+	layer.custom_viewport = ui_vp
+	layer.scale = Vector2(ui_scale, ui_scale)
+	layer.add_to_group("ui_layer")
 
 
 func _input(event: InputEvent) -> void:
@@ -213,11 +248,7 @@ func is_fading() -> bool:
 
 func _screenshot(path: String, final := false) -> void:
 	var img: Image
-	if final:
-		img = get_viewport().get_texture().get_image()
-	else:
-		img = vp.get_texture().get_image()
-		img.resize(G.SCREEN.x * 2, G.SCREEN.y * 2, Image.INTERPOLATE_NEAREST)
+	img = get_viewport().get_texture().get_image()
 	img.save_png(path)
 
 

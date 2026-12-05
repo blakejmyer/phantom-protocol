@@ -60,6 +60,7 @@ var _body_check := 0.0
 var _blind_t := 0.0
 var _unseen_t := 0.0
 var _stuck_t := 0.0
+var _stride := 0.0
 var _shadow: MeshInstance3D
 var _down_delay := -1.0
 var _speed_now := 0.0
@@ -607,6 +608,11 @@ func _follow(speed: float, dt: float) -> bool:
 	pos = stage.separate(self, pos)
 	var moved := pos.distance_to(before)
 	_speed_now = moved / maxf(dt, 0.0001)
+	# boots you can hear before you see them
+	_stride += moved
+	if _stride >= 1.25:
+		_stride = 0.0
+		Snd.play_at("step_boot", pos, 13.0, -11.0, randf_range(0.9, 1.05))
 	if moved < step * 0.3:
 		_stuck_t += dt
 		if _stuck_t > 1.2:

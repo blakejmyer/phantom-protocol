@@ -10,6 +10,7 @@ const H := 270.0
 var stage: Stage
 var c: Control
 var link: Link
+var ghost: GhostDive
 var fail_open := false
 
 var _t := 0.0
@@ -42,6 +43,7 @@ var _choice := {}
 func init(s: Stage) -> void:
 	stage = s
 	layer = 10
+	G.main.ui(self)
 	c = Control.new()
 	c.size = Vector2(W, H)
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -51,6 +53,8 @@ func init(s: Stage) -> void:
 	add_child(_radio_portrait)
 	link = Link.new()
 	add_child(link)
+	ghost = GhostDive.new()
+	add_child(ghost)
 
 
 # ------------------------------------------------------------------ feeds --
@@ -193,6 +197,7 @@ func open_fail(reason: String) -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
+	ghost.update(delta)
 	_flash.a = maxf(_flash.a - delta * 1.2, 0.0)
 	_phase_pulse = maxf(_phase_pulse - delta * 1.5, 0.0)
 	_ammo_pulse = maxf(_ammo_pulse - delta * 3.0, 0.0)
@@ -250,7 +255,8 @@ func _draw_hud() -> void:
 	if playing and _letter < 0.5:
 		_draw_world_markers(p)
 		_draw_vitals(p)
-		_draw_weapon(p)
+		if not link.active:
+			_draw_weapon(p)
 		_draw_phase()
 		_draw_objective()
 		_draw_prompt(p)
@@ -262,7 +268,7 @@ func _draw_hud() -> void:
 			c.draw_rect(Rect2(cr.position, Vector2(cr.size.x * clampf(p.choke, 0.0, 1.0), cr.size.y)), G.C_AMBER)
 			if fmod(_t, 0.3) < 0.18:
 				G.draw_text(c, Vector2(240, 160), "TAP %s" % G.glyph("interact"), G.C_TEXT, 1)
-		if stage.blend > 0.05:
+		if stage.blend > 0.05 and not link.active:
 			G.draw_text(c, Vector2(240, 248), "- BLENDING IN -", Color(G.C_TEAL, stage.blend), 1)
 		_draw_radio()
 		_draw_hint()
@@ -271,6 +277,7 @@ func _draw_hud() -> void:
 	if _black > 0.0:
 		c.draw_rect(Rect2(0, 0, 480, 270), Color(0, 0, 0, clampf(_black / 0.35, 0.0, 1.0)))
 		_draw_boss()
+	ghost.draw(c)
 	if _flash.a > 0.0:
 		c.draw_rect(Rect2(0, 0, W, H), _flash)
 	if _letter > 0.0:
@@ -296,22 +303,24 @@ func _draw_vitals(p: Player) -> void:
 		hc = G.C_RED if fmod(_t, 0.5) < 0.3 else G.C_RED.darkened(0.4)
 	elif hpf < 0.6:
 		hc = G.C_AMBER
+	var cyber: bool = p.kit["camo"] or p.kit["dive"]
+	c.draw_rect(Rect2(4, 3, 150, 31 if cyber else 16), Color(G.C_BG, 0.72))
 	G.draw_text(c, Vector2(8, 4), "SHELL", G.C_DIM)
-	_bar(56, 9, 90, 7, hpf, hc)
-	if p.kit["camo"] or p.kit["dive"]:
+	_bar(58, 9, 90, 7, hpf, hc)
+	if cyber:
 		G.draw_text(c, Vector2(8, 18), "CYBER", G.C_DIM)
 		var ec := Color("7fd6c2")
 		if p.camo:
 			ec = Color("d7f5e6") if fmod(_t, 0.3) < 0.15 else Color("7fd6c2")
 		elif p.energy < Player.CAMO_MIN:
 			ec = G.C_DIM
-		_bar(56, 23, 90, 5, p.energy / 100.0, ec)
+		_bar(58, 23, 90, 5, p.energy / 100.0, ec)
 		if p.hold_kind == "dive":
-			c.draw_rect(Rect2(56, 30, 90 * p.hold, 2), G.C_AMBER)
+			c.draw_rect(Rect2(58, 30, 90 * p.hold, 2), G.C_AMBER)
 
 
 func _draw_weapon(p: Player) -> void:
-	var r := Rect2(336, 228, 136, 36)
+	var r := Rect2(316, 228, 156, 36)
 	G.draw_panel(c, r)
 	var ac := G.C_TEXT
 	if p.ammo <= 0:
@@ -319,26 +328,26 @@ func _draw_weapon(p: Player) -> void:
 	if _ammo_pulse > 0.0:
 		ac = ac.lerp(Color.WHITE, _ammo_pulse)
 	if p.kit["gun"]:
-		G.draw_text(c, Vector2(342, 229), "SILENCED" if p.suppressed else "SIDEARM", G.C_TEAL if p.suppressed else G.C_DIM)
+		G.draw_text(c, Vector2(323, 229), "SILENCED" if p.suppressed else "SIDEARM", G.C_TEAL if p.suppressed else G.C_DIM)
 		# silencer wear, under the ammo pips
 		var wear := float(p.supp_left) / Player.SUPP_SHOTS
-		c.draw_rect(Rect2(404, 243, 48.0 * wear, 1), G.C_TEAL if p.suppressed else Color(G.C_DIM, 0.6))
+		c.draw_rect(Rect2(390, 243, 48.0 * wear, 1), G.C_TEAL if p.suppressed else Color(G.C_DIM, 0.6))
 		G.draw_text(c, Vector2(466, 229), "%02d" % p.ammo, ac, 2)
 		# pip row
 		for i in mini(p.ammo, 12):
-			c.draw_rect(Rect2(404 + i * 4, 235, 2, 6), G.C_AMBER)
+			c.draw_rect(Rect2(390 + i * 4, 235, 2, 6), G.C_AMBER)
 	else:
-		G.draw_text(c, Vector2(342, 229), "UNARMED", G.C_DIM)
-	G.draw_text(c, Vector2(342, 245), "GEL %d" % p.gel, G.C_GREEN if p.gel > 0 else G.C_DIM)
+		G.draw_text(c, Vector2(323, 229), "UNARMED", G.C_DIM)
+	G.draw_text(c, Vector2(323, 245), "GEL %d" % p.gel, G.C_GREEN if p.gel > 0 else G.C_DIM)
 	# suit pattern and how well it is working here
 	var idx := int(round((1.0 - p.suit_k) * 100.0))
 	var sc := G.C_TEAL if idx > 10 else (G.C_RED if idx < -10 else G.C_DIM)
 	if p.suit != 0:
 		G.draw_text(c, Vector2(468, 208), "%s %+d%%" % [String(Player.SUITS[p.suit]["name"]), idx], sc, 2)
 	if p.kit["camo"]:
-		G.draw_text(c, Vector2(392, 245), "HAZE", Color.WHITE if p.camo else (G.C_TEAL if p.energy >= Player.CAMO_MIN else G.C_DIM))
+		G.draw_text(c, Vector2(384, 245), "HAZE", Color.WHITE if p.camo else (G.C_TEAL if p.energy >= Player.CAMO_MIN else G.C_DIM))
 	if p.kit["dive"]:
-		G.draw_text(c, Vector2(432, 245), "DIVE", G.C_TEAL if p.energy >= Player.DIVE_COST else G.C_DIM)
+		G.draw_text(c, Vector2(430, 245), "DIVE", G.C_TEAL if p.energy >= Player.DIVE_COST else G.C_DIM)
 
 
 func _draw_phase() -> void:

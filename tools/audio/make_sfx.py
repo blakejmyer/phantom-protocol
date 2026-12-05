@@ -34,12 +34,35 @@ def seq(parts, length=0):
 
 # --------------------------------------------------------------- movement --
 
-@sfx(0.5)
+@sfx(0.7)
 def step():
-    n = n_samples(0.09)
+    # heel then sole on pavement: a low thud with a short gritty scuff after it
+    n = n_samples(0.16)
     t = np.arange(n) / SR
-    x = bp(noise(n), 900, 1.2) * np.exp(-t / 0.012) + lp(noise(n), 300, 2) * np.exp(-t / 0.02) * 1.5
-    return fade(x, 0.0005, 0.02)
+    heel = np.sin(2 * np.pi * (150 * np.exp(-t / 0.03) + 62) * t) * np.exp(-t / 0.022) * 1.3
+    heel += bp(noise(n), 1100, 1.0) * np.exp(-t / 0.008) * 0.9
+    sole = (bp(noise(n), 2400, 0.8) + lp(noise(n), 500, 2)) * np.exp(-((t - 0.055) / 0.018) ** 2) * 0.45
+    return fade(heel + sole, 0.0005, 0.03)
+
+
+@sfx(0.7)
+def step_boot():
+    # a guard's heavier boot, so patrols can be heard coming
+    n = n_samples(0.2)
+    t = np.arange(n) / SR
+    x = np.sin(2 * np.pi * (110 * np.exp(-t / 0.04) + 48) * t) * np.exp(-t / 0.035) * 1.5
+    x += bp(noise(n), 700, 1.0) * np.exp(-t / 0.014)
+    x += bp(noise(n), 1800, 1.2) * np.exp(-((t - 0.07) / 0.02) ** 2) * 0.3
+    return fade(x, 0.0005, 0.04)
+
+
+@sfx(0.5)
+def step_soft():
+    # office carpet and tile
+    n = n_samples(0.12)
+    t = np.arange(n) / SR
+    x = lp(noise(n), 420, 2) * np.exp(-t / 0.03) * 1.6 + np.sin(2 * np.pi * 85 * t) * np.exp(-t / 0.025) * 0.6
+    return fade(x, 0.001, 0.03)
 
 
 @sfx(0.6)
@@ -259,6 +282,66 @@ def dive():
     x += crush(bp(noise(n), 4200, 3) * np.exp(-((t - 0.3) / 0.08) ** 2), 4, 4) * 0.8
     x += np.sin(2 * np.pi * 90 * t) * np.exp(-((t - 0.32) / 0.07) ** 2) * 0.8
     return fade(x, 0.002, 0.1)
+
+
+@sfx(0.85, 0.35, 1.4)
+def ghost_in():
+    # falling into someone else's head: a long downward sweep and a sub hit
+    n = n_samples(1.5)
+    t = np.arange(n) / SR
+    f = 1800 * np.exp(-t * 2.6) + 55
+    x = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.minimum(t / 0.05, 1) * np.exp(-t / 0.9) * 0.7
+    x += crush(bp(noise(n), 3000, 2) * np.exp(-t / 0.25), 4, 5) * 0.5
+    x += np.sin(2 * np.pi * 44 * t) * np.exp(-((t - 0.9) / 0.25) ** 2) * 1.2
+    for k in range(14):
+        s0 = 0.25 + k * 0.06
+        x += np.sin(2 * np.pi * (2400 - k * 120) * t) * np.where(t > s0, np.exp(-(t - s0) / 0.02), 0) * 0.18
+    return fade(x, 0.002, 0.2)
+
+
+@sfx(0.7, 0.2, 0.6)
+def ghost_lock():
+    n = n_samples(0.32)
+    t = np.arange(n) / SR
+    x = bp(noise(n), 5000, 2) * np.exp(-t / 0.004) * 1.2
+    for f, a in ((660, 0.6), (990, 0.45), (1320, 0.3)):
+        x += np.sin(2 * np.pi * f * t) * np.exp(-t / 0.09) * a
+    x += np.sin(2 * np.pi * 70 * t) * np.exp(-t / 0.05) * 0.9
+    return fade(x, 0.0005, 0.05)
+
+
+@sfx(0.7)
+def ghost_miss():
+    n = n_samples(0.3)
+    t = np.arange(n) / SR
+    x = crush(np.sign(np.sin(2 * np.pi * 92 * t)) * np.exp(-t / 0.12), 3, 6)
+    x += crush(bp(noise(n), 2200, 1.5) * np.exp(-t / 0.06), 3, 8) * 0.8
+    return fade(x, 0.001, 0.04)
+
+
+@sfx(0.8, 0.5, 1.8)
+def ghost_done():
+    # the wall gives: a bright chord opening over a low swell
+    n = n_samples(1.6)
+    t = np.arange(n) / SR
+    x = np.zeros(n)
+    for k, f in enumerate((220.0, 329.6, 440.0, 554.4, 659.3, 880.0)):
+        s0 = k * 0.045
+        env = np.where(t > s0, np.minimum((t - s0) / 0.02, 1) * np.exp(-(t - s0) / 0.7), 0)
+        x += (np.sin(2 * np.pi * f * t) + 0.3 * np.sin(2 * np.pi * f * 2.005 * t)) * env * 0.3
+    x += np.sin(2 * np.pi * 55 * t) * np.minimum(t / 0.3, 1) * np.exp(-t / 0.8) * 0.6
+    x += hp(noise(n), 6000, 1) * np.exp(-t / 0.05) * 0.4
+    return fade(x, 0.002, 0.3)
+
+
+@sfx(0.5)
+def ghost_mem():
+    # one memory going past
+    n = n_samples(0.14)
+    t = np.arange(n) / SR
+    x = crush(np.sin(2 * np.pi * (900 + 2600 * t / 0.14) * t) * np.exp(-t / 0.05), 4, 3)
+    x += hp(noise(n), 5000, 1) * np.exp(-t / 0.02) * 0.4
+    return fade(x, 0.001, 0.03)
 
 
 @sfx(0.5)

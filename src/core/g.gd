@@ -11,16 +11,18 @@ const STAGE_COUNT := 8
 # Palette shared by UI code.
 const C_BG := Color("0a1110")
 const C_PANEL := Color("0f1b19")
-const C_LINE := Color("3f6b66")
-const C_TEXT := Color("c9c7b4")
-const C_DIM := Color("6f8078")
-const C_TEAL := Color("5fb3a6")
-const C_AMBER := Color("d89a3c")
-const C_RED := Color("c2483a")
-const C_GREEN := Color("7fae6e")
+const C_LINE := Color("4f837c")
+const C_TEXT := Color("f0eee0")
+const C_DIM := Color("9fb1a9")
+const C_TEAL := Color("6fd0c0")
+const C_AMBER := Color("f0a93c")
+const C_RED := Color("e2553f")
+const C_GREEN := Color("93cc7c")
 
 var main: Node = null
-var font: FontFile = null
+var font: FontFile = null       # bitmap face, for signs in the 3D world
+var ui_font: FontVariation = null
+var ui_bold: FontVariation = null
 var mouse_pos := Vector2(240, 135)
 var mouse_rel := Vector2.ZERO   # motion since the player last consumed it
 var mouse_active := false
@@ -69,6 +71,27 @@ func _ready() -> void:
 	# pixel-exact bitmap bake of DotGothic16 (see tools/make_font.py)
 	font = load("res://assets/fonts/dotgothic16.fnt")
 	font.fixed_size_scale_mode = TextServer.FIXED_SIZE_SCALE_INTEGER_ONLY
+	# interface text: an outline face, rasterised at the window's resolution
+	var jp: FontFile = load("res://assets/fonts/DotGothic16-Regular.ttf")
+	ui_font = _face("res://assets/fonts/ChakraPetch-Medium.ttf", jp)
+	ui_bold = _face("res://assets/fonts/ChakraPetch-SemiBold.ttf", jp)
+
+
+func _face(path: String, fallback: FontFile) -> FontVariation:
+	var f: FontFile = load(path)
+	f.antialiasing = TextServer.FONT_ANTIALIASING_GRAY
+	f.hinting = TextServer.HINTING_NONE
+	f.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED
+	f.fallbacks = [fallback]
+	var v := FontVariation.new()
+	v.base_font = f
+	return v
+
+
+## Interface text is set a little smaller than its nominal size so the
+## outline face keeps the line widths the layouts were built around.
+func _fs(size: int) -> int:
+	return int(round(size * 0.875))
 
 
 func _parse_args() -> void:
@@ -412,20 +435,26 @@ func fmt_time(t: float) -> String:
 
 func draw_text(ci: CanvasItem, pos: Vector2, text: String, col := C_TEXT, align := 0, size := 16) -> void:
 	# pos is the top-left of the text line. align: 0 left, 1 center, 2 right.
-	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	var f: Font = ui_bold if size > 16 else ui_font
+	var fs := _fs(size)
+	var w := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var x := pos.x
 	if align == 1:
 		x -= w * 0.5
 	elif align == 2:
 		x -= w
-	ci.draw_string(font, Vector2(roundf(x), roundf(pos.y) + float(14 * (size / 16))), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col)
+	var y := pos.y + 13.0 * (size / 16.0)
+	# a soft dark edge keeps text readable over bright daytime scenes
+	ci.draw_string_outline(f, Vector2(x, y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, maxi(2, size / 8), Color(0.0, 0.01, 0.02, 0.55 * col.a))
+	ci.draw_string(f, Vector2(x, y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
 
 
 func text_w(text: String, size := 16) -> float:
-	return font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	var f: Font = ui_bold if size > 16 else ui_font
+	return f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, _fs(size)).x
 
 
-func draw_panel(ci: CanvasItem, r: Rect2, col := C_PANEL, line := C_LINE, alpha := 0.88) -> void:
+func draw_panel(ci: CanvasItem, r: Rect2, col := C_PANEL, line := C_LINE, alpha := 0.93) -> void:
 	ci.draw_rect(r, Color(col, alpha), true)
 	ci.draw_rect(Rect2(r.position + Vector2(0.5, 0.5), r.size - Vector2(1, 1)), line, false, 1.0)
 	# clipped corner ticks give the panels a machined, analog-instrument look

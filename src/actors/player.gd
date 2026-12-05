@@ -51,6 +51,7 @@ var carried: Guard = null   # body being carried
 var tp_aim := false         # over-the-shoulder aiming is active this frame
 
 var _step := 0.0
+var _foot := false
 var _fire_cd := 0.0
 var _knock_cd := 0.0
 var _regen_wait := 0.0
@@ -344,23 +345,28 @@ func _footstep() -> void:
 	var kind := level.floor_noise(pos)
 	var r := 0.0
 	var snd := "step"
-	var vol := -16.0
+	var vol := -8.0
+	var tl := level.tile(pos)
+	if level.char_at(tl.x, tl.y) in [",", ";"]:
+		snd = "step_soft"
 	match kind:
 		Level.N_GRATE:
 			snd = "step_metal"
 			r = 8.0 if running else (0.0 if crouched else 4.5)
-			vol = -8.0
+			vol = -5.0
 		Level.N_PUDDLE:
 			snd = "step_water"
 			r = 7.0 if running else (0.0 if crouched else 3.5)
-			vol = -9.0
+			vol = -6.0
 		_:
 			r = 5.0 if running else 0.0
 	if crouched:
-		vol -= 8.0
+		vol -= 9.0
 	elif not running:
 		vol -= 4.0
-	Snd.play(snd, vol, randf_range(0.92, 1.08))
+	# left and right feet land a little differently
+	_foot = not _foot
+	Snd.play(snd, vol, (0.94 if _foot else 1.03) * randf_range(0.96, 1.04))
 	if r > 0.0:
 		stage.emit_noise(pos, r, "step", self)
 
@@ -476,10 +482,13 @@ func _update_holds(dt: float, control: bool) -> void:
 		else:
 			energy -= DIVE_COST
 			_regen_wait = 1.5
-			dive_target.on_dive(self)
 			stage.stats["dives"] += 1
 			stage.spawn_dive_fx(pos, dive_target.pos)
 			Snd.play("dive", -3.0)
+			if dive_target is Civilian:
+				stage.begin_ghost(dive_target)
+			else:
+				dive_target.on_dive(self)
 		hold_kind = ""
 		model.play("")
 
