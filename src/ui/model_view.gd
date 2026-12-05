@@ -37,6 +37,9 @@ func _ready() -> void:
 		cam.look_at(Vector3(0, 0.95, 0))
 	if _view == "b":
 		names = ["corp", "kurobe", "ishimine", "dock", "seeker"]
+	if _view.begins_with("sena3"):
+		_sena3(cam)
+		return
 	if _view.begins_with("sena2"):
 		_sena2(cam)
 		return
@@ -110,3 +113,35 @@ func _sena2(cam: Camera3D) -> void:
 		mi.rotation.y = PI * 0.5 + yaws[i]
 		mi.position = Vector3(0, 0, spots[i])
 		add_child(mi)
+
+
+## The Mixamo-rigged Sena playing every clip in assets/characters/sena/mixamo,
+## as a labelled grid ("sena3"), or one clip close up ("sena3:walking").
+func _sena3(cam: Camera3D) -> void:
+	var dir := "res://assets/characters/sena/mixamo/"
+	var clips: Array[String] = []
+	for f in DirAccess.get_files_at(dir):
+		if f.ends_with(".fbx"):
+			clips.append(f.get_basename())
+	clips.sort()
+	var only := _view.get_slice(":", 1) if _view.contains(":") else ""
+	if only != "":
+		clips = [only]
+	var cols := 7 if only == "" else 1
+	var rows := int(ceil(clips.size() / float(cols)))
+	var dz := 1.75
+	var dy := 2.35
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	cam.size = rows * dy + 0.2 if only == "" else 2.4
+	var mid_y := (rows * dy) * 0.5 - 0.25 if only == "" else 0.95
+	cam.position = Vector3(9.0, mid_y + 1.6, 0.0)
+	cam.look_at(Vector3(0, mid_y, 0))
+	SenaRig.pin_everything = true    # a contact sheet: nobody walks out of their cell
+	for i in clips.size():
+		var rig := SenaRig.make()
+		var col := i % cols
+		var row := i / cols
+		rig.position = Vector3(0, (rows - 1 - row) * dy, ((cols - 1) * 0.5 - col) * dz)
+		rig.rotation.y = -0.6
+		add_child(rig)
+		rig.play(clips[i])
