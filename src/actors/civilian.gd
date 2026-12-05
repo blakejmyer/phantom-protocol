@@ -212,7 +212,7 @@ func tick(dt: float) -> void:
 				_wait = INF if route.size() < 2 else 0.0
 	if state != St.PANIC and not hacked:
 		_witness(p)
-	model.move = moved / maxf(dt, 0.0001) / Player.RUN_SPEED * 1.1
+	model.move = moved / maxf(dt, 0.0001) / Player.ANIM_REF * 1.1
 	model.phase += moved * (4.4 if state != St.PANIC else 3.4)
 	sync()
 	# a street full of people: only the ones in frame are drawn and animated

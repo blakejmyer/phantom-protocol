@@ -457,7 +457,7 @@ func _draw_sandbox(p: Player) -> void:
 	c.draw_rect(Rect2(x, y, w, 40 + (rows.size() + 1) * lh + 30), Color(0, 0, 0, 0.88))
 	G.draw_text(c, Vector2(x + 5, y + 3), "SANDBOX", Color.WHITE, 0, 12)
 	G.draw_text(c, Vector2(x + w - 5, y + 3), "CAM " + String(stage.SANDBOX_NAMES[stage.sandbox]), Color.WHITE, 2, 12)
-	var st := "ROLL" if p.rolling else ("WALL" if p.wall_press else ("CROUCH" if p.crouched else ("RUN" if p.running else ("WALK" if p.vel.length() > 0.2 else "IDLE"))))
+	var st := "ROLL" if p.rolling else ("WALL" if p.wall_press else ("CROUCH" if p.crouched else ("SPRINT" if p.running else ("JOG" if p.vel.length() > Player.WALK_SPEED + 0.5 else ("WALK" if p.vel.length() > 0.2 else "IDLE")))))
 	G.draw_text(c, Vector2(x + 5, y + 15), "%s  %.1f m/s" % [st, p.vel.length()], G.C_DIM, 0, 12)
 	c.draw_rect(Rect2(x + 5, y + 29, w - 10, 1), G.C_LINE)
 	var ry := y + 33.0
@@ -742,7 +742,7 @@ func _draw_pause() -> void:
 			y += 16
 		y += 2
 	y = maxf(y + 6, 150)
-	var rows := [["move", "MOVE"], ["sneak", "WALK"], ["crouch", "CROUCH"], ["roll", "ROLL"], ["interact", "USE / TAKEDOWN"], ["knock", "KNOCK"], ["aim", "AIM"], ["fire", "FIRE"]]
+	var rows := [["move", "MOVE"], ["sneak", "WALK"], ["crouch", "CROUCH"], ["roll", "ROLL / HOLD: SPRINT"], ["interact", "USE / TAKEDOWN"], ["knock", "KNOCK"], ["aim", "AIM"], ["fire", "FIRE"]]
 	if stage.player.kit["camo"]:
 		rows.append(["camo", "OPTICAL CAMO"])
 	if stage.player.kit["dive"]:

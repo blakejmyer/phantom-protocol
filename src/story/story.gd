@@ -23,13 +23,13 @@ const SPEAKERS := {
 
 const HINTS := {
 	"vr": "Tap [interact] next to a guard to choke him out. [interact] by a body carries it.",
-	"vr_move": "[move] to move. [roll] rolls, [crouch] crouches. [sneak] or a light push walks.",
+	"vr_move": "[move] moves quietly. [roll] rolls: keep it held to sprint, fast and loud. [crouch] crouches.",
 	"vr_dash": "Tap [dash] to blink. Hold it to slow time, sweep the aim over targets, release.",
 	"vr_wall": "Push into a wall to put your back to it. [knock] there draws a guard over.",
 	"street": "Cross on green, or between the vans.",
 	"crowd": "Walk with the crowd and guards will not pick you out.",
 	"ghost": "Hold [hack] on the target to read his mind.",
-	"move": "[move] to move. Hold [sneak] to walk quietly.",
+	"move": "[move] moves quietly. Hold [roll] after a roll to sprint. Guards hear a sprint.",
 	"carry": "[interact] by a body picks it up. Lockers hide it.",
 	"gun": "Hold [aim] for the laser, [fire] to shoot. Tranquilizer rounds: they sleep, they do not die.",
 	"cones": "Stay out of the lit wedge. [crouch] to crouch.",

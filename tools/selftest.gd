@@ -340,6 +340,21 @@ func _run() -> void:
 	_check("roll ends standing", not p.rolling and not p.crouched)
 	await _wait(0.3)
 
+	# -- the stick alone is a quiet jog; roll held through the roll comes up sprinting
+	Input.action_press("move_right")
+	await _wait(0.6)
+	_check("stick movement is quiet", not p.running and not p.sprinting and p.vel.length() > Player.WALK_SPEED, "speed %.1f" % p.vel.length())
+	Input.action_press("roll")
+	await _wait(Player.ROLL_TIME + 0.5)
+	var spr := p.sprinting and p.running
+	var sv := p.vel.length()
+	Input.action_release("roll")
+	await _wait(0.3)
+	_check("holding roll sprints, loud", spr and sv > Player.RUN_SPEED + 1.0, "sprint %s speed %.1f" % [spr, sv])
+	_check("letting go drops back to the jog", not p.sprinting and not p.running)
+	Input.action_release("move_right")
+	await _wait(0.3)
+
 	# -- silencer is always fitted
 	_check("sidearm is silenced by default", p.suppressed)
 

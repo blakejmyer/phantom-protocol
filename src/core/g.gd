@@ -119,7 +119,7 @@ const ACTIONS := {
 	# name: [label, default key, default pad button (or -1)]
 	"interact": ["Interact / Takedown", KEY_E, JOY_BUTTON_A],
 	"crouch": ["Crouch", KEY_C, JOY_BUTTON_RIGHT_STICK],
-	"roll": ["Roll", KEY_V, JOY_BUTTON_B],
+	"roll": ["Roll / hold to sprint", KEY_V, JOY_BUTTON_B],
 	"knock": ["Knock on wall (lure)", KEY_Q, JOY_BUTTON_X],
 	"camo": ["Optical camo", KEY_SPACE, JOY_BUTTON_Y],
 	"hack": ["Plug in / hack", KEY_F, JOY_BUTTON_RIGHT_SHOULDER],

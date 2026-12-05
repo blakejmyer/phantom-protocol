@@ -87,7 +87,7 @@ data = {
     ],
     "objectives": [
         {"id": "move", "text": "Move to the first door. Try a roll and a crouch on the way", "at": "first", "kind": "reach", "r": 1.6},
-        {"id": "cqc", "text": "Put the sentry to sleep from behind", "at": [16, 8], "kind": "flag"},
+        {"id": "cqc", "text": "Put the sentry to sleep from behind", "at": [17, 8], "kind": "flag"},
         {"id": "door", "text": "Walk up to the lock and plug in", "at": "port_stand", "kind": "flag", "dive": "port"},
         {"id": "ghost", "text": "Ghost-hack the construct at the desk without being seen", "at": "mark_stand", "kind": "flag", "dive": "mark"},
         {"id": "exit", "text": "Optical camo is yours. Walk past the last sentry to the pad", "at": "exit", "kind": "exit", "r": 1.0},

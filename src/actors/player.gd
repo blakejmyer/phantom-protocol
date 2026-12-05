@@ -5,7 +5,8 @@ extends Actor
 
 # Movement feel. These are variables, not constants, so the VR sandbox can tune
 # them live; TUNE lists what the panel shows: [name, label, min, max, step].
-static var RUN_SPEED := 5.2
+static var RUN_SPEED := 3.9       # full stick: a quiet jog that nobody hears
+static var SPRINT_SPEED := 7.4    # roll held after the roll: fast and loud
 static var WALK_SPEED := 2.4
 static var CROUCH_SPEED := 2.1
 static var AIM_SPEED := 1.8
@@ -16,7 +17,7 @@ static var ROLL_DIST := 3.7
 static var ROLL_COOLDOWN := 0.25
 static var WALL_SPEED := 1.6
 const TUNE := [
-	["RUN_SPEED", "RUN SPEED", 2.0, 9.0, 0.1], ["WALK_SPEED", "WALK SPEED", 1.0, 5.0, 0.1],
+	["RUN_SPEED", "JOG SPEED", 2.0, 9.0, 0.1], ["SPRINT_SPEED", "SPRINT SPEED", 4.0, 12.0, 0.1], ["WALK_SPEED", "WALK SPEED", 1.0, 5.0, 0.1],
 	["CROUCH_SPEED", "CROUCH SPEED", 0.8, 4.0, 0.1], ["AIM_SPEED", "AIM SPEED", 0.5, 4.0, 0.1],
 	["ACCEL", "ACCELERATION", 6.0, 80.0, 2.0], ["TURN_RATE", "TURN RATE", 4.0, 30.0, 1.0],
 	["ROLL_TIME", "ROLL TIME", 0.3, 1.2, 0.02], ["ROLL_DIST", "ROLL DISTANCE", 1.5, 6.0, 0.1],
@@ -49,7 +50,9 @@ var gel := 1
 var kit := {"gun": true, "camo": false, "dive": false, "blind": false, "dash": false}
 var busy := 0.0
 var dead := false
-var running := false
+var running := false          # sprinting: the only loud way to move
+var sprinting := false
+const ANIM_REF := 5.2
 var prompt := {}
 var hold := 0.0
 var hold_kind := ""
@@ -244,7 +247,10 @@ func tick(dt: float, control: bool) -> void:
 		mag = 0.0
 
 	# ---- movement
-	var top := RUN_SPEED
+	# sprint: only out of a roll, and only while the roll button stays down
+	if sprinting and (not control or not Input.is_action_pressed("roll") or mag < 0.3 or carried or aiming or crouched or wall_press or hold_kind != ""):
+		sprinting = false
+	var top := SPRINT_SPEED if sprinting else RUN_SPEED
 	if carried:
 		top = CARRY_SPEED
 	elif aiming or hold_kind == "dive":
@@ -265,7 +271,7 @@ func tick(dt: float, control: bool) -> void:
 		pos = stage.separate(self, pos)
 	var moved := pos.distance_to(before)
 	var real_speed := moved / maxf(dt, 0.0001)
-	running = real_speed > WALK_SPEED + 0.6 and not crouched
+	running = sprinting and real_speed > RUN_SPEED * 0.75
 	if aiming or _aim_hold > 0.0:
 		ang = aim_ang
 	elif wall_press:
@@ -326,7 +332,7 @@ func tick(dt: float, control: bool) -> void:
 			set_camo(false)
 
 	# ---- presentation
-	model.move = real_speed / RUN_SPEED * (1.6 if crouched else 1.1)
+	model.move = real_speed / ANIM_REF * (1.6 if crouched else 1.1)
 	model.phase += moved * (4.6 if crouched or real_speed < WALK_SPEED + 0.5 else 3.4)
 	model.crouch = 1.0 if crouched else 0.0
 	model.set("wall", wall_press)
@@ -412,17 +418,19 @@ func _footstep() -> void:
 	match kind:
 		Level.N_GRATE:
 			snd = "step_metal"
-			r = 8.0 if running else (0.0 if crouched else 4.5)
+			r = 11.0 if running else (0.0 if crouched else 4.5)
 			vol = -5.0
 		Level.N_PUDDLE:
 			snd = "step_water"
-			r = 7.0 if running else (0.0 if crouched else 3.5)
+			r = 10.0 if running else (0.0 if crouched else 3.5)
 			vol = -6.0
 		_:
-			r = 5.0 if running else 0.0
+			r = 8.0 if running else 0.0
 	if crouched:
 		vol -= 9.0
-	elif not running:
+	elif running:
+		vol += 3.0
+	else:
 		vol -= 4.0
 	# left and right feet land a little differently
 	_foot = not _foot
@@ -961,7 +969,12 @@ func _tick_roll(dt: float) -> void:
 		_roll_cd = ROLL_COOLDOWN
 		model.roll_k = 0.0
 		model.pose = ""
-		vel = _roll_dir * (CROUCH_SPEED if crouched else RUN_SPEED * 0.8)
+		# still holding roll with the stick over: she comes up out of it sprinting
+		if Input.is_action_pressed("roll") and Input.get_vector("move_left", "move_right", "move_up", "move_down").length() > 0.3 and carried == null:
+			if crouched:
+				_toggle_crouch()
+			sprinting = not crouched
+		vel = _roll_dir * (CROUCH_SPEED if crouched else (SPRINT_SPEED * 0.8 if sprinting else RUN_SPEED * 0.8))
 	elif spd > 1.0 and moved < spd * dt * 0.2 and k > 0.15:
 		# hit a wall: stop short
 		_roll_t = ROLL_TIME
