@@ -31,9 +31,9 @@ const DATA := {
 		"storey": 2.5, "tall_vary": true, "street_dress": true,
 		"low": ["crate", "crate_top"], "low2": ["crate_metal", "crate_metal_top"],
 		# after dark now: blue-violet dusk, the market lit by its own lamps
-		"ambient": Color(0.25, 0.25, 0.42), "sun": Color(0.15, 0.13, 0.27),
-		"fog": Color("17152e"), "fog_near": 22.0, "fog_far": 50.0,
-		"rain": 0.0, "wet": 0.0, "bg": Color("121026"), "outdoor": true,
+		"ambient": Color(0.33, 0.33, 0.50), "sun": Color(0.22, 0.20, 0.34),
+		"fog": Color("201e3c"), "fog_near": 22.0, "fog_far": 50.0,
+		"rain": 0.0, "wet": 0.0, "bg": Color("191733"), "outdoor": true,
 		"guard": "corp",
 	},
 	# VR training space: bare panels and grid light, nothing dressed.

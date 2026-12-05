@@ -266,12 +266,20 @@ func _spawn(kind: String, n: int) -> void:
 
 func _tick_fight(dt: float) -> void:
 	# ---- steering
-	var want := Input.get_axis("move_left", "move_right")
-	_steer = move_toward(_steer, want, dt * 5.0)
+	# Moth drives: she holds a lane, drifts a little, and goes round whatever is ahead
+	var lane := 2.4 + sin(_st * 0.35) * 1.6
+	for car in _ride.traffic:
+		if car["z"] < 3.0 and car["z"] > -26.0 and absf(car["x"] - _ride.van_x) < 2.7:
+			lane = car["x"] + 3.4 if car["x"] < 2.4 else car["x"] - 3.4
+			break
+	var want := clampf((clampf(lane, -1.2, 6.0) - _ride.van_x) * 0.9, -1.0, 1.0)
+	_steer = move_toward(_steer, want, dt * 4.0)
 	_ride.van_x = clampf(_ride.van_x + _steer * 8.5 * dt, -1.2, 6.0)    # the left lanes stay open for the pursuers
 	# ---- reticle
 	var aiming := Input.is_action_pressed("aim")
 	var rs := Input.get_vector("aim_left", "aim_right", "aim_up", "aim_down")
+	if rs.length() <= 0.15:
+		rs = Input.get_vector("move_left", "move_right", "move_up", "move_down")   # either stick aims now
 	if rs.length() > 0.15:
 		_aim += rs * (150.0 if aiming else 280.0) * dt
 	elif G.mouse_active and G.mouse_pos.distance_to(_last_mouse) > 0.2:
@@ -591,7 +599,7 @@ func _draw() -> void:
 			_c.draw_rect(Rect2(0, 96, W, 44), Color(0.25, 0.02, 0.02, 0.75))
 			if fmod(_st, 0.5) < 0.34:
 				G.draw_text(_c, Vector2(240, 100), "CONTACT REAR", G.C_RED, 1, 32)
-			G.draw_text(_c, Vector2(240, 146), "MOTH: We're being followed. Get on the door and keep them off us.", G.C_TEXT, 1)
+			G.draw_text(_c, Vector2(240, 146), "MOTH: We're being followed. I'll drive. Get on the door and keep them off us.", G.C_TEXT, 1)
 		"fight", "clear", "down":
 			_draw_fight()
 
@@ -723,7 +731,7 @@ func _draw_fight() -> void:
 		for d in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
 			_c.draw_line(a + d * g, a + d * (g + 5.0), col, 1.0)
 		_c.draw_rect(Rect2(a, Vector2(1, 1)), G.C_AMBER)
-		G.draw_text(_c, Vector2(8, H - 20), "%s STEER   %s AIM   %s FIRE   %s STEADY AIM" % [G.glyph("move"), "MOUSE" if not G.pad else "R-STICK", G.glyph("fire"), G.glyph("aim")], G.C_DIM)
+		G.draw_text(_c, Vector2(8, H - 20), "%s AIM   %s FIRE   %s STEADY AIM" % ["MOUSE" if not G.pad else "STICK", G.glyph("fire"), G.glyph("aim")], G.C_DIM)
 	elif _state == "clear":
 		_c.draw_rect(Rect2(0, 100, W, 40), Color(0, 0, 0, 0.6))
 		G.draw_text(_c, Vector2(240, 104), "PURSUIT BROKEN", G.C_TEAL, 1, 32)
