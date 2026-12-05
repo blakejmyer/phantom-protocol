@@ -14,6 +14,7 @@ kept apart so the game can sway it in a shader after Mixamo has rigged her.
 import math
 import os
 import random
+import sys
 
 import numpy as np
 from PIL import Image, ImageDraw
@@ -21,6 +22,7 @@ from PIL import Image, ImageDraw
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "assets/characters/sena")
 TEX = 256
+FACE = "pixel"   # "pixel": chunky low-res face; "clean": round drawn eyes (--face=clean)
 
 X = np.array([1.0, 0.0, 0.0])
 Y = np.array([0.0, 1.0, 0.0])
@@ -561,6 +563,9 @@ def paint():
     d.rectangle([cx, y + 43, cx, y + 44], fill=c8(SKIN_SH))
     d.rectangle([cx - 2, y + 50, cx + 2, y + 50], fill=c8((0.66, 0.42, 0.40)))
 
+    if FACE == "pixel":
+        pixel_face(im, c8, SKIN, SKIN_SH, HAIR_SH)
+
     # ---- hair
     fill("haircap", HAIR, 0.015)
     x, y, w, h = RECTS["haircap"]
@@ -701,7 +706,67 @@ def paint():
     return im
 
 
+def pixel_face(im, c8, skin, skin_sh, hair_sh):
+    """The face as a 32x22 thumbnail blown up 3x: big square texels, eyes that
+    are little more than shadow under the brow, in the late-90s console manner."""
+    x, y, w, h = RECTS["face"]
+    lw, lh = 32, 22
+    sm = Image.new("RGB", (lw, lh), c8(skin))
+    q = sm.load()
+    deep = (0.66, 0.49, 0.44)
+    hi = (0.98, 0.86, 0.77)
+    ink = (0.16, 0.14, 0.18)
+
+    def put(i, j, col):
+        if 0 <= i < lw and 0 <= j < lh:
+            q[i, j] = c8(col)
+
+    for j in range(lh):
+        for i in range(lw):
+            u = i / (lw - 1)
+            if u < 0.27 or u > 0.73 or j < 5:
+                put(i, j, hair_sh)
+            elif i in (9, 22):
+                put(i, j, skin_sh)                 # the cheeks turn away
+            elif i in (10, 21) and j > 12:
+                put(i, j, skin_sh)
+    for i in range(10, 22):
+        put(i, 5, skin_sh)                         # shade under the fringe
+        put(i, 6, skin_sh if i % 3 else skin)
+    for sx, e0 in ((-1, 11), (1, 18)):
+        # brow, then the eye as a dark notch with one grey texel of iris
+        for i in range(e0, e0 + 3):
+            put(i, 9, deep)
+            put(i, 10, ink)
+            put(i, 11, skin_sh)
+        put(e0 + 1, 10, (0.36, 0.42, 0.52))
+        put(e0 + (2 if sx < 0 else 0), 9, skin_sh)
+        put(e0 + (0 if sx < 0 else 2), 10, (0.30, 0.25, 0.27))
+    # nose: a lit bridge with shade down one side and under the tip
+    for j in (10, 11, 12, 13):
+        put(15, j, hi)
+        put(16, j, skin_sh)
+    put(15, 14, skin_sh)
+    put(16, 14, deep)
+    # mouth and the shadow beneath the lip
+    for i in (15, 16):
+        put(i, 16, (0.62, 0.42, 0.40))
+    put(14, 16, skin_sh)
+    put(17, 16, skin_sh)
+    put(15, 17, skin_sh)
+    put(16, 17, skin_sh)
+    for i in range(11, 21):
+        put(i, 20, skin_sh)
+        put(i, 21, deep)
+    big = sm.resize((lw * 3, lh * 3), Image.NEAREST).crop((0, 0, w, h))
+    im.paste(big, (x, y))
+
+
 def main():
+    global FACE
+    for arg in sys.argv[1:]:
+        if arg.startswith("--face="):
+            FACE = arg.split("=", 1)[1]
     os.makedirs(OUT, exist_ok=True)
     m = build()
     tris = m.write(os.path.join(OUT, "sena_tpose.obj"), "sena_tpose.mtl")
