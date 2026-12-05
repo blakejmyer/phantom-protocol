@@ -5,21 +5,14 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from build import Stage  # noqa: E402
 
-m = Stage(36, 27)
+m = Stage(36, 22)
 m.rect(0, 0, 35, 21, "#")
 m.frame(0, 0, 35, 21, "W")
 
-# service alley behind the tower: the van drops her at the dock door
-m.rect(0, 22, 35, 22, "B")
-m.rect(0, 23, 35, 25, "a")
-m.rect(0, 26, 35, 26, ",")
-m.cells([(10, 23), (11, 23), (20, 25)], "k")
-# maintenance bay
+# maintenance bay (start)
 m.rect(2, 16, 6, 20, ";")
 m.cells([(2, 16), (3, 16), (6, 20)], "=")
 m.set(7, 17, "D")
-m.set(4, 21, ";")
-m.set(4, 22, "D")
 # service corridor, under the office, into the main hall
 m.rect(8, 16, 15, 17, ";")
 m.set(12, 17, "=")
@@ -65,7 +58,7 @@ m.cells([(30, 9), (31, 9), (34, 12)], "=")
 m.set(29, 11, "L")
 
 P = m.pt
-P("start", 5, 25)
+P("start", 3, 19)
 P("locker", 5, 17)
 P("bay_door", 8, 17)
 P("office_in", 10, 15)
@@ -84,7 +77,7 @@ data = {
     "target": {"id": "ledger", "name": "Reika Tsukuda", "role": "Vice-president, records. The ledger keys live in her head"},
     "id": 2,
     "code": "GLASS SILENCE",
-    "place": "SHIROGANE TOWER - SERVICE DOCK",
+    "place": "SHIROGANE TOWER - LEVEL 61",
     "time": "23:40",
     "theme": "tower",
     "music": "infil_b",
@@ -92,7 +85,6 @@ data = {
     "par": 360.0,
     "kit": {"gun": True, "camo": True, "dive": True, "blind": True, "ammo": 6, "gel": 1},
     "start": "start", "start_dir": 0,
-    "dropoff": {"at": [7, 23], "dir": 180},
     "guards": [
         {"route": [[3, 9], [13, 9], [13, 13], [3, 13]], "pause": 1.0},
         {"route": [[4, 4]], "dir": 90, "scan": [90, 0, 90, 180]},
@@ -111,13 +103,13 @@ data = {
         {"from": [21, 9], "to": [22, 9], "on": 2.2, "off": 1.7, "phase": 1.9},
     ],
     "civilians": [
-        {"at": "tgt", "kind": "mark", "id": "ledger", "look": "civ_office", "dir": TGT_DIR, "objective": "ledger"},
+        {"at": "tgt", "kind": "mark", "id": "ledger", "look": "civ_office", "dir": TGT_DIR, "sit": True, "objective": "ledger"},
     ],
     "terminals": [
         {"at": "sec_term", "id": "sec", "label": "CAMERA GRID", "hold": 1.6, "do": [["off", "cam", 60.0], ["radio", "s2_cams"]]},
     ],
     "pickups": [
-        {"at": "locker", "kind": "item", "id": "camo", "label": "REFRACTIVE WEAVE ACQUIRED", "objective": "camo"},
+        {"at": "locker", "kind": "item", "id": "camo", "label": "CHARGE CELL ACQUIRED", "objective": "camo"},
         {"at": [3, 3], "kind": "key", "id": "key", "label": "EXECUTIVE KEYCARD", "do": [["unlock", "execdoor"], ["radio", "s2_key"]]},
         {"at": [7, 2], "kind": "shard", "id": "2a"},
         {"at": [24, 8], "kind": "shard", "id": "2b"},
@@ -126,14 +118,13 @@ data = {
         {"at": [2, 20], "kind": "gel"},
     ],
     "objectives": [
-        {"id": "camo", "text": "Collect the prototype weave from the maintenance locker", "at": "locker", "kind": "pickup"},
+        {"id": "camo", "text": "Collect the spare charge cell from the maintenance locker", "at": "locker", "kind": "pickup"},
         {"id": "ledger", "text": "Find Vice-president Tsukuda in the executive wing and ghost-hack her", "at": "tgt_stand", "kind": "flag", "dive": "tgt"},
         {"id": "exit", "text": "Lockdown. Get to the roof access stair", "at": "exit", "kind": "exit"},
     ],
     "reinforce": {"at": [[17, 17], [18, 17]], "waves": 2},
     "lights": [
         [[3, 18], "cool", 7.0, 0.8],
-        [[5, 24], "violet", 10.0, 1.3], [[12, 25], "cool", 8.0, 0.9], [[20, 24], "violet", 10.0, 1.0], [[30, 24], "cool", 10.0, 0.9],
         [[11, 16], "white", 6.0, 0.55],
         [[5, 10], "white", 9.0, 0.6], [[11, 12], "white", 9.0, 0.6],
         [[4, 4], "teal", 6.0, 0.7],

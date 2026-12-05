@@ -17,6 +17,9 @@ var _fem := false
 var _armed := false
 var _visor: ShaderMaterial
 var _seated := false
+var sit := false            # in a chair: thighs level, shins down
+var sit_drop := 0.43
+var _sat := false
 
 
 static func has(look_name: String) -> bool:
@@ -148,6 +151,18 @@ func animate(dt: float) -> void:
 		position = Vector3.ZERO
 	_rifle.visible = _armed and not held and _clip != "being_carried"
 	player.advance(dt * speed)
+	if sit and not held and pose != "down":
+		_sat = true
+		position.y = -sit_drop
+		for side in ["Left", "Right"]:
+			var up := skeleton.find_bone("mixamorig_%sUpLeg" % side)
+			var lo := skeleton.find_bone("mixamorig_%sLeg" % side)
+			if up >= 0 and lo >= 0:
+				skeleton.set_bone_pose_rotation(up, skeleton.get_bone_rest(up).basis.get_rotation_quaternion() * Quaternion(Vector3.RIGHT, -PI * 0.5))
+				skeleton.set_bone_pose_rotation(lo, skeleton.get_bone_rest(lo).basis.get_rotation_quaternion() * Quaternion(Vector3.RIGHT, PI * 0.5))
+	elif _sat:
+		_sat = false
+		position.y = 0.0
 	_secondary(dt)
 	if _src:
 		for p in PARAMS:

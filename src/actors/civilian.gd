@@ -69,8 +69,8 @@ func init(s: Node, lv: Level, def: Dictionary, index: int) -> void:
 	hackable = def.get("hack", kind == "mark")
 	actions = def.get("do", [])
 	objective = def.get("objective", "")
-	if def.get("sit", false):
-		model.crouch = 1.0
+	if kind == "mark" and def.get("desk", true):
+		_build_desk(lv, bool(def.get("sit", false)))
 	place(route[_i], deg_to_rad(float(def.get("dir", 90.0))))
 	if route.size() < 2:
 		state = St.WAIT
@@ -78,6 +78,36 @@ func init(s: Node, lv: Level, def: Dictionary, index: int) -> void:
 	else:
 		_next()
 	model.phase = index * 1.7
+
+
+## A target belongs somewhere: a desk with a screen in front of them, and for
+## the senior ones a chair to be found sitting in. Local +X is the way they face.
+func _build_desk(lv: Level, seated: bool) -> void:
+	var dm := lv.make_actor_mat()
+	var uv := Tex.uv("white")
+	var top := Color(0.20, 0.21, 0.23)
+	var side := Color(0.11, 0.12, 0.13)
+	var mb := MeshBuf.new()
+	mb.cube(Vector3(0.78, 0.74, 0.0), Vector3(0.36, 0.025, 0.82), top, uv)
+	mb.cube(Vector3(0.78, 0.36, -0.78), Vector3(0.33, 0.36, 0.03), side, uv)
+	mb.cube(Vector3(0.78, 0.36, 0.78), Vector3(0.33, 0.36, 0.03), side, uv)
+	mb.cube(Vector3(1.10, 0.42, 0.0), Vector3(0.02, 0.28, 0.76), side, uv)
+	# screen, stand and a slab of paperwork
+	mb.cube(Vector3(0.86, 0.80, 0.18), Vector3(0.05, 0.035, 0.05), side, uv)
+	mb.cube(Vector3(0.88, 1.00, 0.18), Vector3(0.015, 0.17, 0.27), Color(0.05, 0.055, 0.06), uv)
+	mb.cube(Vector3(0.66, 0.775, -0.36), Vector3(0.11, 0.012, 0.15), Color(0.72, 0.72, 0.68), uv)
+	if seated:
+		mb.cube(Vector3(-0.02, 0.44, 0.0), Vector3(0.22, 0.03, 0.22), side, uv)
+		mb.cube(Vector3(-0.24, 0.78, 0.0), Vector3(0.03, 0.34, 0.21), side, uv)
+		mb.cube(Vector3(-0.02, 0.21, 0.0), Vector3(0.035, 0.21, 0.035), Color(0.3, 0.31, 0.32), uv)
+	add_child(mb.instance(dm))
+	var glow := MeshBuf.new()
+	glow.cube(Vector3(0.862, 1.00, 0.18), Vector3(0.004, 0.15, 0.25), Color.WHITE, uv)
+	add_child(glow.solid().instance(Fx.emit_mat(Color(0.55, 0.85, 1.0), 0.7)))
+	var l := lv.light_at(pos)
+	dm.set_shader_parameter("tint", Vector3(clampf(l.r, 0.5, 1.0), clampf(l.g, 0.5, 1.0), clampf(l.b, 0.5, 1.0)))
+	if seated:
+		model.set("sit", true)
 
 
 func blocks() -> bool:
@@ -208,6 +238,7 @@ func scare(from: Vector2) -> void:
 	_flee = (away.normalized() if away.length() > 0.05 else Vector2.RIGHT).rotated(randf_range(-0.5, 0.5))
 	if kind == "mark":
 		_flee = Vector2.ZERO    # a target freezes where he is
+		model.set("sit", false)
 		model.crouch = 1.0
 	model.play("confused")
 	Snd.play_at("huh", pos, 26.0, -2.0, randf_range(1.25, 1.6) if kind != "child" else 1.9)
@@ -232,6 +263,7 @@ func on_shot(_dmg: int, from: Vector2) -> void:
 	state = St.WAIT
 	_wait = INF
 	_shadow.visible = false
+	model.set("sit", false)
 	model.crouch = 0.0
 	model.play("down")
 	Snd.play_at("hit", pos, 26.0, -3.0)

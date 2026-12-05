@@ -10,8 +10,8 @@ const CHUNK := 24.0
 const CHUNKS := 9
 const LANES := [-5.25, -1.75, 1.75, 5.25]
 const ROAD_HALF := 7.4
-const FOG := Color(0.24, 0.23, 0.42)      # dusk: blue-violet haze
-const DUSK := Vector3(0.64, 0.63, 0.86)   # every driving scene is graded down to it
+const FOG := Color(0.38, 0.39, 0.48)      # dusk: blue-violet haze
+const DUSK := Vector3(0.84, 0.84, 0.94)   # every driving scene is graded down to it
 
 var cam: Camera3D
 var van: Node3D

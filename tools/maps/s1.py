@@ -170,7 +170,7 @@ civs += [
     {"at": [41, 27], "kind": "idle", "look": "civ_worker", "dir": 0},           # driver unloading
     {"route": [[12, 4], [20, 4], [20, 6], [12, 6]], "kind": "walker", "look": "civ_suit", "speed": 1.1},
     {"at": [17, 3], "kind": "idle", "look": "civ_office", "dir": -90},
-    {"at": [41, 3], "kind": "mark", "id": "ceo", "look": "ceo", "dir": 90, "objective": "ghost"},
+    {"at": [41, 3], "kind": "mark", "id": "ceo", "look": "ceo", "dir": 90, "sit": True, "objective": "ghost"},
 ]
 
 data = {
@@ -183,7 +183,7 @@ data = {
     "music": "infil_a",
     "ambience": {"city": 0.9},
     "par": 480.0,
-    "kit": {"gun": True, "camo": False, "dive": False, "blind": False, "ammo": 6, "gel": 1},   # the rest comes online as the new body is calibrated
+    "kit": {"gun": True, "camo": True, "dive": True, "blind": False, "ammo": 6, "gel": 1},   # calibrated in the VR run before the job
     "start": "start", "start_dir": 0,
     "public": [[1, 29, 56, 38], [1, 25, 12, 28], [46, 25, 56, 28]],
     "dropoff": {"at": [5, 33], "dir": 180},
@@ -234,8 +234,6 @@ data = {
          "do": [["warp", "lift_top", 0], ["banner", "44F - EXECUTIVE LEVEL"], ["checkpoint"], ["radio", "s1_top"]]},
     ],
     "pickups": [
-        {"at": "drop", "kind": "gear", "id": "camo", "label": "OPTICAL CAMO ACQUIRED", "objective": "camo",
-         "do": [["give", "camo"], ["radio", "s1_camo"], ["hint", "camo"], ["checkpoint"]]},
         {"at": [43, 15], "kind": "gel"},
         {"at": [38, 19], "kind": "ammo"},
         {"at": [42, 23], "kind": "shard", "id": "1a"},
@@ -243,7 +241,6 @@ data = {
     ],
     "objectives": [
         {"id": "walk", "text": "Walk to the crossing", "at": "first_cross", "kind": "reach", "r": 2.5},
-        {"id": "camo", "text": "Collect the optical camo from the dead drop in the back alley", "at": "drop", "kind": "flag"},
         {"id": "plaza", "text": "Cross with the crowd to the west alley", "at": "alley_mouth", "kind": "reach", "r": 3.5},
         {"id": "door", "text": "Dive the service door lock in the west alley", "at": "port_stand", "kind": "flag", "dive": "port"},
         {"id": "lift", "text": "Ride the service lift to the executive floor", "at": "lift", "kind": "terminal"},
@@ -289,8 +286,7 @@ data = {
     "events": [
         # the mission doubles as the calibration run for her new body: one system at a time
         {"on": "start", "do": [["radio", "s1_start"], ["hint", "move"]]},
-        {"on": "obj:walk", "do": [["radio", "s1_drop"], ["hint", "crowd"]]},
-        {"on": "obj:camo", "do": [["hint", "street"]]},
+        {"on": "obj:walk", "do": [["radio", "s1_drop"], ["hint", "street"]]},
         {"on": "obj:plaza", "do": [["radio", "s1_alley"], ["hint", "cones"], ["checkpoint"]]},
         {"on": "near:alley_in:3.5", "do": [["radio", "s1_hands"], ["hint", "takedown"]]},
         {"on": "guard_down", "do": [["radio", "s1_carry"], ["hint", "carry"]]},

@@ -176,16 +176,17 @@ func _draw() -> void:
 	_c.draw_rect(Rect2(0, H - 24, W, 24), Color(0, 0, 0, 0.55))
 	if _mode == "main" or _mode == "confirm":
 		# a soft plate behind the logo so it reads over a bright sky
-		_c.draw_rect(Rect2(18, 24, 220, 96), Color(0.02, 0.05, 0.06, 0.55))
+		_c.draw_rect(Rect2(18, 24, 178, 78), Color(0.02, 0.05, 0.06, 0.55))
 	if _mode == "main" or _mode == "confirm":
 		_draw_logo()
 	match _mode:
 		"main":
-			G.draw_panel(_c, Rect2(26, 130, 140, 12 + _menu.items.size() * 16.0), G.C_PANEL, G.C_LINE, 0.8)
-			_menu.draw(_c, Vector2(44, 135), 108, 16)
+			_menu.font_size = 13
+			G.draw_panel(_c, Rect2(26, 112, 112, 10 + _menu.items.size() * 13.0), G.C_PANEL, G.C_LINE, 0.8)
+			_menu.draw(_c, Vector2(42, 116), 86, 13)
 		"confirm":
-			G.draw_panel(_c, Rect2(26, 130, 300, 80), G.C_PANEL, G.C_AMBER, 0.9)
-			_sub.draw(_c, Vector2(44, 136), 264)
+			G.draw_panel(_c, Rect2(26, 112, 300, 80), G.C_PANEL, G.C_AMBER, 0.9)
+			_sub.draw(_c, Vector2(44, 118), 264)
 		"stages":
 			G.draw_panel(_c, Rect2(60, 34, 360, 208), G.C_PANEL, G.C_LINE, 0.9)
 			_sub.draw(_c, Vector2(80, 42), 320, 18, 10)
@@ -202,12 +203,12 @@ func _draw_logo() -> void:
 	var y := 32.0
 	# ghosted second strike, like a misregistered print
 	var gl := sin(_t * 0.9) * 1.5
-	G.draw_text(_c, Vector2(28 + gl, y + 1), "PHANTOM", Color(G.C_TEAL, 0.35), 0, 32)
-	G.draw_text(_c, Vector2(28, y), "PHANTOM", G.C_TEXT, 0, 32)
-	G.draw_text(_c, Vector2(28 - gl, y + 31), "PROTOCOL", Color(G.C_AMBER, 0.3), 0, 32)
-	G.draw_text(_c, Vector2(28, y + 30), "PROTOCOL", G.C_TEXT, 0, 32)
-	_c.draw_rect(Rect2(28, y + 66, 196, 1), G.C_AMBER)
-	G.draw_text(_c, Vector2(28, y + 70), "ファントム・プロトコル", G.C_DIM)
+	G.draw_text(_c, Vector2(28 + gl, y + 1), "PHANTOM", Color(G.C_TEAL, 0.35), 0, 26)
+	G.draw_text(_c, Vector2(28, y), "PHANTOM", Color.WHITE, 0, 26)
+	G.draw_text(_c, Vector2(28 - gl, y + 24), "PROTOCOL", Color(G.C_AMBER, 0.3), 0, 26)
+	G.draw_text(_c, Vector2(28, y + 23), "PROTOCOL", Color.WHITE, 0, 26)
+	_c.draw_rect(Rect2(28, y + 51, 160, 1), G.C_AMBER)
+	G.draw_text(_c, Vector2(28, y + 54), "ファントム・プロトコル", G.C_DIM, 0, 13)
 	G.draw_text(_c, Vector2(W - 10, 3), "TACTICAL STEALTH OPERATION", Color(G.C_TEXT, 0.8), 2)
 
 

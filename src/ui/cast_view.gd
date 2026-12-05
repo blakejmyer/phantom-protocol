@@ -104,6 +104,7 @@ func _ready() -> void:
 				"down": r.play("down")
 				"crouch": r.crouch = 1.0
 				"confused": r.play("confused")
+				"sit": r.set("sit", true)
 				_:
 					if c != "":
 						r.pose = "clip:" + c

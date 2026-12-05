@@ -54,9 +54,13 @@ static func build(on_back: Callable) -> MenuList:
 	m.add("VERTEX WOBBLE", Callable(), _onoff("wobble"), _toggle("wobble"))
 	m.add("SCREEN SHAKE", Callable(), _onoff("shake"), _toggle("shake"))
 	m.add("VIBRATION", Callable(), _onoff("vibration"), _toggle("vibration"))
-	m.add("CAMERA ZOOM", Callable(), func() -> String: return "%d%%" % int(round(G.ZOOMS[clampi(int(G.settings.get("zoom", 0)), 0, G.ZOOMS.size() - 1)] * 100.0)),
+	m.add("CAMERA ZOOM", Callable(), func() -> String: return "%d%%" % int(round(G.ZOOMS[clampi(int(G.settings.get("zoom", 2)), 0, G.ZOOMS.size() - 1)] * 100.0)),
 		func(d: int) -> void:
-			G.settings["zoom"] = clampi(int(G.settings.get("zoom", 0)) + d, 0, G.ZOOMS.size() - 1)
+			G.settings["zoom"] = clampi(int(G.settings.get("zoom", 2)) + d, 0, G.ZOOMS.size() - 1)
+			G.save_all())
+	m.add("CAMERA TILT", Callable(), func() -> String: return String(G.TILT_NAMES[clampi(int(G.settings.get("tilt", 1)), 0, G.TILTS.size() - 1)]),
+		func(d: int) -> void:
+			G.settings["tilt"] = clampi(int(G.settings.get("tilt", 1)) + d, 0, G.TILTS.size() - 1)
 			G.save_all())
 	m.add("TUTORIAL HINTS", Callable(), _onoff("hints"), _toggle("hints"))
 	m.add("CONTROLS", func() -> void:

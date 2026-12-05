@@ -32,6 +32,8 @@ var _waves: Array = []
 var _foes: Array = []
 var _spawn_wait := 0.0
 var _alarm_out := 0.0
+var _lane := 1.75
+var _lane_t := 5.0
 var _aim := Vector2(240, 120)
 var _fire_cd := 0.0
 var _mag := MAG
@@ -138,9 +140,6 @@ func _pick(d: int) -> void:
 func _build_menu() -> void:
 	_menu = MenuList.new()
 	_menu.add("DEPLOY", func() -> void: G.to_briefing(id), func() -> String: return "%d / %d" % [id, _open()], _pick)
-	_menu.add("SUIT", Callable(), func() -> String: return String(Player.SUITS[G.suit]["name"]), func(d: int) -> void:
-		G.suit = posmod(G.suit + d, Player.SUITS.size())
-		Snd.play("cloth", -5.0, 1.3))
 	_menu.add("TITLE", func() -> void: G.to_title())
 
 
@@ -252,9 +251,9 @@ func _spawn(kind: String, n: int) -> void:
 	eye.cube(Vector3(0, 1.36 if kind == "car" else (0.0 if kind == "drone" else 0.84), -0.4 if kind == "drone" else 0.2), Vector3(0.1, 0.04, 0.1), Color.WHITE, w)
 	node.add_child(eye.solid().instance(Fx.emit_mat(Color(1.0, 0.25, 0.2), 0.8)))
 	# slots are offsets from the van, always on the open-door (left) side and in her arc
-	var slot := Vector3(-randf_range(3.1, 5.2), 0.0, randf_range(-8.0, -0.5))
+	var slot := Vector3(-randf_range(3.1, 5.6), 0.0, randf_range(-15.0, -5.5))
 	if kind == "drone":
-		slot = Vector3(-randf_range(2.0, 5.5), randf_range(3.2, 4.8), randf_range(-11.0, -5.0))
+		slot = Vector3(-randf_range(2.0, 5.5), randf_range(3.0, 4.4), randf_range(-17.0, -8.0))
 	hp *= 2      # an automatic puts out twice the fire the sidearm did
 	var f := {"node": node, "kind": kind, "hp": hp, "pos": Vector3(_ride.van_x + slot.x, slot.y, 11.0 + n * 3.5), "slot": slot,
 		"fire": randf_range(2.0, 3.5), "lock": 0.0, "dead": 0.0, "flash": 0.0, "wob": randf() * 6.0, "shift": randf_range(3.0, 6.0)}
@@ -267,14 +266,21 @@ func _spawn(kind: String, n: int) -> void:
 func _tick_fight(dt: float) -> void:
 	# ---- steering
 	# Moth drives: she holds a lane, drifts a little, and goes round whatever is ahead
-	var lane := 2.4 + sin(_st * 0.35) * 1.6
+	# On rails: the van holds a lane and now and then makes one clean lane change.
+	_lane_t -= dt
+	if _lane_t <= 0.0:
+		_lane_t = randf_range(6.0, 10.0)
+		_lane = 5.25 if _lane < 3.0 else 1.75
+	var before_x: float = _ride.van_x
+	_ride.van_x = move_toward(_ride.van_x, lerpf(_ride.van_x, _lane, 1.0 - exp(-dt * 1.6)), 3.2 * dt)
+	_steer = (_ride.van_x - before_x) / maxf(dt, 0.0001) / 3.2
+	# other traffic gives the convoy its lanes
+	var ti := 0
 	for car in _ride.traffic:
-		if car["z"] < 3.0 and car["z"] > -26.0 and absf(car["x"] - _ride.van_x) < 2.7:
-			lane = car["x"] + 3.4 if car["x"] < 2.4 else car["x"] - 3.4
-			break
-	var want := clampf((clampf(lane, -1.2, 6.0) - _ride.van_x) * 0.9, -1.0, 1.0)
-	_steer = move_toward(_steer, want, dt * 4.0)
-	_ride.van_x = clampf(_ride.van_x + _steer * 8.5 * dt, -1.2, 6.0)    # the left lanes stay open for the pursuers
+		var hold := -42.0 - ti * 13.0
+		if car["z"] > hold and car["z"] < 20.0:
+			car["z"] = hold
+		ti += 1
 	# ---- reticle
 	var aiming := Input.is_action_pressed("aim")
 	var rs := Input.get_vector("aim_left", "aim_right", "aim_up", "aim_down")
@@ -447,16 +453,16 @@ func _tick_foe(f: Dictionary, dt: float) -> void:
 		f["shift"] = randf_range(3.0, 6.0)
 		var s: Vector3 = f["slot"]
 		if f["kind"] == "drone":
-			f["slot"] = Vector3(-randf_range(2.0, 5.5), randf_range(3.2, 4.8), randf_range(-11.0, -5.0))
+			f["slot"] = Vector3(-randf_range(2.0, 5.5), randf_range(3.0, 4.4), randf_range(-17.0, -8.0))
 		else:
 			# they favour the open door side, where she can see them
-			f["slot"] = Vector3(-randf_range(3.1, 5.2), 0.0, randf_range(-8.0, -0.5))
+			f["slot"] = Vector3(-randf_range(3.1, 5.6), 0.0, randf_range(-15.0, -5.5))
 	var slot: Vector3 = f["slot"]
 	var goal := slot + Vector3(_ride.van_x + sin(f["wob"] * 1.3) * 0.4, 0.0, sin(f["wob"] * 0.8) * 0.8)
 	if f["kind"] != "drone":
 		# keep out from under the van's wheels unless they mean to ram
 		goal.x = signf(goal.x - _ride.van_x) * maxf(absf(goal.x - _ride.van_x), 2.9) + _ride.van_x
-		goal.x = clampf(goal.x, -6.8, 6.6)
+		goal.x = clampf(goal.x, -8.5, 6.6)
 	var k := 1.0 - exp(-dt * (1.4 if f["kind"] != "drone" else 2.0))
 	var before := pos
 	pos = pos.lerp(goal, k)
@@ -551,6 +557,11 @@ func _process(delta: float) -> void:
 			if _intro_i >= Story.INTRO.size() or Input.is_action_just_pressed("pause"):
 				_state = "menu"
 				_t = 0.0
+				if G.flow.get("vr", false):
+					# before the first job: the calibration run, jacked in on the van's bench
+					G.flow.erase("vr")
+					G.to_stage(0)
+					return
 		"menu":
 			if _t > 3.4:
 				# pull out over the city and choose where to go

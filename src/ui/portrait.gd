@@ -10,7 +10,7 @@ const H := 68
 const RES := 3       # texels per interface pixel; scale source rects by this
 ## Link colours to try: name, dark tone, light tone, ghost fringe.
 const TINTS := [
-	["GREEN", Color(0.02, 0.07, 0.10), Color(0.36, 0.95, 0.62), Color(0.15, 0.45, 0.95)],
+	["MONO", Color(0.0, 0.0, 0.0), Color(0.93, 0.93, 0.93), Color(0.62, 0.62, 0.62)],
 	["RED", Color(0.09, 0.02, 0.07), Color(1.00, 0.30, 0.26), Color(0.95, 0.60, 0.15)],
 	["ORANGE", Color(0.09, 0.04, 0.08), Color(1.00, 0.58, 0.20), Color(0.90, 0.20, 0.45)],
 	["YELLOW", Color(0.07, 0.06, 0.10), Color(0.98, 0.88, 0.36), Color(0.95, 0.40, 0.15)],

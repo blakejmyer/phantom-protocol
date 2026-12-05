@@ -6,6 +6,12 @@ extends Node3D
 enum Phase { CLEAR, TENSE, SWEEP, CONTACT }
 
 const CAM_PITCH := 1.10
+
+
+## Camera pitch from the options: straight-ish down, or tilted for more depth.
+static func cam_pitch() -> float:
+	return float(G.TILTS[clampi(int(G.settings.get("tilt", 1)), 0, G.TILTS.size() - 1)])
+
 const CAM_DIST := 23.0
 const CAM_FOV := 28.0
 const SWEEP_TIME := 18.0
@@ -157,7 +163,7 @@ func _ready() -> void:
 	cam.fov = CAM_FOV
 	cam.near = 1.0
 	cam.far = 120.0
-	cam.rotation.x = -CAM_PITCH
+	cam.rotation.x = -cam_pitch()
 	add_child(cam)
 	cam.current = true
 	hud = Hud.new()
@@ -275,13 +281,16 @@ func _process(delta: float) -> void:
 			time += dt
 			if hud.ghost.active and _ghost_cv and is_instance_valid(_ghost_cv):
 				hud.ghost.b_pos = to_screen(_ghost_cv.pos, 1.5)
+				_watch_ghost()
 			if G.debug.has("ghost") and _mode_t > 1.5 and not fired.has("dbg_ghost"):
 				fired.append("dbg_ghost")
 				for cv in civs:
 					if cv.hackable:
 						begin_ghost(cv)
 						break
-			_tick_world(dt, _queue_wait <= 0.0)
+			if id == 0:
+				_tick_sandbox(delta)
+			_tick_world(dt, _queue_wait <= 0.0 and sandbox != 2)
 			_tick_timer(dt)
 			_check_near()
 			_check_objectives()
@@ -659,6 +668,19 @@ func begin_ghost(cv: Civilian) -> void:
 			cv.scare(player.pos)
 			emit_noise(cv.pos, 9.0, "scuffle", null))
 	_ghost_cv = cv
+
+
+## A ghost-hack in plain view of a guard is an alarm: it has to be done unseen.
+func _watch_ghost() -> void:
+	for g in guards:
+		if g.is_down() or g.held or g._blind_t > 0.0:
+			continue
+		var to: Vector2 = _ghost_cv.pos - g.pos
+		if to.length() < 10.0 and absf(angle_difference(g.ang, to.angle())) < deg_to_rad(55.0) and level.los(g.pos, _ghost_cv.pos):
+			hud.ghost.abort()
+			hud.toast("HACK WITNESSED - ALARM")
+			raise_alert(player.pos)
+			return
 
 
 func on_mark_hacked(cv: Civilian) -> void:
@@ -1121,9 +1143,87 @@ func _finish() -> void:
 	hud.show_clear()
 	if id == 0 and not G.debug.has("bot"):
 		# VR deck: nothing is scored, straight back to the menu
-		get_tree().create_timer(1.6).timeout.connect(func() -> void: G.to_title())
+		var story: bool = G.flow.get("story", false)
+		get_tree().create_timer(1.6).timeout.connect(func() -> void:
+			if story:
+				G.to_hub(1)
+			else:
+				G.to_title())
 		return
 	get_tree().create_timer(2.4).timeout.connect(func() -> void: G.to_results())
+
+
+# ---------------------------------------------------------------- sandbox --
+# The VR deck doubles as a bench for the character: look at her from anywhere
+# and change how she moves while she is moving.
+
+const SANDBOX_NAMES := ["OFF", "ORBIT", "FREE"]
+var sandbox := 0            # 0 normal, 1 orbit camera round her, 2 free camera (she stands still)
+var sb_sel := 0             # selected row of the tuning panel
+var sb_yaw := 0.0
+var sb_pitch := 0.55
+var sb_dist := 8.0
+var sb_pos := Vector3.ZERO
+var sb_rep := 0.0
+
+
+func _tick_sandbox(dt: float) -> void:
+	if G.debug.has("sandbox") and not fired.has("dbg_sb"):
+		fired.append("dbg_sb")       # debug: --sandbox=1|2 opens the bench straight away
+		sandbox = int(G.debug["sandbox"])
+		sb_pos = cam.global_position
+		sb_yaw = 0.7
+	if Input.is_action_just_pressed("sandbox"):
+		sandbox = (sandbox + 1) % 3
+		Snd.play("ui_ok", -8.0)
+		if sandbox == 1:
+			sb_yaw = 0.0
+			sb_pitch = 0.55
+			sb_dist = 8.0
+		elif sandbox == 2:
+			sb_pos = cam.global_position
+	if sandbox == 0:
+		return
+	var rows := Player.TUNE.size() + 1
+	if Input.is_action_just_pressed("tune_next"):
+		sb_sel = posmod(sb_sel + 1, rows)
+	if Input.is_action_just_pressed("tune_prev"):
+		sb_sel = posmod(sb_sel - 1, rows)
+	var d := int(Input.is_action_pressed("tune_inc")) - int(Input.is_action_pressed("tune_dec"))
+	var fresh := Input.is_action_just_pressed("tune_inc") or Input.is_action_just_pressed("tune_dec")
+	sb_rep = 0.35 if fresh else sb_rep - dt
+	if d != 0 and (fresh or sb_rep <= 0.0):
+		if not fresh:
+			sb_rep = 0.07
+		if sb_sel == rows - 1:
+			Player.tune_reset()
+		else:
+			Player.tune(Player.TUNE[sb_sel][0], d)
+		Snd.play("ui_move", -12.0)
+
+
+func _sandbox_camera(dt: float) -> void:
+	var rs := Input.get_vector("aim_left", "aim_right", "aim_up", "aim_down")
+	if G.mouse_active and Input.is_mouse_button_pressed(MOUSE_BUTTON_MIDDLE):
+		rs += G.mouse_rel * 0.15
+	var zoom := Input.get_action_strength("aim") - Input.get_action_strength("fire")
+	sb_yaw -= rs.x * 2.4 * dt
+	sb_pitch = clampf(sb_pitch + rs.y * 1.8 * dt, -0.1 if sandbox == 2 else 0.04, 1.5)
+	if sandbox == 1:
+		sb_dist = clampf(sb_dist + zoom * 9.0 * dt, 1.6, 30.0)
+		var c := Vector3(player.pos.x, 1.0, player.pos.y)
+		cam.position = c + Vector3(sin(sb_yaw) * cos(sb_pitch), sin(sb_pitch), cos(sb_yaw) * cos(sb_pitch)) * sb_dist
+		cam.look_at(c)
+	else:
+		var ls := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+		var fwd := Vector3(-sin(sb_yaw), 0, -cos(sb_yaw))
+		var right := Vector3(cos(sb_yaw), 0, -sin(sb_yaw))
+		sb_pos += (right * ls.x - fwd * ls.y) * 9.0 * dt + Vector3.UP * -zoom * 6.0 * dt
+		sb_pos.y = clampf(sb_pos.y, 0.4, 40.0)
+		cam.position = sb_pos
+		cam.rotation = Vector3(-sb_pitch, sb_yaw, 0)
+	cam.near = 0.2
+	_cam_tilted = true
 
 
 # ----------------------------------------------------------------- camera --
@@ -1142,7 +1242,7 @@ func _update_camera(dt: float, snap := false) -> void:
 		elif G.mouse_active and not G.pad:
 			var m := (G.mouse_pos - Vector2(G.SCREEN) * 0.5) / Vector2(G.SCREEN)
 			m = m.clampf(-0.5, 0.5)
-			peek = Vector2(m.x * 8.0, m.y * 7.0) * (1.0 if player.aiming else 0.4)
+			peek = Vector2(m.x * 8.0, m.y * 7.0) * (1.25 if player.aiming else 0.4)   # the closer camera leans further toward the aim
 		want += Vector3(lead.x + peek.x, 0, lead.y + peek.y)
 		if data.has("cam_x") and tp_k < 0.01:
 			# keep the edge of the world out of frame on open-street maps
@@ -1156,7 +1256,7 @@ func _update_camera(dt: float, snap := false) -> void:
 		_focus = want if mode != "intro" else _focus
 	else:
 		_focus = _focus.lerp(want, 1.0 - exp(-dt * rate))
-	var off := Vector3(0, sin(CAM_PITCH) * CAM_DIST, cos(CAM_PITCH) * CAM_DIST) * float(G.debug.get("zoom", 1.0)) / float(G.ZOOMS[clampi(int(G.settings.get("zoom", 0)), 0, G.ZOOMS.size() - 1)])
+	var off := Vector3(0, sin(cam_pitch()) * CAM_DIST, cos(cam_pitch()) * CAM_DIST) * float(G.debug.get("zoom", 1.0)) / float(G.ZOOMS[clampi(int(G.settings.get("zoom", 2)), 0, G.ZOOMS.size() - 1)])
 	var sh := Vector3.ZERO
 	if _shake > 0.0:
 		_shake = maxf(_shake - dt * 1.6, 0.0)
@@ -1183,7 +1283,11 @@ func _update_camera(dt: float, snap := false) -> void:
 		_cam_tilted = true
 	elif _cam_tilted:
 		_cam_tilted = false
-		cam.rotation = Vector3(-CAM_PITCH, 0, 0)
+		cam.rotation = Vector3(-cam_pitch(), 0, 0)
 		cam.fov = CAM_FOV
 		cam.near = 1.0
+	if sandbox == 0 and tp_k <= 0.001:
+		cam.rotation = Vector3(-cam_pitch(), 0, 0)
+	elif sandbox > 0:
+		_sandbox_camera(dt)
 	level.focus = _focus

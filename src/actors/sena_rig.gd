@@ -33,6 +33,11 @@ var mesh: MeshInstance3D
 var material: ShaderMaterial
 var carrying := false
 var on_call := false
+var wall := false
+static var roll_track := PackedVector2Array()    # (time, forward travel) of the roll clip, before pinning
+const ROLL_T0 := 0.22
+const ROLL_T1 := 1.45
+const ROLL_T1_LOW := 1.22
 var _src: ShaderMaterial          # the owner's actor material, mirrored every frame
 var _pistol: Node3D
 var _clip := ""
@@ -96,11 +101,40 @@ static func _load_library() -> AnimationLibrary:
 			var clip := f.get_basename()
 			if clip in LOOPS or pin_everything:
 				anim.loop_mode = Animation.LOOP_LINEAR
+			if clip == "stand_to_roll":
+				_read_roll(anim)
 			if clip in LOOPS or clip in PINNED or pin_everything:
 				_pin_hips(anim)
 			lib.add_animation(clip, anim)
 		src.free()
 	return lib
+
+
+static func _read_roll(anim: Animation) -> void:
+	roll_track = PackedVector2Array()
+	for t in anim.get_track_count():
+		if anim.track_get_type(t) == Animation.TYPE_POSITION_3D and String(anim.track_get_path(t)).ends_with("Hips"):
+			for k in anim.track_get_key_count(t):
+				var v: Vector3 = anim.track_get_key_value(t, k)
+				roll_track.append(Vector2(anim.track_get_key_time(t, k), v.z))
+
+
+static func _roll_z(time: float) -> float:
+	for i in range(1, roll_track.size()):
+		if roll_track[i].x >= time:
+			var a := roll_track[i - 1]
+			var b := roll_track[i]
+			return lerpf(a.y, b.y, clampf((time - a.x) / maxf(b.x - a.x, 0.0001), 0.0, 1.0))
+	return roll_track[roll_track.size() - 1].y if roll_track.size() > 0 else 0.0
+
+
+## How far through its travel the roll clip is at k (0..1 of the roll).
+static func roll_frac(k: float) -> float:
+	if roll_track.size() < 2:
+		return k
+	var z0 := _roll_z(ROLL_T0)
+	var z1 := _roll_z(ROLL_T1)
+	return clampf((_roll_z(lerpf(ROLL_T0, ROLL_T1, k)) - z0) / maxf(z1 - z0, 0.00001), 0.0, 1.0)
 
 
 ## Hold the hips over the origin in the ground plane (keeps the bob).
@@ -215,7 +249,7 @@ func animate(dt: float) -> void:
 	elif pose == "roll":
 		# the owner drives the tumble from 0 to 1
 		_set_clip("stand_to_roll", 0.06)
-		seek = lerpf(0.20, 1.45, clampf(roll_k, 0.0, 1.0))
+		seek = lerpf(ROLL_T0, ROLL_T1, clampf(roll_k, 0.0, 1.0))
 	elif pose == "choke":
 		# the hold, standing, for as long as it lasts
 		_set_clip("strangling", 0.12)
@@ -236,6 +270,8 @@ func animate(dt: float) -> void:
 			pose = ""
 	elif pose == "hack":
 		_set_clip("kneeling_inspecting")
+	elif wall and not carrying and aim < 0.5:
+		_set_clip("wall_idle", 0.15)
 	elif on_call:
 		_set_clip("talking_on_phone", 0.25)
 	else:

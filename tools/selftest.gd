@@ -139,7 +139,9 @@ func _run_vr() -> void:
 	p.set_suit(2)
 	_check("suit switches", p.suit == 2 and G.suit == 2)
 	p.set_suit(0)
-	var by: Civilian = stage.civs[0]
+	var by: Civilian = Civilian.new()
+	stage.add_child(by)
+	by.init(stage, stage.level, {"at": [5, 3], "kind": "idle"}, 98)
 	by.on_shot(1, p.pos)
 	await _wait(0.3)
 	_check("a shot civilian dies and is counted", by.dead and stage.stats["civ_dead"] == 1)
@@ -287,7 +289,7 @@ func _run() -> void:
 	var r0 := p.pos
 	Input.action_press("move_left")
 	await _wait(0.5)
-	await _tap("crouch", 0.05)
+	await _tap("roll", 0.05)
 	var rolled := p.rolling
 	await _wait(0.2)
 	await _snap("roll")
@@ -303,19 +305,30 @@ func _run() -> void:
 	# -- wall knock
 	var wall_pos := Vector2.ZERO
 	var found := false
-	for i in 8:
-		var d := Vector2.RIGHT.rotated(TAU * i / 8.0)
+	var wall_act := ""
+	for i in 4:
+		var d := Vector2.RIGHT.rotated(TAU * i / 4.0)
 		var hit: float = stage.level.ray(p.pos, d, 30.0, Level.R_BULLET)
 		if hit < 29.0:
 			var cand: Vector2 = p.pos + d * (hit - 0.6)
 			if stage.level.walk_clear(p.pos, cand):
 				wall_pos = cand
 				found = true
+				wall_act = ["move_right", "move_down", "move_left", "move_up"][i]
 				break
 	if found:
 		p.pos = wall_pos
-		await _wait(0.2)
+		p.vel = Vector2.ZERO
+		Input.action_press("sneak")
+		Input.action_press(wall_act)
+		await _wait(0.9)
+		await _snap("wall")
+		_check("pushing into a wall presses against it", p.wall_press)
 		_check("knock prompt shows at a wall", p.prompt.get("kind", "") == "knock", str(p.prompt.get("kind", "")))
+		Input.action_release(wall_act)
+		Input.action_release("sneak")
+		await _wait(0.7)
+		_check("letting go steps off the wall", not p.wall_press)
 		await _tap("knock")
 		await _wait(0.5)
 

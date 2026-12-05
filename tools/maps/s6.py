@@ -97,7 +97,7 @@ data = {
         {"at": [15, 2], "dir": 90, "sweep": 45, "range": 8.0, "phase": 0.0},
     ],
     "civilians": [
-        {"at": "tgt", "kind": "mark", "id": "root", "look": "ceo", "dir": TGT_DIR, "objective": "root"},
+        {"at": "tgt", "kind": "mark", "id": "root", "look": "ceo", "dir": TGT_DIR, "sit": True, "objective": "root"},
     ],
     "terminals": [
         {"at": "term_w", "id": "aw", "label": "CLEARANCE: OFFICE OF RECORD", "hold": 2.4,

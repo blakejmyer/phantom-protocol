@@ -9,7 +9,7 @@ const DATA := {
 	"target": {"id": "ledger", "name": "Reika Tsukuda", "role": "Vice-president, records. The ledger keys live in her head"},
 	"id": 2,
 	"code": "GLASS SILENCE",
-	"place": "SHIROGANE TOWER - SERVICE DOCK",
+	"place": "SHIROGANE TOWER - LEVEL 61",
 	"time": "23:40",
 	"theme": "tower",
 	"music": "infil_b",
@@ -18,7 +18,6 @@ const DATA := {
 	"kit": {"gun": true, "camo": true, "dive": true, "blind": true, "ammo": 6, "gel": 1},
 	"start": "start",
 	"start_dir": 0,
-	"dropoff": {"at": [7, 23], "dir": 180},
 	"reinforce": {"at": [[17, 17], [18, 17]], "waves": 2},
 	"map": [
 		# 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 
@@ -43,15 +42,10 @@ const DATA := {
 		"W # ; ; ; ; ; # # # # # # # # # # # # # # # # # # # # # # # # # # # # W ",  # 18
 		"W # ; ; ; ; ; # # # # # # # # # # # # # # # # # # # # # # # # # # # # W ",  # 19
 		"W # ; ; ; ; = # # # # # # # # # # # # # # # # # # # # # # # # # # # # W ",  # 20
-		"W W W W ; W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W ",  # 21
-		"B B B B D B B B B B B B B B B B B B B B B B B B B B B B B B B B B B B B ",  # 22
-		"a a a a a a a a a a k k a a a a a a a a a a a a a a a a a a a a a a a a ",  # 23
-		"a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a ",  # 24
-		"a a a a a a a a a a a a a a a a a a a a k a a a a a a a a a a a a a a a ",  # 25
-		", , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , ",  # 26
+		"W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W ",  # 21
 	],
 	"points": {
-		"start": [5, 25],
+		"start": [3, 19],
 		"locker": [5, 17],
 		"bay_door": [8, 17],
 		"office_in": [10, 15],
@@ -84,13 +78,13 @@ const DATA := {
 		{"from": [21, 9], "to": [22, 9], "on": 2.2, "off": 1.7, "phase": 1.9},
 	],
 	"civilians": [
-		{"at": "tgt", "kind": "mark", "id": "ledger", "look": "civ_office", "dir": 90, "objective": "ledger"},
+		{"at": "tgt", "kind": "mark", "id": "ledger", "look": "civ_office", "dir": 90, "sit": true, "objective": "ledger"},
 	],
 	"terminals": [
 		{"at": "sec_term", "id": "sec", "label": "CAMERA GRID", "hold": 1.6, "do": [["off", "cam", 60.0], ["radio", "s2_cams"]]},
 	],
 	"pickups": [
-		{"at": "locker", "kind": "item", "id": "camo", "label": "REFRACTIVE WEAVE ACQUIRED", "objective": "camo"},
+		{"at": "locker", "kind": "item", "id": "camo", "label": "CHARGE CELL ACQUIRED", "objective": "camo"},
 		{"at": [3, 3], "kind": "key", "id": "key", "label": "EXECUTIVE KEYCARD", "do": [["unlock", "execdoor"], ["radio", "s2_key"]]},
 		{"at": [7, 2], "kind": "shard", "id": "2a"},
 		{"at": [24, 8], "kind": "shard", "id": "2b"},
@@ -99,16 +93,12 @@ const DATA := {
 		{"at": [2, 20], "kind": "gel"},
 	],
 	"objectives": [
-		{"id": "camo", "text": "Collect the prototype weave from the maintenance locker", "at": "locker", "kind": "pickup"},
+		{"id": "camo", "text": "Collect the spare charge cell from the maintenance locker", "at": "locker", "kind": "pickup"},
 		{"id": "ledger", "text": "Find Vice-president Tsukuda in the executive wing and ghost-hack her", "at": "tgt_stand", "kind": "flag", "dive": "tgt"},
 		{"id": "exit", "text": "Lockdown. Get to the roof access stair", "at": "exit", "kind": "exit"},
 	],
 	"lights": [
 		[[3, 18], "cool", 7.0, 0.8],
-		[[5, 24], "violet", 10.0, 1.3],
-		[[12, 25], "cool", 8.0, 0.9],
-		[[20, 24], "violet", 10.0, 1.0],
-		[[30, 24], "cool", 10.0, 0.9],
 		[[11, 16], "white", 6.0, 0.55],
 		[[5, 10], "white", 9.0, 0.6],
 		[[11, 12], "white", 9.0, 0.6],
