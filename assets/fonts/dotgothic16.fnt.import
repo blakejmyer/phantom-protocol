@@ -1,0 +1,17 @@
+[remap]
+
+importer="font_data_bmfont"
+type="FontFile"
+uid="uid://cp0ahuto35nqy"
+path="res://.godot/imported/dotgothic16.fnt-665a725abe53a8df065c8e1f51d9d5d4.fontdata"
+
+[deps]
+
+source_file="res://assets/fonts/dotgothic16.fnt"
+dest_files=["res://.godot/imported/dotgothic16.fnt-665a725abe53a8df065c8e1f51d9d5d4.fontdata"]
+
+[params]
+
+fallbacks=[]
+compress=true
+scaling_mode=2
