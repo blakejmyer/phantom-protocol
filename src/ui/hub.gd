@@ -10,7 +10,8 @@ const AMBUSH_BEFORE := [3, 5, 7]     # story stages that open with a pursuit
 
 var id := 1
 var drill := false
-var _ride: VanRide
+var _ride: VanRide = null     # the street-level set, only while a pursuit runs
+var _city: CityFlyover = null
 var _c: Control
 var _menu: MenuList
 var _state := "menu"       # menu | warn | fight | clear | down
@@ -50,9 +51,8 @@ func setup(stage_id: Variant, as_drill: Variant = false) -> void:
 
 func _ready() -> void:
 	_data = Stages.get_data(maxi(id, 1)) if not drill else {}
-	_ride = VanRide.new()
-	add_child(_ride)
-	_ride.set_view("hub", true)
+	_city = CityFlyover.new()
+	add_child(_city)
 	var layer := CanvasLayer.new()
 	layer.layer = 10
 	add_child(layer)
@@ -90,7 +90,6 @@ func _build_menu() -> void:
 	_menu.add("DEPLOY", func() -> void: G.to_briefing(id))
 	_menu.add("SUIT", Callable(), func() -> String: return String(Player.SUITS[G.suit]["name"]), func(d: int) -> void:
 		G.suit = posmod(G.suit + d, Player.SUITS.size())
-		_ride.set_suit(G.suit)
 		Snd.play("cloth", -5.0, 1.3))
 	_menu.add("PURSUIT DRILL", func() -> void:
 		drill = true
@@ -101,6 +100,13 @@ func _build_menu() -> void:
 # ----------------------------------------------------------------- pursuit --
 
 func _begin_pursuit() -> void:
+	if _ride == null:
+		# cut from the skyline down to the street
+		_city.queue_free()
+		_city = null
+		_ride = VanRide.new()
+		add_child(_ride)
+		move_child(_ride, 0)
 	_state = "warn"
 	_st = 0.0
 	hull = 100.0
@@ -135,13 +141,15 @@ func _back_to_menu() -> void:
 	for f in _foes:
 		f["node"].queue_free()
 	_foes.clear()
-	_ride.speed = 15.0
-	_ride.van_x = -1.75
-	_ride.set_view("hub")
 	Snd.music("briefing", "", "")
 	if drill and id == 0:
 		G.to_title()
 		return
+	_ride.queue_free()
+	_ride = null
+	_city = CityFlyover.new()
+	add_child(_city)
+	move_child(_city, 0)
 	drill = false
 	_state = "menu"
 
@@ -160,7 +168,7 @@ func _spawn(kind: String, n: int) -> void:
 			for z in [-0.82, 0.82]:
 				mb.cube(Vector3(0, 0.32, z), Vector3(0.09, 0.32, 0.32), dark, w)
 			mb.cube(Vector3(0, 1.0, -0.78), Vector3(0.34, 0.03, 0.03), dark, w)
-			var rider := Humanoid.make("ministry", VanRide.mat(Vector3(0.9, 0.95, 0.95)))
+			var rider := Humanoid.make("ministry", VanRide.mat(Vector3(1.12, 1.10, 1.05)))
 			rider.position = Vector3(0, 0.25, 0.1)
 			rider.rotation.y = PI * 0.5
 			rider.crouch = 1.0
@@ -178,7 +186,7 @@ func _spawn(kind: String, n: int) -> void:
 			for sx in [-0.6, 0.6]:
 				mb.cube(Vector3(sx, 0.62, -2.16), Vector3(0.18, 0.06, 0.012), Color(1.0, 0.95, 0.8), w)
 			mb.cube(Vector3(0, 1.34, 0.2), Vector3(0.36, 0.05, 0.12), Color(0.9, 0.2, 0.15), w)
-			var gunner := Humanoid.make("heavy", VanRide.mat(Vector3(0.9, 0.95, 0.95)))
+			var gunner := Humanoid.make("heavy", VanRide.mat(Vector3(1.12, 1.10, 1.05)))
 			gunner.position = Vector3(0.0, 0.55, 0.75)
 			gunner.rotation.y = PI * 0.5
 			gunner.aim = 1.0
@@ -192,7 +200,7 @@ func _spawn(kind: String, n: int) -> void:
 					mb.cube(Vector3(sx, 0.08, sz), Vector3(0.24, 0.015, 0.24), Color(0.3, 0.32, 0.33), w)
 			mb.cube(Vector3(0, -0.2, -0.1), Vector3(0.08, 0.08, 0.26), dark, w)
 			hp = 2
-	node.add_child(mb.instance(VanRide.mat(Vector3(0.9, 0.95, 0.95))))
+	node.add_child(mb.instance(VanRide.mat(Vector3(1.12, 1.10, 1.05))))
 	var eye := MeshBuf.new()
 	eye.cube(Vector3(0, 1.36 if kind == "car" else (0.0 if kind == "drone" else 0.84), -0.4 if kind == "drone" else 0.2), Vector3(0.1, 0.04, 0.1), Color.WHITE, w)
 	node.add_child(eye.solid().instance(Fx.emit_mat(Color(1.0, 0.25, 0.2), 0.8)))
@@ -505,12 +513,14 @@ func _draw_menu() -> void:
 func _draw_fight() -> void:
 	if _hurt > 0.0:
 		_c.draw_rect(Rect2(0, 0, W, H), Color(0.8, 0.1, 0.05, 0.18 * _hurt))
+	_c.draw_rect(Rect2(0, 0, W, 26), Color(0, 0, 0, 0.5))
+	_c.draw_rect(Rect2(0, H - 24, W, 24), Color(0, 0, 0, 0.5))
 	# hull
-	G.draw_text(_c, Vector2(12, 8), "VAN", G.C_DIM)
+	G.draw_text(_c, Vector2(12, 4), "VAN", G.C_TEXT)
 	_c.draw_rect(Rect2(44, 12, 122, 8), Color(0, 0, 0, 0.6))
 	var hc := G.C_TEAL if hull > 35.0 else G.C_RED
 	_c.draw_rect(Rect2(45, 13, 120.0 * hull / 100.0, 6), hc)
-	G.draw_text(_c, Vector2(W - 12, 8), "WAVE %d / %d" % [mini(_wave, _waves.size()), _waves.size()], G.C_DIM, 2)
+	G.draw_text(_c, Vector2(W - 12, 4), "WAVE %d / %d" % [mini(_wave, _waves.size()), _waves.size()], G.C_TEXT, 2)
 	# magazine
 	for i in 14:
 		_c.draw_rect(Rect2(W - 70 + i * 4, H - 40, 2, 7), G.C_AMBER if i < _mag and _reload <= 0.0 else Color(G.C_DIM, 0.4))

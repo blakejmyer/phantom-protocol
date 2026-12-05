@@ -10,7 +10,7 @@ const CHUNK := 24.0
 const CHUNKS := 9
 const LANES := [-5.25, -1.75, 1.75, 5.25]
 const ROAD_HALF := 7.4
-const FOG := Color(0.045, 0.085, 0.10)
+const FOG := Color(0.70, 0.79, 0.86)
 
 var cam: Camera3D
 var van: Node3D
@@ -42,7 +42,7 @@ var _lean := 0.0
 var _last_x := -1.75
 
 
-static func mat(tint: Vector3, fog_near := 30.0, fog_far := 110.0) -> ShaderMaterial:
+static func mat(tint: Vector3, fog_near := 55.0, fog_far := 230.0) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = load("res://shaders/actor.gdshader")
 	m.set_shader_parameter("atlas", Tex.texture)
@@ -68,9 +68,9 @@ func _ready() -> void:
 	cam.far = 180.0
 	add_child(cam)
 	cam.current = true
-	_world_mat = mat(Vector3(0.62, 0.70, 0.74))
-	_actor_mat = mat(Vector3(0.95, 1.0, 1.0))
-	_sena_mat = mat(Vector3(1.0, 1.0, 1.0))
+	_world_mat = mat(Vector3(1.10, 1.08, 1.02))
+	_actor_mat = mat(Vector3(1.12, 1.10, 1.05))
+	_sena_mat = mat(Vector3(1.12, 1.10, 1.05))
 	for i in CHUNKS:
 		var c := _build_chunk(i)
 		c.position.z = 30.0 - i * CHUNK
@@ -88,12 +88,12 @@ func _build_chunk(index: int) -> Node3D:
 	var node := Node3D.new()
 	var mb := MeshBuf.new()
 	var w := Tex.uv("white")
-	var asphalt := Color(0.085, 0.095, 0.105)
-	var paint := Color(0.42, 0.43, 0.40)
+	var asphalt := Color(0.30, 0.32, 0.34)
+	var paint := Color(0.92, 0.92, 0.88)
 	# carriageway, kerbs, pavements
 	_box(mb, Vector3(-ROAD_HALF, -0.3, -CHUNK), Vector3(ROAD_HALF, 0.0, 0.0), asphalt)
 	for s in [-1.0, 1.0]:
-		_box(mb, Vector3(minf(s * ROAD_HALF, s * 11.0), -0.3, -CHUNK), Vector3(maxf(s * ROAD_HALF, s * 11.0), 0.16, 0.0), Color(0.20, 0.22, 0.22))
+		_box(mb, Vector3(minf(s * ROAD_HALF, s * 11.0), -0.3, -CHUNK), Vector3(maxf(s * ROAD_HALF, s * 11.0), 0.16, 0.0), Color(0.58, 0.60, 0.58))
 		_box(mb, Vector3(s * ROAD_HALF - 0.12, 0.0, -CHUNK), Vector3(s * ROAD_HALF + 0.12, 0.012, 0.0), paint)
 	for lx in [-3.5, 0.0, 3.5]:
 		for k in 4:
@@ -103,27 +103,27 @@ func _build_chunk(index: int) -> Node3D:
 	if index % 3 == 1:
 		for k in 9:
 			var x0 := -ROAD_HALF + 0.6 + k * 1.6
-			_box(mb, Vector3(x0, 0.0, -15.5), Vector3(x0 + 0.8, 0.014, -11.5), Color(0.50, 0.51, 0.48))
+			_box(mb, Vector3(x0, 0.0, -15.5), Vector3(x0 + 0.8, 0.014, -11.5), Color(0.92, 0.92, 0.88))
 		for s in [-1.0, 1.0]:
 			_box(mb, Vector3(s * 7.9 - 0.08, 0, -10.6), Vector3(s * 7.9 + 0.08, 5.4, -10.4), Color(0.2, 0.22, 0.22))
-		_box(mb, Vector3(-7.9, 5.3, -10.6), Vector3(7.9, 5.45, -10.4), Color(0.2, 0.22, 0.22))
+		_box(mb, Vector3(-7.9, 5.3, -10.6), Vector3(7.9, 5.45, -10.4), Color(0.5, 0.52, 0.52))
 		for lx in [-5.25, -1.75, 1.75, 5.25]:
 			_box(mb, Vector3(lx - 0.55, 4.75, -10.7), Vector3(lx + 0.55, 5.25, -10.45), Color(0.05, 0.06, 0.06))
 			_box(mb, Vector3(lx - 0.42, 4.88, -10.42), Vector3(lx - 0.18, 5.12, -10.40), Color(0.3, 1.6, 1.0))
 	elif index % 4 == 2:
-		_box(mb, Vector3(-13.0, 7.0, -14.0), Vector3(13.0, 8.3, -8.0), Color(0.24, 0.26, 0.26))
+		_box(mb, Vector3(-13.0, 7.0, -14.0), Vector3(13.0, 8.3, -8.0), Color(0.66, 0.67, 0.64))
 		_box(mb, Vector3(-13.0, 8.3, -14.0), Vector3(13.0, 9.2, -13.7), Color(0.20, 0.22, 0.22))
 		_box(mb, Vector3(-13.0, 8.3, -8.3), Vector3(13.0, 9.2, -8.0), Color(0.20, 0.22, 0.22))
 		for s in [-1.0, 1.0]:
 			_box(mb, Vector3(s * 9.0 - 0.7, 0, -12.0), Vector3(s * 9.0 + 0.7, 7.0, -10.0), Color(0.22, 0.24, 0.24))
-		_box(mb, Vector3(-13.0, 6.9, -13.9), Vector3(13.0, 7.0, -13.7), Color(1.3, 0.9, 0.4))
+		_box(mb, Vector3(-13.0, 6.9, -13.9), Vector3(13.0, 7.0, -13.7), Color(0.8, 0.55, 0.2))
 	# street lamps and utility poles with sagging lines
 	for s in [-1.0, 1.0]:
 		for z in [-4.0, -16.0]:
 			var px: float = s * 8.1
 			_box(mb, Vector3(px - 0.07, 0, z - 0.07), Vector3(px + 0.07, 6.2, z + 0.07), Color(0.18, 0.20, 0.20))
 			_box(mb, Vector3(minf(px, px - s * 1.6), 6.1, z - 0.06), Vector3(maxf(px, px - s * 1.6), 6.22, z + 0.06), Color(0.18, 0.20, 0.20))
-			_box(mb, Vector3(px - s * 1.6 - 0.25, 5.96, z - 0.14), Vector3(px - s * 1.6 + 0.25, 6.08, z + 0.14), Color(2.2, 1.9, 1.3))
+			_box(mb, Vector3(px - s * 1.6 - 0.25, 5.96, z - 0.14), Vector3(px - s * 1.6 + 0.25, 6.08, z + 0.14), Color(0.86, 0.86, 0.82))
 		var ux: float = s * 10.4
 		_box(mb, Vector3(ux - 0.1, 0, -10.1), Vector3(ux + 0.1, 8.0, -9.9), Color(0.16, 0.15, 0.14))
 		_box(mb, Vector3(ux - 0.9, 7.4, -10.06), Vector3(ux + 0.9, 7.52, -9.94), Color(0.16, 0.15, 0.14))
@@ -149,7 +149,7 @@ func _box(mb: MeshBuf, a: Vector3, b: Vector3, c: Color) -> void:
 
 
 func _building(mb: MeshBuf, s: float, z: float, width: float) -> void:
-	var walls := [Color(0.20, 0.23, 0.24), Color(0.26, 0.27, 0.25), Color(0.17, 0.21, 0.23), Color(0.24, 0.22, 0.20), Color(0.15, 0.18, 0.19), Color(0.28, 0.30, 0.29)]
+	var walls := [Color(0.80, 0.80, 0.76), Color(0.70, 0.72, 0.72), Color(0.86, 0.84, 0.78), Color(0.62, 0.66, 0.68), Color(0.76, 0.70, 0.64), Color(0.66, 0.74, 0.76)]
 	var wall: Color = walls[_rng.randi() % walls.size()]
 	var h := _rng.randf_range(9.0, 20.0)
 	if _rng.randf() < 0.3:
@@ -158,7 +158,7 @@ func _building(mb: MeshBuf, s: float, z: float, width: float) -> void:
 	var back := s * (11.0 + _rng.randf_range(9.0, 14.0))
 	_box(mb, Vector3(face, 0, z - width + 0.15), Vector3(back, h, z - 0.15), wall)
 	# shopfront: a lit strip at street level under an awning
-	var shop: Color = [Color(1.6, 1.3, 0.8), Color(0.7, 1.5, 1.4), Color(1.5, 0.9, 0.6), Color(1.0, 1.3, 1.6)][_rng.randi() % 4]
+	var shop: Color = [Color(0.30, 0.36, 0.40), Color(0.24, 0.34, 0.38), Color(0.40, 0.36, 0.30), Color(0.28, 0.32, 0.42)][_rng.randi() % 4]
 	_box(mb, Vector3(face - s * 0.04, 0.5, z - width + 0.6), Vector3(face, 2.6, z - 0.6), shop * 0.75)
 	var aw: Color = [Color(0.75, 0.28, 0.22), Color(0.22, 0.48, 0.50), Color(0.72, 0.55, 0.22), Color(0.28, 0.34, 0.52)][_rng.randi() % 4]
 	_box(mb, Vector3(face - s * 1.3, 2.9, z - width + 0.4), Vector3(face, 3.05, z - 0.4), aw)
@@ -171,23 +171,22 @@ func _building(mb: MeshBuf, s: float, z: float, width: float) -> void:
 		for b in bays:
 			var r := _rng.randf()
 			var col := Color(0.05, 0.08, 0.09)
-			if r < 0.36:
-				col = Color(1.5, 1.25, 0.8)
-			elif r < 0.55:
-				col = Color(0.75, 1.3, 1.4)
-			elif r < 0.62:
-				col = Color(1.6, 0.8, 0.6)
+			col = Color(0.22, 0.30, 0.36)
+			if r < 0.3:
+				col = Color(0.36, 0.48, 0.56)
+			elif r < 0.42:
+				col = Color(0.86, 0.88, 0.84)    # blinds down
 			var z0 := z - 0.4 - b * bay_w
 			_box(mb, Vector3(face - s * 0.03, y, z0 - bay_w + 0.25), Vector3(face, y + 1.5, z0 - 0.25), col * 0.8)
 	# signs: vertical boards on brackets with blocks of light for lettering
 	var signs := _rng.randi_range(1, 3)
 	for i in signs:
-		var neon: Color = [Color(1.9, 0.45, 0.35), Color(0.4, 1.7, 1.5), Color(1.9, 1.3, 0.4), Color(0.6, 0.9, 2.0), Color(1.8, 0.6, 1.3), Color(1.7, 1.7, 1.5)][_rng.randi() % 6]
+		var neon: Color = [Color(0.90, 0.24, 0.18), Color(0.16, 0.56, 0.52), Color(0.96, 0.70, 0.16), Color(0.20, 0.38, 0.80), Color(0.96, 0.96, 0.92), Color(0.12, 0.14, 0.18)][_rng.randi() % 6]
 		var sz := z - _rng.randf_range(0.8, maxf(width - 0.8, 0.9))
 		var y0 := _rng.randf_range(4.0, minf(h - 4.5, 10.0))
 		var sh := _rng.randf_range(2.6, 4.6)
 		var out := _rng.randf_range(0.9, 1.6)
-		_box(mb, Vector3(face - s * out, y0, sz - 0.09), Vector3(face - s * 0.15, y0 + sh, sz + 0.09), Color(0.05, 0.06, 0.07))
+		_box(mb, Vector3(face - s * out, y0, sz - 0.09), Vector3(face - s * 0.15, y0 + sh, sz + 0.09), Color(0.94, 0.94, 0.90) if neon.v < 0.9 else Color(0.80, 0.22, 0.18))
 		var n := int(sh / 0.85)
 		for k in n:
 			var yy := y0 + 0.2 + k * (sh - 0.3) / n
@@ -200,7 +199,7 @@ func _building(mb: MeshBuf, s: float, z: float, width: float) -> void:
 		_box(mb, Vector3(cx - 1.0, h, cz - 1.0), Vector3(cx + 1.0, h + 1.6, cz + 1.0), wall.darkened(0.25))
 		if _rng.randf() < 0.5:
 			_box(mb, Vector3(cx - 0.05, h + 1.6, cz - 0.05), Vector3(cx + 0.05, h + 5.0, cz + 0.05), Color(0.14, 0.15, 0.15))
-			_box(mb, Vector3(cx - 0.12, h + 4.9, cz - 0.12), Vector3(cx + 0.12, h + 5.1, cz + 0.12), Color(2.2, 0.3, 0.2))
+			_box(mb, Vector3(cx - 0.12, h + 4.9, cz - 0.12), Vector3(cx + 0.12, h + 5.1, cz + 0.12), Color(0.9, 0.2, 0.15))
 
 
 # --------------------------------------------------------------------- van --
@@ -210,8 +209,8 @@ func _build_van() -> void:
 	add_child(van)
 	var mb := MeshBuf.new()
 	var w := Tex.uv("white")
-	var body := Color(0.105, 0.135, 0.145)
-	var roof := Color(0.14, 0.18, 0.19)
+	var body := Color(0.33, 0.43, 0.40)
+	var roof := Color(0.40, 0.50, 0.47)
 	var trim := Color(0.05, 0.06, 0.065)
 	var glass := Color(0.10, 0.20, 0.24)
 	var inner := Color(0.07, 0.085, 0.09)

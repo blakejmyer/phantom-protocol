@@ -5,7 +5,7 @@ extends Node
 const W := 480.0
 const H := 270.0
 
-var _ride: VanRide
+var _ride: CityFlyover
 var _c: Control
 var _menu: MenuList
 var _sub: MenuList = null
@@ -22,7 +22,7 @@ var _shots := [
 
 
 func _ready() -> void:
-	_ride = VanRide.new()
+	_ride = CityFlyover.new()
 	add_child(_ride)
 	var layer := CanvasLayer.new()
 	layer.layer = 10
@@ -137,9 +137,11 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	# vignette bands so text always reads over the scene
-	_c.draw_rect(Rect2(0, 0, W, H), Color(0.02, 0.04, 0.04, 0.35))
-	_c.draw_rect(Rect2(0, 0, W, 30), Color(0, 0, 0, 0.6))
-	_c.draw_rect(Rect2(0, H - 24, W, 24), Color(0, 0, 0, 0.6))
+	_c.draw_rect(Rect2(0, 0, W, 22), Color(0, 0, 0, 0.55))
+	_c.draw_rect(Rect2(0, H - 24, W, 24), Color(0, 0, 0, 0.55))
+	if _mode == "main" or _mode == "confirm":
+		# a soft plate behind the logo so it reads over a bright sky
+		_c.draw_rect(Rect2(18, 44, 220, 100), Color(0.02, 0.05, 0.06, 0.55))
 	if _mode == "main" or _mode == "confirm":
 		_draw_logo()
 	match _mode:
@@ -171,7 +173,7 @@ func _draw_logo() -> void:
 	G.draw_text(_c, Vector2(28, y + 30), "PROTOCOL", G.C_TEXT, 0, 32)
 	_c.draw_rect(Rect2(28, y + 66, 196, 1), G.C_AMBER)
 	G.draw_text(_c, Vector2(28, y + 70), "ファントム・プロトコル", G.C_DIM)
-	G.draw_text(_c, Vector2(W - 28, 8), "TACTICAL STEALTH OPERATION", Color(G.C_DIM, 0.8), 2)
+	G.draw_text(_c, Vector2(W - 10, 3), "TACTICAL STEALTH OPERATION", Color(G.C_TEXT, 0.8), 2)
 
 
 func _draw_archive() -> void:
