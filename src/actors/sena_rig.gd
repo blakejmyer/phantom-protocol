@@ -37,7 +37,6 @@ var _src: ShaderMaterial          # the owner's actor material, mirrored every f
 var _pistol: Node3D
 var _clip := ""
 var _last_pos := Vector3.ZERO
-var _wind := Vector3.ZERO
 
 
 ## material: the owner's actor material, if any. Its light, camo, flash and
@@ -69,9 +68,6 @@ func _build_rig(look_name: String) -> void:
 	material.set_shader_parameter("tint", Vector3(1.12, 1.12, 1.12))
 	var st: Color = SUIT_TINT.get(look_name, Color.WHITE)
 	material.set_shader_parameter("suit", Vector3(st.r, st.g, st.b))
-	# hair sways from the tips of the lock strip of the atlas (units are the FBX's centimetres)
-	material.set_shader_parameter("sway", 0.0005)
-	material.set_shader_parameter("sway_rect", Vector4(160.0 / 256.0, 0.0, 192.0 / 256.0, 64.0 / 256.0))
 	if _src and _src.next_pass:
 		material.next_pass = _src.next_pass       # the see-through-walls outline
 	for i in mesh.mesh.get_surface_count():
@@ -130,7 +126,16 @@ func _build_weapons() -> void:
 	var want := Basis(Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 1, 0))
 	grip.basis = (rest.inverse() * want).scaled(Vector3.ONE * 0.01)
 	grip.position = rest.inverse() * Vector3(-0.0009, -0.0002, 0.0003)
-	var wmat: Material = _src if _src else material
+	var wmat: Material = _src
+	if wmat == null:
+		# no owner (previews): weapons still want the prop atlas, not her texture
+		var am := ShaderMaterial.new()
+		am.shader = load("res://shaders/actor.gdshader")
+		am.set_shader_parameter("atlas", Tex.texture)
+		am.set_shader_parameter("tint", Vector3(1.2, 1.2, 1.2))
+		am.set_shader_parameter("fog_near", 90.0)
+		am.set_shader_parameter("fog_far", 100.0)
+		wmat = am
 	var white := Tex.uv("white")
 	var dark := Color(0.06, 0.065, 0.07)
 	var mb := MeshBuf.new()
@@ -259,16 +264,7 @@ func animate(dt: float) -> void:
 		player.advance(dt * speed)
 	# the sidearm stays holstered (hidden) unless it is up, as with the box figure's low carry
 	_pistol.visible = not _rifle.visible and (hold_gun or pose == "")
-	# hair: pushed back by her own movement, plus whatever wind the owner sets
-	var here := global_position
-	var vel := (here - _last_pos) / maxf(dt, 0.001)
-	_last_pos = here
-	if vel.length() > 30.0:
-		vel = Vector3.ZERO           # a teleport, not a gust
-	var local := global_transform.basis.inverse() * (-vel * 0.045 + wind)
-	# the mesh's own frame faces +Z where she faces +X
-	_wind = _wind.lerp(Vector3(-local.z, local.y, local.x), 1.0 - exp(-dt * 7.0))
-	material.set_shader_parameter("wind", _wind.limit_length(0.45) * 0.01)
+	_secondary(dt)
 	if _src:
 		for p in PARAMS:
 			var v: Variant = _src.get_shader_parameter(p)
@@ -276,5 +272,46 @@ func animate(dt: float) -> void:
 				material.set_shader_parameter(p, v)
 
 
-## World-space wind on her hair, in metres (an open van door, a rooftop).
+## World-space wind on her hair and jacket, roughly metres per second
+## (an open van door at speed is about 12).
 var wind := Vector3.ZERO
+var _hair := Vector3.ZERO      # where each spring has swung to, in her own frame, metres
+var _hair_v := Vector3.ZERO
+var _cloth := Vector3.ZERO
+var _cloth_v := Vector3.ZERO
+var _last_yaw := 0.0
+var _last_vel := Vector3.ZERO
+
+
+## Hair and jacket as two damped springs. Each is dragged behind her when she
+## moves, thrown outward when she turns, kicked when she stops or starts, and
+## leant on by the wind; the shader bends the mesh to follow.
+func _secondary(dt: float) -> void:
+	dt = minf(dt, 0.05)
+	var here := global_position
+	var vel := (here - _last_pos) / maxf(dt, 0.001)
+	_last_pos = here
+	if vel.length() > 40.0:
+		vel = Vector3.ZERO            # a teleport, not a gust
+	var inv := global_transform.basis.orthonormalized().inverse()
+	var yaw := global_rotation.y
+	var spin := angle_difference(_last_yaw, yaw) / maxf(dt, 0.001)
+	_last_yaw = yaw
+	var accel := ((vel - _last_vel) / maxf(dt, 0.001)).limit_length(60.0)
+	_last_vel = vel
+	# the air she feels: wind, less her own motion
+	var air := inv * (wind - vel)
+	var kick := inv * (-accel)
+	var swing := Vector3(0, 0, clampf(spin, -12.0, 12.0))      # turning throws things sideways
+	var hair_goal := (air * 0.011 + swing * 0.006).limit_length(0.13)
+	var cloth_goal := (air * 0.007 + swing * 0.004).limit_length(0.09)
+	_hair_v += ((hair_goal - _hair) * 120.0 - _hair_v * 7.0 + kick * 0.010) * dt
+	_hair += _hair_v * dt
+	_cloth_v += ((cloth_goal - _cloth) * 80.0 - _cloth_v * 6.0 + kick * 0.006) * dt
+	_cloth += _cloth_v * dt
+	_hair = _hair.limit_length(0.18)
+	_cloth = _cloth.limit_length(0.12)
+	# her frame faces +X; the mesh's own frame faces +Z, in the FBX's centimetres
+	material.set_shader_parameter("hair_push", Vector3(-_hair.z, _hair.y, _hair.x) * 0.01)
+	material.set_shader_parameter("cloth_push", Vector3(-_cloth.z, _cloth.y, _cloth.x) * 0.01)
+	material.set_shader_parameter("flutter", clampf(air.length() / 12.0, 0.0, 1.0))
