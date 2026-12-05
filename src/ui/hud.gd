@@ -75,7 +75,7 @@ func toast(text: String) -> void:
 
 func hint(key: String) -> void:
 	_hint = Story.hint(key)
-	_hint_t = 9.0
+	_hint_t = 6.0
 
 
 func radio(id: String) -> void:
@@ -97,7 +97,7 @@ func _next_radio() -> void:
 
 
 func show_objective(time_s := 5.0, is_new := false) -> void:
-	_obj_t = time_s
+	_obj_t = minf(time_s, 3.5)
 	_obj_new = is_new
 
 
@@ -215,7 +215,7 @@ func _process(delta: float) -> void:
 		return
 	if _obj_t > 0.0:
 		_obj_t -= delta
-	if _hint_t > 0.0:
+	if _hint_t > 0.0 and not (_radio_t > 0.0 and not _radio.is_empty()):
 		_hint_t -= delta
 	if _shard_t > 0.0:
 		_shard_t -= delta
@@ -333,9 +333,8 @@ func _draw_weapon(p: Player) -> void:
 	# suit pattern and how well it is working here
 	var idx := int(round((1.0 - p.suit_k) * 100.0))
 	var sc := G.C_TEAL if idx > 10 else (G.C_RED if idx < -10 else G.C_DIM)
-	G.draw_panel(c, Rect2(336, 208, 138, 16), G.C_PANEL, G.C_LINE, 0.8)
-	G.draw_text(c, Vector2(342, 208), "SUIT " + String(Player.SUITS[p.suit]["name"]), Color("f0863a") if p.suit == 0 else G.C_TEXT)
-	G.draw_text(c, Vector2(468, 208), "%+d%%" % idx if p.suit != 0 else "--", sc, 2)
+	if p.suit != 0:
+		G.draw_text(c, Vector2(468, 208), "%s %+d%%" % [String(Player.SUITS[p.suit]["name"]), idx], sc, 2)
 	if p.kit["camo"]:
 		G.draw_text(c, Vector2(392, 245), "HAZE", Color.WHITE if p.camo else (G.C_TEAL if p.energy >= Player.CAMO_MIN else G.C_DIM))
 	if p.kit["dive"]:
@@ -379,14 +378,14 @@ func _draw_objective() -> void:
 		return
 	var a := clampf(_obj_t / 0.5, 0.0, 1.0)
 	var lines := G.wrap(String(o["text"]), 330.0)
-	var hh := 22.0 + lines.size() * 16.0
-	var r := Rect2(8, 38, 348, hh)
-	c.draw_rect(r, Color(G.C_BG, 0.82 * a))
+	var hh := 4.0 + lines.size() * 16.0
+	var wmax := 0.0
+	for l in lines:
+		wmax = maxf(wmax, G.text_w(l))
+	c.draw_rect(Rect2(8, 38, wmax + 18, hh), Color(G.C_BG, 0.82 * a))
 	c.draw_rect(Rect2(8, 38, 2, hh), Color(G.C_AMBER, a))
-	var tag := "NEW OBJECTIVE" if _obj_new else "OBJECTIVE"
-	G.draw_text(c, Vector2(16, 39), tag, Color(G.C_AMBER if _obj_new else G.C_DIM, a))
 	for i in lines.size():
-		G.draw_text(c, Vector2(16, 56 + i * 16), lines[i], Color(G.C_TEXT, a))
+		G.draw_text(c, Vector2(16, 39 + i * 16), lines[i], Color(G.C_AMBER if _obj_new else G.C_TEXT, a))
 
 
 ## Reticle for over-the-shoulder aiming, placed where the shot will land.
@@ -459,13 +458,13 @@ func _draw_radio() -> void:
 
 
 func _draw_hint() -> void:
-	if _hint_t <= 0.0 or _hint == "":
+	# one message at a time: a hint waits for the radio to finish
+	if _hint_t <= 0.0 or _hint == "" or (_radio_t > 0.0 and not _radio.is_empty()):
 		return
 	var a := clampf(_hint_t / 0.6, 0.0, 1.0)
 	var lines := G.wrap(_hint, 330.0)
 	var hh := 8.0 + lines.size() * 16.0
-	# sit above the radio subtitle box when a call is on screen
-	var y0 := (200.0 if (_radio_t > 0.0 and not _radio.is_empty()) else 216.0) - hh
+	var y0 := 222.0 - hh
 	var r := Rect2(70, y0, 340, hh)
 	c.draw_rect(r, Color(G.C_BG, 0.86 * a))
 	c.draw_rect(Rect2(r.position + Vector2(0.5, 0.5), r.size - Vector2(1, 1)), Color(G.C_TEAL, a), false, 1.0)

@@ -11,6 +11,8 @@ var _menu: MenuList
 var _sub: MenuList = null
 var _mode := "main"     # main | stages | archive | options | confirm
 var _t := 0.0
+var _zoom_t := 0.0
+var _zoom_then := Callable()
 var _shot := 0
 var _shot_t := 0.0
 var _archive_sel := 0
@@ -53,13 +55,14 @@ func _build_main() -> void:
 	_menu = MenuList.new()
 	if _has_progress():
 		_menu.add("CONTINUE", func() -> void:
-			G.flow = {"stage": int(G.save["unlocked"]), "story": true}
-			G.to_hub(int(G.save["unlocked"])))
+			_zoom(func() -> void:
+				G.flow = {"stage": int(G.save["unlocked"]), "story": true}
+				G.to_hub(int(G.save["unlocked"]), false, _take_city())))
 	_menu.add("NEW GAME", func() -> void:
 		if _has_progress():
 			_confirm_new()
 		else:
-			G.new_game())
+			_zoom(func() -> void: G.new_game(_take_city())))
 	if _has_progress():
 		_menu.add("STAGE SELECT", _open_stages)
 	_menu.add("VR MISSIONS", _open_vr)
@@ -76,9 +79,26 @@ func _confirm_new() -> void:
 	_mode = "confirm"
 	_sub = MenuList.new()
 	_sub.title = "START OVER? STAGE RECORDS ARE KEPT."
-	_sub.add("BEGIN A NEW GAME", func() -> void: G.new_game())
+	_sub.add("BEGIN A NEW GAME", func() -> void: _zoom(func() -> void: G.new_game(_take_city())))
 	_sub.add("CANCEL", _build_main)
 	_sub.on_back = _build_main
+
+
+## Push in on the van, then run `then` (which swaps to the hub without a cut).
+func _zoom(then: Callable) -> void:
+	_mode = "zoom"
+	_sub = null
+	_zoom_t = 0.0
+	_zoom_then = then
+	_ride.close = true
+	Snd.play("ui_ok", -4.0)
+
+
+func _take_city() -> Node:
+	var c := _ride
+	remove_child(c)
+	_ride = null
+	return c
 
 
 func _open_vr() -> void:
@@ -118,6 +138,15 @@ func _process(delta: float) -> void:
 	_c.queue_redraw()
 	if G.main.is_fading():
 		return
+	if G.debug.has("newgame") and _mode == "main" and _t > 2.0:
+		_zoom(func() -> void: G.new_game(_take_city()))    # debug: exercise the push-in
+	if _mode == "zoom":
+		_zoom_t += delta
+		if _zoom_t > (0.3 if G.debug.has("campaign") else 2.6) and _zoom_then.is_valid():
+			var f := _zoom_then
+			_zoom_then = Callable()
+			f.call()
+		return
 	if _mode == "archive":
 		var ids := Story.SHARDS.keys()
 		if Input.is_action_just_pressed("menu_down"):
@@ -136,6 +165,12 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
+	if _mode == "zoom":
+		# everything slides away as the camera goes in
+		var a := clampf(1.0 - _zoom_t / 0.6, 0.0, 1.0)
+		_c.draw_rect(Rect2(0, 0, W, 22), Color(0, 0, 0, 0.55 * a))
+		_c.draw_rect(Rect2(0, H - 24, W, 24), Color(0, 0, 0, 0.55 * a))
+		return
 	# vignette bands so text always reads over the scene
 	_c.draw_rect(Rect2(0, 0, W, 22), Color(0, 0, 0, 0.55))
 	_c.draw_rect(Rect2(0, H - 24, W, 24), Color(0, 0, 0, 0.55))

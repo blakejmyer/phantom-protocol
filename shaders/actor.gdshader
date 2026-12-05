@@ -12,7 +12,8 @@ uniform float fog_far = 46.0;
 uniform float flash = 0.0;
 uniform float camo = 0.0;     // 0 visible .. 1 cloaked
 uniform float shimmer = 0.0;  // iridescent burst while the cloak engages
-uniform float fade = 1.0;     // screen-door opacity
+uniform float fade = 1.0;
+uniform float wobble_scale = 1.0;  // 0 for far scenery, where vertex snap reads as flicker     // screen-door opacity
 
 varying vec3 v_light;
 varying float v_fog;
@@ -34,7 +35,7 @@ void vertex() {
 	vec4 clip = PROJECTION_MATRIX * view;
 	vec2 grid = vec2(240.0, 135.0);
 	vec2 s = floor(clip.xy / clip.w * grid + 0.5) / grid;
-	clip.xy = mix(clip.xy, s * clip.w, ps1_wobble);
+	clip.xy = mix(clip.xy, s * clip.w, ps1_wobble * wobble_scale);
 	POSITION = clip;
 	v_fog = clamp((-view.z - fog_near) / (fog_far - fog_near), 0.0, 1.0);
 }

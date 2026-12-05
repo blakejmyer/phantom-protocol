@@ -185,6 +185,16 @@ func change_scene(node: Node, fade := 0.35) -> void:
 		_fade_state = 1
 
 
+## Swap scenes on the spot, with no fade (the two share what is on screen).
+func cut_to(node: Node) -> void:
+	if _next and _next != node and is_instance_valid(_next):
+		_next.queue_free()
+	_next = node
+	_swap()
+	_fade_state = 0
+	_fade_rect.color.a = 0.0
+
+
 func _swap() -> void:
 	if scene and is_instance_valid(scene):
 		scene.queue_free()

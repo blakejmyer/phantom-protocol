@@ -19,6 +19,7 @@ var _t := 0.0
 var _st := 0.0
 var _data := {}
 var _line := ""
+var _face: Portrait
 
 # ---- pursuit
 var hull := 100.0
@@ -49,10 +50,19 @@ func setup(stage_id: Variant, as_drill: Variant = false) -> void:
 	drill = as_drill is bool and as_drill
 
 
+func adopt(city: Node) -> void:
+	_city = city
+
+
 func _ready() -> void:
 	_data = Stages.get_data(maxi(id, 1)) if not drill else {}
-	_city = CityFlyover.new()
+	if _city == null:
+		_city = CityFlyover.new()
 	add_child(_city)
+	_city.close = true
+	_face = Portrait.new()
+	add_child(_face)
+	_face.set_look("moth")
 	var layer := CanvasLayer.new()
 	layer.layer = 10
 	add_child(layer)
@@ -67,9 +77,9 @@ func _ready() -> void:
 	Snd.music("briefing", "", "")
 	var tg: Dictionary = _data.get("target", {})
 	if id >= G.STAGE_COUNT:
-		_line = "No face this time. The last mark is KAGAMI itself, under the bay."
+		_line = "No face this time. It is KAGAMI itself."
 	else:
-		_line = "Got a name. %s. %s. Say the word and I'll put you at the door." % [tg.get("name", "Unknown"), tg.get("role", "")]
+		_line = "Got a name. %s." % tg.get("name", "Unknown")
 	_build_menu()
 	var skip := G.debug.has("bot") or G.debug.has("campaign")
 	var due: bool = drill or (G.flow.get("story", true) and AMBUSH_BEFORE.has(id) and not G.ambushed.has(id))
@@ -91,10 +101,7 @@ func _build_menu() -> void:
 	_menu.add("SUIT", Callable(), func() -> String: return String(Player.SUITS[G.suit]["name"]), func(d: int) -> void:
 		G.suit = posmod(G.suit + d, Player.SUITS.size())
 		Snd.play("cloth", -5.0, 1.3))
-	_menu.add("PURSUIT DRILL", func() -> void:
-		drill = true
-		_begin_pursuit())
-	_menu.add("BACK TO TITLE", func() -> void: G.to_title())
+	_menu.add("TITLE", func() -> void: G.to_title())
 
 
 # ----------------------------------------------------------------- pursuit --
@@ -150,6 +157,7 @@ func _back_to_menu() -> void:
 	_city = CityFlyover.new()
 	add_child(_city)
 	move_child(_city, 0)
+	_city.close = true
 	drill = false
 	_state = "menu"
 
@@ -443,7 +451,8 @@ func _process(delta: float) -> void:
 		return
 	match _state:
 		"menu":
-			_menu.update(delta)
+			if _t > 3.4:
+				_menu.update(delta)
 		"warn":
 			if _st > 2.2:
 				_state = "fight"
@@ -476,38 +485,32 @@ func _draw() -> void:
 
 
 func _draw_menu() -> void:
-	_c.draw_rect(Rect2(0, 0, W, 24), Color(0, 0, 0, 0.6))
-	_c.draw_rect(Rect2(0, H - 24, W, 24), Color(0, 0, 0, 0.6))
-	G.draw_text(_c, Vector2(10, 4), "OFFICE SEVEN - MOBILE UNIT", G.C_DIM)
-	G.draw_text(_c, Vector2(W - 10, 4), "TOKYO  2041", G.C_DIM, 2)
-	# target card
+	# nothing appears until the camera has settled on the van
+	var a := clampf((_t - 1.6) / 0.6, 0.0, 1.0)
+	if a <= 0.0:
+		return
 	var tg: Dictionary = _data.get("target", {})
-	var r := Rect2(254, 28, 214, 128)
-	G.draw_panel(_c, r, G.C_PANEL, G.C_AMBER, 0.9)
-	if fmod(_t, 1.2) < 0.9:
-		G.draw_text(_c, r.position + Vector2(10, 4), "TARGET IDENTIFIED", G.C_AMBER)
-	_c.draw_rect(Rect2(r.position + Vector2(10, 22), Vector2(r.size.x - 20, 1)), G.C_LINE)
-	G.draw_text(_c, r.position + Vector2(10, 25), String(tg.get("name", "UNKNOWN")).to_upper(), G.C_TEXT)
-	var lines := G.wrap(String(tg.get("role", "")), r.size.x - 20)
-	for i in mini(lines.size(), 3):
-		G.draw_text(_c, r.position + Vector2(10, 42 + i * 15), lines[i], G.C_DIM)
-	G.draw_text(_c, r.position + Vector2(10, 92), "OP %d  %s" % [id, String(Stages.TITLES[id])], G.C_TEAL)
-	var place := G.wrap(String(_data.get("place", "")), r.size.x - 20)
-	if not place.is_empty():
-		G.draw_text(_c, r.position + Vector2(10, 108), place[0], G.C_DIM)
-	# rules of the job
-	G.draw_panel(_c, Rect2(254, 159, 214, 18), G.C_PANEL, G.C_LINE, 0.85)
-	G.draw_text(_c, Vector2(262, 160), "ALIVE +800", G.C_TEAL)
-	G.draw_text(_c, Vector2(460, 160), "DEAD -1500", G.C_RED, 2)
-	G.draw_panel(_c, Rect2(254, 180, 214, 66), G.C_PANEL, G.C_LINE, 0.9)
-	_menu.draw(_c, Vector2(270, 181), 186, 16)
-	# Moth on the internal channel
-	var shown := _line.substr(0, int(_t * 38.0))
-	var wl := G.wrap("MOTH: " + shown, 236.0)
-	G.draw_panel(_c, Rect2(8, H - 24 - 8 - wl.size() * 14.0 - 6, 242, wl.size() * 14.0 + 8), G.C_PANEL, G.C_LINE, 0.85)
-	for i in wl.size():
-		G.draw_text(_c, Vector2(14, H - 24 - 8 - wl.size() * 14.0 - 4 + i * 14.0), wl[i], Color("9bd08a") if i == 0 else G.C_TEXT)
-	G.draw_text(_c, Vector2(8, H - 20), "%s SELECT   %s %s SUIT" % [G.glyph("menu_ok"), "A" if not G.pad else "D-L", "D" if not G.pad else "D-R"], G.C_DIM)
+	# Moth chimes in, bottom left, with his face
+	var said := _line.substr(0, int(maxf(_t - 2.0, 0.0) * 34.0))
+	G.draw_panel(_c, Rect2(8, 214, 250, 46), G.C_PANEL, G.C_LINE, 0.85 * a)
+	var pr := Rect2(12, 218, 32, 38)
+	_c.draw_texture_rect_region(_face.get_texture(), pr, Rect2(8, 4, 44, 52), Color(1, 1, 1, a))
+	_c.draw_rect(pr, Color(G.C_LINE, a), false, 1.0)
+	_face.talking = said.length() < _line.length() and _t > 2.0
+	G.draw_text(_c, Vector2(50, 216), "MOTH", Color(Color("9bd08a"), a))
+	var wl := G.wrap(said, 200.0)
+	for i in mini(wl.size(), 2):
+		G.draw_text(_c, Vector2(50, 230 + i * 14), wl[i], Color(G.C_TEXT, a))
+	# target card and the two things you can do, bottom right
+	if _t < 3.4:
+		return
+	var b := clampf((_t - 3.4) / 0.5, 0.0, 1.0)
+	var r := Rect2(292, 176, 180, 84)
+	G.draw_panel(_c, r, G.C_PANEL, G.C_AMBER, 0.88 * b)
+	G.draw_text(_c, r.position + Vector2(8, 2), String(tg.get("name", "UNKNOWN")).to_upper(), Color(G.C_AMBER, b))
+	G.draw_text(_c, r.position + Vector2(8, 17), "OP %d  %s" % [id, String(Stages.TITLES[id])], Color(G.C_DIM, b))
+	_c.draw_rect(Rect2(r.position + Vector2(8, 35), Vector2(r.size.x - 16, 1)), Color(G.C_LINE, b))
+	_menu.draw(_c, r.position + Vector2(14, 36), r.size.x - 28, 15)
 
 
 func _draw_fight() -> void:

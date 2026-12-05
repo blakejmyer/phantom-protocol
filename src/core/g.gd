@@ -337,21 +337,24 @@ func to_title() -> void:
 	goto(load("res://src/ui/title.gd").new())
 
 
-func new_game() -> void:
+func new_game(city: Node = null) -> void:
 	flow = {"stage": 1, "story": true}
 	save["seen_intro"] = true
 	save_all()
-	var cs: Node = load("res://src/ui/cutscene.gd").new()
-	cs.setup("prologue", func() -> void: to_hub(1))
-	goto(cs)
+	to_hub(1, false, city)
 
 
 ## The van between missions. `drill` runs the pursuit as a stand-alone exercise.
-func to_hub(stage_id: int, drill := false) -> void:
+func to_hub(stage_id: int, drill := false, city: Node = null) -> void:
 	flow["stage"] = stage_id
 	var h: Node = load("res://src/ui/hub.gd").new()
 	h.setup(stage_id, drill)
-	goto(h)
+	if city:
+		# the title hands its skyline over so the camera never cuts
+		h.adopt(city)
+		main.cut_to(h)
+	else:
+		goto(h)
 
 
 func to_briefing(stage_id: int) -> void:

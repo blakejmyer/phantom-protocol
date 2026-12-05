@@ -19,9 +19,8 @@ soundtrack and effects are synthesised by the scripts in `tools/audio`.
 - **Stealth first**: guards patrol, hear, investigate, find bodies, call it in
   and search. Vision cones are drawn on the floor. Cameras, laser gates,
   searchlights, drones and turrets fill in the rest.
-- **Takedowns**: choke a guard out, drop him with the shock tool, or use the
-  laser knife. Only the knife kills. The unconscious wake up, so carry bodies
-  out of sight or stow them in lockers.
+- **Takedowns**: choke a guard out, or shoot. The unconscious wake up, so
+  carry bodies out of sight or stow them in lockers.
 - **The van**: the crew's mobile unit is the hub. Moth names a target, you pick
   a suit and deploy. Some nights the van is followed, and you fight from the
   roof hatch while steering through traffic.
@@ -49,8 +48,6 @@ soundtrack and effects are synthesised by the scripts in `tools/audio`.
 | Crouch, or roll while running | C or Ctrl | Circle |
 | Interact, carry or drop a body | E | Cross |
 | Next to a guard: choke (tap) | E | Cross |
-| Next to a guard: laser knife (kills) | Q | Square |
-| Next to a guard: shock tool | Space | Triangle |
 | Knock on a wall (lure) | Q | Square |
 | Silencer on / off | X | D-pad up |
 | Suit pattern: next / previous | Z / B | D-pad right / left |

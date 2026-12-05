@@ -226,13 +226,10 @@ func tick(dt: float, control: bool) -> void:
 		_act_cd = maxf(_act_cd - dt, 0.0)
 		if Input.is_action_just_pressed("interact") and _act_cd <= 0.0:
 			_interact()
-		if Input.is_action_just_pressed("knock") and td:
-			_strike(prompt["node"], "knife")
-		elif Input.is_action_just_pressed("knock") and _knock_cd <= 0.0 and carried == null:
+		# takedowns are the choke (interact) or the gun; nothing else for now
+		if Input.is_action_just_pressed("knock") and _knock_cd <= 0.0 and carried == null and not td:
 			_knock()
-		if Input.is_action_just_pressed("camo") and td:
-			_strike(prompt["node"], "shock")
-		elif Input.is_action_just_pressed("camo"):
+		if Input.is_action_just_pressed("camo"):
 			_toggle_camo()
 		if Input.is_action_just_pressed("heal"):
 			_heal()
@@ -384,7 +381,7 @@ func _find_prompt() -> void:
 		return
 	if best:
 		prompt = {"kind": "takedown", "node": best, "action": "interact",
-			"text": "CHOKE (TAP)   %s KNIFE   %s SHOCK" % [G.glyph("knock"), G.glyph("camo")]}
+			"text": "CHOKE"}
 		return
 	# a body on the floor can be picked up and moved
 	var body: Guard = null

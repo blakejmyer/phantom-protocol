@@ -19,6 +19,8 @@ var _rng := RandomNumberGenerator.new()
 var _paths: Array = []      # {"pts": PackedVector3Array, "len": PackedFloat32Array, "total": float, "closed": bool, "half": float}
 var _cars: Array = []       # {"node", "path", "d", "v", "off"}
 var _van_d := 0.0
+var close := false          # hold a near view of the van instead of cutting between shots
+var _close_k := 0.0
 var _shot := -1
 var _shot_t := 0.0
 var _w := Rect2()
@@ -46,14 +48,16 @@ func _ready() -> void:
 	we.environment = env
 	add_child(we)
 	cam = Camera3D.new()
-	cam.near = 2.0
-	cam.far = 1400.0
+	cam.near = 6.0
+	cam.far = 1200.0
 	add_child(cam)
 	cam.current = true
 	_mat = VanRide.mat(Vector3(1.12, 1.10, 1.04), 260.0, 900.0)
 	_mat.set_shader_parameter("fog_color", HAZE)
 	_car_mat = VanRide.mat(Vector3(1.15, 1.13, 1.08), 260.0, 900.0)
 	_car_mat.set_shader_parameter("fog_color", HAZE)
+	_mat.set_shader_parameter("wobble_scale", 0.0)
+	_car_mat.set_shader_parameter("wobble_scale", 0.0)
 	_make_paths()
 	_build_city()
 	_build_roads()
@@ -145,15 +149,15 @@ func _build_city() -> void:
 	var paint := _c(Color(0.88, 0.88, 0.84))
 	var gx := -EXTENT
 	while gx <= EXTENT:
-		mb.top(Vector3(gx - 4.0, 0.0, -EXTENT), Vector3(gx + 4.0, 0.03, EXTENT), _w, road)
-		mb.top(Vector3(-EXTENT, 0.0, gx - 4.0), Vector3(EXTENT, 0.03, gx + 4.0), _w, road)
+		mb.top(Vector3(gx - 4.0, 0.0, -EXTENT), Vector3(gx + 4.0, 0.30, EXTENT), _w, road)
+		mb.top(Vector3(-EXTENT, 0.0, gx - 4.0), Vector3(EXTENT, 0.32, gx + 4.0), _w, road)
 		var s := -EXTENT
 		while s < EXTENT:
-			mb.top(Vector3(gx - 0.12, 0.0, s + 6.0), Vector3(gx + 0.12, 0.06, s + CELL - 6.0), _w, paint)
-			mb.top(Vector3(s + 6.0, 0.0, gx - 0.12), Vector3(s + CELL - 6.0, 0.06, gx + 0.12), _w, paint)
+			mb.top(Vector3(gx - 0.12, 0.0, s + 6.0), Vector3(gx + 0.12, 0.75, s + CELL - 6.0), _w, paint)
+			mb.top(Vector3(s + 6.0, 0.0, gx - 0.12), Vector3(s + CELL - 6.0, 0.75, gx + 0.12), _w, paint)
 			for k in 5:
-				mb.top(Vector3(gx - 3.4 + k * 1.5, 0.0, s + 4.4), Vector3(gx - 2.7 + k * 1.5, 0.06, s + 6.0), _w, paint)
-				mb.top(Vector3(s + 4.4, 0.0, gx - 3.4 + k * 1.5), Vector3(s + 6.0, 0.06, gx - 2.7 + k * 1.5), _w, paint)
+				mb.top(Vector3(gx - 3.4 + k * 1.5, 0.0, s + 4.4), Vector3(gx - 2.7 + k * 1.5, 0.75, s + 6.0), _w, paint)
+				mb.top(Vector3(s + 4.4, 0.0, gx - 3.4 + k * 1.5), Vector3(s + 6.0, 0.75, gx - 2.7 + k * 1.5), _w, paint)
 			s += CELL
 		gx += CELL
 	# buildings: one or two to a block, wherever no expressway passes
@@ -289,12 +293,12 @@ func _build_roads() -> void:
 					_quad(mb, a0 + rise - out * 0.3, a1 + rise - out * 0.3, a1 - out * 0.3, a0 - out * 0.3, -out, wall)
 					_quad(mb, a0 + rise, a1 + rise, a1 + rise - out * 0.3, a0 + rise - out * 0.3, up, wall)
 					# solid edge line
-					var e0 := a0 - out * 0.75 + Vector3(0, 0.03, 0)
-					var e1 := a1 - out * 0.75 + Vector3(0, 0.03, 0)
+					var e0 := a0 - out * 0.75 + Vector3(0, 0.22, 0)
+					var e1 := a1 - out * 0.75 + Vector3(0, 0.22, 0)
 					_quad(mb, e0, e1, e1 - out * 0.16, e0 - out * 0.16, up, paint)
 				# broken centre line, two dashes in five
 				if i % 5 < 2:
-					var lift := Vector3(0, 0.03, 0)
+					var lift := Vector3(0, 0.22, 0)
 					_quad(mb, p0 - s0 * 0.09 + lift, p0 + s0 * 0.09 + lift, p + side * 0.09 + lift, p - side * 0.09 + lift, up, paint)
 				# piers
 				if i % 9 == 0:
@@ -362,7 +366,7 @@ func _update(dt: float) -> void:
 		car["d"] += car["v"] * dt
 		_ride(car["node"], car["path"], car["d"], car["off"])
 	var shot: Dictionary = _shots[_shot]
-	if _shot_t > float(shot["time"]):
+	if _shot_t > float(shot["time"]) and not close and _close_k <= 0.0:
 		_next_shot()
 		shot = _shots[_shot]
 	var vp := van.position
@@ -390,3 +394,17 @@ func _update(dt: float) -> void:
 				look = Vector3(vp.x * 0.35, 20.0, vp.z * 0.35 - 30.0)
 	cam.fov = float(shot["fov"])
 	cam.look_at(look)
+	# the push-in: ease from whatever the shot was to a view riding behind the van
+	_close_k = move_toward(_close_k, 1.0 if close else 0.0, dt / 2.4)
+	if _close_k > 0.0:
+		var e := _close_k * _close_k * (3.0 - 2.0 * _close_k)
+		var here: Array = _at(main, _van_d)
+		var f: Vector3 = here[1]
+		var side := Vector3(-f.z, 0, f.x)
+		var near_pos := vp - f * 17.0 + side * 6.5 + Vector3(0, 7.5, 0)
+		var far_tf := cam.global_transform
+		cam.position = near_pos
+		cam.look_at(vp + f * 5.0 + Vector3(0, 1.6, 0))
+		var near_tf := cam.global_transform
+		cam.global_transform = far_tf.interpolate_with(near_tf, e)
+		cam.fov = lerpf(float(shot["fov"]), 34.0, e)

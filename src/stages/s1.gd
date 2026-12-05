@@ -225,8 +225,8 @@ const DATA := {
 		{"at": [31, 3], "kind": "shard", "id": "1b"},
 	],
 	"objectives": [
-		{"id": "plaza", "text": "Go through the market and over the crossing to the Hoshikawa building", "at": "alley_mouth", "kind": "reach", "r": 3.5},
-		{"id": "door", "text": "Dive the lock on the service door in the side alley", "at": "port_stand", "kind": "flag", "dive": "port"},
+		{"id": "plaza", "text": "Cross the street to the Hoshikawa building", "at": "alley_mouth", "kind": "reach", "r": 3.5},
+		{"id": "door", "text": "Dive the service door lock in the west alley", "at": "port_stand", "kind": "flag", "dive": "port"},
 		{"id": "lift", "text": "Ride the service lift to the executive floor", "at": "lift", "kind": "terminal"},
 		{"id": "ghost", "text": "Ghost-hack Director Hoshikawa", "at": "ceo_stand", "kind": "flag", "dive": "ceo"},
 		{"id": "exit", "text": "Reach the terrace and step off", "at": "jump", "kind": "exit"},
@@ -410,9 +410,8 @@ const DATA := {
 		[[42, 35], "cable", [50, 39], 3.4],
 	],
 	"events": [
-		{"on": "start", "do": [["radio", "s1_start"], ["hint", "crowd"]]},
-		{"on": "near:market:5", "do": [["hint", "move"]]},
-		{"on": "near:crossing:4", "do": [["hint", "street"]]},
+		{"on": "start", "do": [["radio", "s1_start"], ["hint", "move"]]},
+		{"on": "near:crossing:5", "do": [["hint", "crowd"]]},
 		{"on": "obj:plaza", "do": [["radio", "s1_alley"], ["hint", "camo"], ["checkpoint"]]},
 		{"on": "near:port_stand:3", "do": [["hint", "dive"]]},
 		{"on": "obj:door", "do": [["checkpoint"], ["hint", "takedown"]]},

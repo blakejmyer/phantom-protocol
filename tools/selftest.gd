@@ -88,7 +88,7 @@ func _run_vr() -> void:
 	_freeze(g)
 	_place(g, 1.1, 180.0)
 	await _wait(0.2)
-	_check("takedown prompt offers choke", p.prompt.get("kind", "") == "takedown", str(p.prompt.get("text", "")))
+	_check("takedown prompt offers choke only", p.prompt.get("kind", "") == "takedown" and p.prompt.get("text", "") == "CHOKE", str(p.prompt.get("text", "")))
 	await _tap("interact")
 	await _snap("choke")
 	_check("choke hold starts", p.choking == g and g.held, "held %s" % g.held)
@@ -113,7 +113,7 @@ func _run_vr() -> void:
 	_place(g2, 1.1, 180.0)
 	p.energy = 100.0
 	await _wait(0.8)
-	await _tap("camo")
+	p._strike(g2, "shock")
 	await _wait(0.3)
 	await _snap("shock")
 	await _wait(0.2)
@@ -133,7 +133,7 @@ func _run_vr() -> void:
 	_freeze(g3)
 	_place(g3, 1.1, 180.0)
 	await _wait(0.8)
-	await _tap("knock")
+	p._strike(g3, "knife")
 	await _wait(0.5)
 	_check("knife kills", g3.state == Guard.St.DOWN and g3.dead and stage.stats["kills"] == 1, "kills %d" % stage.stats["kills"])
 	g3._wake_t = 0.2
