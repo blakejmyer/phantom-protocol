@@ -78,9 +78,9 @@ const RADIO := {
 
 	"s4_start": [["oyama", "The clinic above you is real. What is under it is not on any plan. Find their registry."]],
 	"s4_ward": [["sena", "Cradles. Same as the container. They are all breathing."]],
-	"s4_reg": [["moth", "Registry is behind that door. So is a turret. Lab A has a vent that goes around."]],
+	"s4_reg": [["moth", "Registry is behind that door. So is a turret. The side office has a vent that goes around."]],
 	"s4_power": [["moth", "Ward power is cycling. Turrets and beams are asleep for a little while."]],
-	"s4_east": [["moth", "East corridor is a shooting gallery. Storage room has the breaker if you want it dark."]],
+	"s4_east": [["moth", "East corridor is a shooting gallery. The breaker is back in the hub if you want it dark."]],
 	"s4_run": [["oyama", "Shirogane response team is in the building. Pump hall, service lift. Do not stop."]],
 
 	"s5_start": [["oyama", "Kurobe has Ishimine in the lead car. The train does not stop before the yard. Eight minutes."]],
