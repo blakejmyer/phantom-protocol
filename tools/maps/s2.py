@@ -5,88 +5,71 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from build import Stage  # noqa: E402
 
-m = Stage(46, 28)
-m.rect(0, 0, 45, 27, "#")
-m.frame(0, 0, 45, 27, "W")
+m = Stage(36, 22)
+m.rect(0, 0, 35, 21, "#")
+m.frame(0, 0, 35, 21, "W")
 
 # maintenance bay (start)
-m.rect(1, 21, 6, 26, ";")
-m.cells([(1, 21), (2, 21), (6, 26)], "=")
-m.set(7, 24, "D")
-# service corridor
-m.rect(8, 24, 30, 25, ";")
-m.cells([(13, 24), (20, 25), (26, 24)], "=")
-m.set(16, 23, "^")
-# copy room
-m.rect(14, 21, 18, 22, ".")
-m.cells([(14, 21), (18, 21)], "=")
-m.set(16, 20, "D")
-# elevator lobby
-m.rect(31, 21, 38, 26, ":")
-m.cells([(34, 24), (35, 24)], "d")
-m.cells([(32, 22), (37, 22)], "p")
-m.cells([(31, 26), (32, 26)], "s")
-m.set(34, 20, "D")
+m.rect(2, 16, 6, 20, ";")
+m.cells([(2, 16), (3, 16), (6, 20)], "=")
+m.set(7, 17, "D")
+# service corridor, under the office, into the main hall
+m.rect(8, 16, 15, 17, ";")
+m.set(12, 17, "=")
+# security office (keycard, camera grid)
+m.rect(2, 2, 7, 6, ",")
+m.cells([(6, 4), (6, 5)], "d")
+m.set(5, 7, "D")
 # open-plan office
-m.rect(2, 9, 22, 19, ".")
-for y in (11, 12, 15, 16):
-    for (a, b) in ((4, 7), (10, 13), (16, 19)):
+m.rect(2, 8, 14, 14, ".")
+for y in (10, 12):
+    for (a, b) in ((4, 6), (9, 11)):
         m.rect(a, y, b, y, "d")
-m.cells([(2, 19), (22, 9)], "p")
-m.set(23, 14, "D")
-# security office
-m.rect(2, 3, 7, 7, ",")
-m.cells([(6, 5), (6, 6)], "d")
-m.set(5, 8, "D")
-# server archive
-m.rect(9, 3, 22, 7, ";")
-for x in (11, 14, 17, 20):
-    m.rect(x, 4, x, 6, "S")
-m.set(23, 5, "D")
+m.cells([(2, 14), (14, 8)], "p")
+m.set(10, 15, "D")
+m.set(15, 11, "D")
 # main hall
-m.rect(24, 3, 27, 19, ":")
-m.cells([(24, 9), (24, 10), (27, 15), (27, 16)], "s")
-m.cells([(24, 3), (27, 3)], "p")
-# gallery
-m.rect(28, 17, 43, 19, ":")
-m.cells([(31, 17), (38, 19)], "p")
-m.cells([(41, 17), (42, 17)], "s")
-# executive wing
-m.rect(29, 3, 36, 15, ".")
-m.frame(31, 9, 35, 13, "G")
-m.rect(32, 10, 34, 12, ":")
-m.set(33, 11, "d")
-m.set(33, 13, "D")
-m.cells([(32, 4), (33, 4)], "d")
-m.set(36, 3, "p")
-m.set(28, 6, "L")
-m.set(28, 12, "D")
-m.set(33, 16, "^")
-# CEO office
-m.rect(38, 3, 43, 8, ",")
-m.cells([(40, 5), (41, 5)], "d")
-m.cells([(38, 8), (43, 8)], "p")
-m.set(37, 6, "D")
+m.rect(16, 2, 19, 17, ":")
+m.cells([(16, 6), (16, 7), (19, 11)], "s")
+m.cells([(16, 2), (19, 17)], "p")
+# gallery under the executive wing
+m.rect(20, 14, 34, 16, ":")
+m.set(24, 16, "p")
+m.cells([(31, 14), (32, 14)], "s")
+# executive wing: keycard door, beam passage, floor vent from the gallery
+m.rect(21, 2, 28, 12, ".")
+m.frame(23, 4, 27, 10, "G")
+m.rect(24, 5, 26, 9, ":")
+m.set(25, 7, "d")
+m.set(25, 10, "D")
+m.cells([(24, 2), (25, 2)], "d")
+m.set(28, 2, "p")
+m.set(20, 3, "L")
+m.set(20, 7, "D")
+m.set(27, 13, "^")
+# Tsukuda's office
+m.rect(30, 2, 34, 7, ",")
+m.cells([(32, 5), (33, 5)], "d")
+m.set(34, 7, "p")
+m.set(29, 5, "D")
 # roof access
-m.rect(38, 11, 43, 15, ";")
-m.cells([(38, 11), (39, 11), (43, 15)], "=")
-m.set(37, 13, "L")
+m.rect(30, 9, 34, 12, ";")
+m.cells([(30, 9), (31, 9), (34, 12)], "=")
+m.set(29, 11, "L")
 
 P = m.pt
-P("start", 3, 25)
-P("locker", 5, 22)
-P("bay_door", 9, 24)
-P("office_in", 16, 18)
-P("sec_term", 4, 2)
-P("arc_term", 15, 2)
-P("ledger", 41, 2)
-P("execdoor", 28, 6)
-P("roofdoor", 37, 13)
-P("exec_in", 30, 6)
-P("exit", 42, 13)
-P("hall_mid", 25, 12)
-P("lobby", 34, 22)
-P("ceo_in", 38, 6)
+P("start", 3, 19)
+P("locker", 5, 17)
+P("bay_door", 8, 17)
+P("office_in", 10, 15)
+P("sec_term", 5, 1)
+P("ledger", 32, 1)
+P("execdoor", 20, 3)
+P("roofdoor", 29, 11)
+P("exec_in", 22, 7)
+P("exit", 33, 11)
+P("hall_mid", 17, 9)
+P("ceo_in", 30, 5)
 
 TGT_DIR = m.target_spot("ledger", "tgt", "tgt_stand")
 
@@ -99,75 +82,64 @@ data = {
     "theme": "tower",
     "music": "infil_b",
     "ambience": {"room": 0.7, "city": 0.15},
-    "par": 540.0,
+    "par": 360.0,
     "kit": {"gun": True, "camo": True, "dive": True, "blind": True, "ammo": 6, "gel": 1},
     "start": "start", "start_dir": 0,
     "guards": [
-        {"route": [[9, 24], [29, 25]], "pause": 2.0},
-        {"route": [[35, 23]], "dir": 180, "scan": [180, 120, 240]},
-        {"route": [[3, 10], [21, 10], [21, 14], [3, 14]], "pause": 1.0},
-        {"route": [[21, 18], [3, 18]], "pause": 2.2},
-        {"route": [[4, 5]], "dir": 90, "scan": [90, 0, 90, 180]},
-        {"route": [[25, 4], [26, 18]], "pause": 1.8},
-        {"route": [[29, 18], [42, 18]], "pause": 2.0},
-        {"route": [[34, 6], [29, 6], [29, 15], [35, 15]], "loop": False, "pause": 1.5},
-        {"route": [[35, 4]], "dir": 180, "scan": [180, 90, 180, 135]},
+        {"route": [[3, 9], [13, 9], [13, 13], [3, 13]], "pause": 1.0},
+        {"route": [[4, 4]], "dir": 90, "scan": [90, 0, 90, 180]},
+        {"route": [[17, 3], [18, 17]], "pause": 1.8},
+        {"route": [[21, 15], [33, 15]], "pause": 2.0},
+        {"route": [[28, 3], [22, 3], [22, 11], [28, 11]], "loop": False, "pause": 1.5},
+        {"route": [[31, 3]], "dir": 0, "scan": [0, 90, 0, 45]},
     ],
     "cameras": [
-        {"at": [1, 14], "dir": 0, "sweep": 45, "range": 9.0, "phase": 0.0},
-        {"at": [25, 2], "dir": 90, "sweep": 28, "range": 10.0, "phase": 2.0},
-        {"at": [39, 23], "dir": 180, "sweep": 40, "range": 8.0, "phase": 1.0},
-        {"at": [44, 5], "dir": 180, "sweep": 35, "range": 7.0, "phase": 3.0},
+        {"at": [1, 11], "dir": 0, "sweep": 45, "range": 9.0, "phase": 0.0},
+        {"at": [18, 1], "dir": 90, "sweep": 28, "range": 10.0, "phase": 2.0},
+        {"at": [35, 4], "dir": 180, "sweep": 35, "range": 7.0, "phase": 3.0},
     ],
     "lasers": [
-        {"from": [29, 10], "to": [30, 10], "on": 2.2, "off": 1.7, "phase": 0.0},
-        {"from": [29, 14], "to": [30, 14], "on": 2.2, "off": 1.7, "phase": 1.9},
-        {"from": [18, 3], "to": [18, 7], "on": 2.0, "off": 1.5, "phase": 0.0},
-        {"from": [12, 3], "to": [12, 7], "on": 2.0, "off": 1.5, "phase": 1.2},
+        {"from": [21, 5], "to": [22, 5], "on": 2.2, "off": 1.7, "phase": 0.0},
+        {"from": [21, 9], "to": [22, 9], "on": 2.2, "off": 1.7, "phase": 1.9},
     ],
     "civilians": [
         {"at": "tgt", "kind": "mark", "id": "ledger", "look": "civ_office", "dir": TGT_DIR, "objective": "ledger"},
     ],
     "terminals": [
         {"at": "sec_term", "id": "sec", "label": "CAMERA GRID", "hold": 1.6, "do": [["off", "cam", 60.0], ["radio", "s2_cams"]]},
-        {"at": "arc_term", "id": "arc", "label": "BEAM CONTROL", "hold": 1.6, "do": [["off", "laser", 75.0], ["radio", "s2_beams"]]},
     ],
     "pickups": [
         {"at": "locker", "kind": "item", "id": "camo", "label": "REFRACTIVE WEAVE ACQUIRED", "objective": "camo"},
-        {"at": [3, 4], "kind": "key", "id": "key", "label": "EXECUTIVE KEYCARD", "do": [["unlock", "execdoor"], ["radio", "s2_key"]]},
-        {"at": [10, 5], "kind": "shard", "id": "2a"},
-        {"at": [32, 12], "kind": "shard", "id": "2b"},
-        {"at": [21, 7], "kind": "ammo"},
-        {"at": [38, 26], "kind": "gel"},
-        {"at": [43, 3], "kind": "shard", "id": "2c"},
+        {"at": [3, 3], "kind": "key", "id": "key", "label": "EXECUTIVE KEYCARD", "do": [["unlock", "execdoor"], ["radio", "s2_key"]]},
+        {"at": [7, 2], "kind": "shard", "id": "2a"},
+        {"at": [24, 8], "kind": "shard", "id": "2b"},
+        {"at": [34, 2], "kind": "shard", "id": "2c"},
+        {"at": [19, 2], "kind": "ammo"},
+        {"at": [2, 20], "kind": "gel"},
     ],
     "objectives": [
         {"id": "camo", "text": "Collect the prototype weave from the maintenance locker", "at": "locker", "kind": "pickup"},
-        {"id": "ledger", "text": "Find Vice-president Tsukuda in the executive archive and ghost-hack her", "at": "tgt_stand", "kind": "flag", "dive": "tgt"},
+        {"id": "ledger", "text": "Find Vice-president Tsukuda in the executive wing and ghost-hack her", "at": "tgt_stand", "kind": "flag", "dive": "tgt"},
         {"id": "exit", "text": "Lockdown. Get to the roof access stair", "at": "exit", "kind": "exit"},
     ],
-    "reinforce": {"at": [[33, 25], [36, 25]], "waves": 2},
+    "reinforce": {"at": [[17, 17], [18, 17]], "waves": 2},
     "lights": [
-        [[3, 23], "cool", 7.0, 0.8],
-        [[12, 24], "white", 6.0, 0.55], [[22, 24], "white", 6.0, 0.55],
-        [[34, 23], "warm", 9.0, 0.9],
-        [[6, 13], "white", 9.0, 0.6], [[13, 13], "white", 9.0, 0.6], [[19, 13], "white", 9.0, 0.6],
-        [[11, 18], "cool", 8.0, 0.45],
-        [[4, 5], "teal", 6.0, 0.7],
-        [[15, 5], "blue", 9.0, 0.55],
-        [[25, 7], "warm", 8.0, 0.7], [[26, 15], "warm", 8.0, 0.7],
-        [[35, 18], "warm", 9.0, 0.65],
-        [[32, 5], "warm", 8.0, 0.75],
-        [[33, 11], "cool", 5.0, 0.7],
-        [[40, 5], "amber", 8.0, 0.8],
-        [[40, 13], "red", 6.0, 0.5],
-        [[16, 21], "white", 4.5, 0.5],
+        [[3, 18], "cool", 7.0, 0.8],
+        [[11, 16], "white", 6.0, 0.55],
+        [[5, 10], "white", 9.0, 0.6], [[11, 12], "white", 9.0, 0.6],
+        [[4, 4], "teal", 6.0, 0.7],
+        [[17, 5], "warm", 8.0, 0.7], [[18, 14], "warm", 8.0, 0.7],
+        [[27, 15], "warm", 9.0, 0.65],
+        [[22, 3], "warm", 8.0, 0.75],
+        [[25, 7], "cool", 5.0, 0.7],
+        [[32, 4], "amber", 8.0, 0.8],
+        [[32, 11], "red", 6.0, 0.5],
     ],
     "props": [
         ["exit", "exit"],
-        [[26, 2], "sign", "白銀", "blue"],
-        [[35, 20], "sign", "受付", "amber"],
-        [[30, 16], "sign", "役員", "teal"],
+        [[18, 1], "sign", "白銀", "blue"],
+        [[13, 15], "sign", "受付", "amber"],
+        [[24, 13], "sign", "役員", "teal"],
     ],
     "events": [
         {"on": "start", "do": [["radio", "s2_start"]]},
@@ -178,9 +150,9 @@ data = {
         {"on": "near:exec_in:4", "do": [["checkpoint"]]},
         {"on": "near:ceo_in:2", "do": [["radio", "s2_ceo"]]},
         {"on": "obj:ledger", "do": [["link", "s2_kurobe"], ["lock", "execdoor"], ["unlock", "roofdoor"], ["sfx", "cam_alarm"],
-                                    ["strobe", [33, 5], "red"], ["strobe", [30, 12], "red"], ["tense", 40.0],
-                                    ["spawn", {"route": [[34, 22], [34, 18], [29, 18]], "loop": False, "pause": 1.0}],
-                                    ["spawn", {"route": [[35, 22], [26, 18], [26, 8]], "loop": False, "pause": 1.0}],
+                                    ["strobe", [25, 3], "red"], ["strobe", [22, 11], "red"], ["tense", 40.0],
+                                    ["spawn", {"route": [[17, 17], [17, 15], [27, 15]], "loop": False, "pause": 1.0}],
+                                    ["spawn", {"route": [[18, 17], [18, 8], [18, 4]], "loop": False, "pause": 1.0}],
                                     ["radio", "s2_run"]]},
     ],
 }
@@ -188,5 +160,6 @@ data = {
 m.emit(2, """
 Stage 2 - GLASS SILENCE. Shirogane Tower, level 61, after hours.
 Introduces: optical camo, security cameras, laser gates, glass, keycards.
-Three ways into the executive wing: keycard door, beam passage, floor vent.
+Three ways into the executive wing: keycard door, timed beam passage, floor vent.
+Compact cut: one hall, one office floor, the wing and Tsukuda's office.
 """, data)

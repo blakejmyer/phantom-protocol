@@ -1,8 +1,11 @@
 # Stage format
 
-A stage is one dictionary (`DATA`) in `src/stages/sN.gd`. Stages 2 to 8 are
-written by the Python builders in `tools/maps` (edit `sN.py`, run it, and it
-regenerates `sN.gd`); stage 1 is edited by hand.
+A stage is one dictionary (`DATA`) in `src/stages/sN.gd`, written by the Python
+builders in `tools/maps` (edit `sN.py`, run it, and it regenerates `sN.gd`).
+
+Size guide: stages are deliberately compact. Aim for a shortest objective route
+of 50 to 130 tiles, about six guards and at most seven devices (cameras, lasers,
+turrets, searchlights, drones), with two ways to every objective.
 
 ## The map
 

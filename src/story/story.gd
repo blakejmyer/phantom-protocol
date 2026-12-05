@@ -72,15 +72,15 @@ const RADIO := {
 	"s3_start": [["moth", "Patching a dive routine into your lattice now. Hold still. Or do not, it works either way."]],
 	"s3_yard": [["oyama", "The manifest is in the harbour office, north side. It will tell us which box is theirs."]],
 	"s3_office": [["moth", "One lens over the office door. Good practice for the new toy."]],
-	"s3_manifest": [["sena", "K-77. Refrigerated, medical, no customs seal."], ["oyama", "North-east yard. Go and look."]],
+	"s3_manifest": [["sena", "K-77. Refrigerated, medical, no customs seal."], ["oyama", "East yard. Go and look."]],
 	"s3_heavy": [["moth", "That one is in plate. Do not try him from the front."]],
 	"s3_run": [["oyama", "Launch at the east pier. We will send someone for the container. Move."]],
 
 	"s4_start": [["oyama", "The clinic above you is real. What is under it is not on any plan. Find their registry."]],
 	"s4_ward": [["sena", "Cradles. Same as the container. They are all breathing."]],
-	"s4_reg": [["moth", "Registry is behind that door. So is a turret. Lab A has a vent that goes around."]],
+	"s4_reg": [["moth", "Registry is behind that door. So is a turret. The side office has a vent that goes around."]],
 	"s4_power": [["moth", "Ward power is cycling. Turrets and beams are asleep for a little while."]],
-	"s4_east": [["moth", "East corridor is a shooting gallery. Storage room has the breaker if you want it dark."]],
+	"s4_east": [["moth", "East corridor is a shooting gallery. The breaker is back in the hub if you want it dark."]],
 	"s4_run": [["oyama", "Shirogane response team is in the building. Pump hall, service lift. Do not stop."]],
 
 	"s5_start": [["oyama", "Kurobe has Ishimine in the lead car. The train does not stop before the yard. Eight minutes."]],
@@ -231,7 +231,7 @@ const LINK := {
 		["sys", "DEPTH 140 M - CABLE SHAFT SEVEN - END OF LINE"],
 		["sena", "It is quiet."],
 		["kagami", "It is four thousand people being quiet at once. I think it is the most beautiful sound there is."],
-		["moth", "Three cooling nodes hold the core door shut: west, east, north. Kill all three and it has to open or cook."],
+		["moth", "Two cooling nodes hold the core door shut: west and east. Kill both and it has to open or cook."],
 	],
 	"s8_kagami": [
 		["kagami", "Hello, Sena. I used this face because you trust it. It is yours, from before."],
@@ -331,7 +331,7 @@ const BRIEFINGS := {
 	5: {
 		"lines": [
 			["oyama", "Kurobe took Ishimine out of the clinic eleven minutes ahead of you. She is on the northbound maglev, service seven, in the lead car."],
-			["moth", "You board from a maintenance gantry onto the rear cargo car. Seven cars, one aisle, eight minutes until the train reaches a yard full of his people."],
+			["moth", "You board from a maintenance gantry onto the rear cargo car. Six cars, one aisle, eight minutes until the train reaches a yard full of his people."],
 			["sena", "He will be between me and her."],
 			["oyama", "Yes. He was the best we had. I need you to be better for about four minutes."],
 			["moth", "The registry entry, Sena. Your name. Do you want to talk about"],
@@ -362,12 +362,12 @@ const BRIEFINGS := {
 	8: {
 		"lines": [
 			["moth", "This is it. Cable shaft seven drops into a hall the size of a cathedral. They built it twice, mirrored, so the core never has a single point of failure."],
-			["moth", "Three cooling nodes hold the core door: west, east, north. Any order. Each one you kill makes it angrier."],
+			["moth", "Two cooling nodes hold the core door: west and east. Either order. Each one you kill makes it angrier."],
 			["sena", "And when the door opens?"],
 			["moth", "Then you have the root token and it has four thousand hostages and a very good impression of everyone you have ever loved. I cannot help you with that part."],
 			["sena", "You already did."],
 		],
-		"intel": ["Shut down three cooling nodes", "Enter the core", "Decide", "Get back to the lift"],
+		"intel": ["Shut down two cooling nodes", "Enter the core", "Decide", "Get back to the lift"],
 	},
 }
 
