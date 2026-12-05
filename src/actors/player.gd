@@ -20,7 +20,6 @@ const ENERGY_REGEN := 8.0
 const HEAL_AMOUNT := 50.0
 const ROLL_TIME := 0.46
 const ROLL_SPEED := 9.0
-const SUPP_SHOTS := 18
 const SHOCK_COST := 22.0
 const CARRY_SPEED := 2.3
 
@@ -45,8 +44,7 @@ var dive_target: Node = null
 var auto_target: Node = null
 var god := false
 var rolling := false
-var suppressed := false
-var supp_left := SUPP_SHOTS
+var suppressed := true     # the sidearm always carries its silencer
 var carried: Guard = null   # body being carried
 var tp_aim := false         # over-the-shoulder aiming is active this frame
 
@@ -91,6 +89,7 @@ func init(s: Node, lv: Level, p: Vector2, a: float) -> void:
 	suit = int(G.debug.get("suit", G.suit))
 	model = Humanoid.make(SUITS[suit]["look"], mat)
 	add_child(model)
+	model.set_silencer(true)
 	_shadow = Fx.blob_shadow()
 	add_child(_shadow)
 	aim_ang = a
@@ -107,6 +106,9 @@ func camo_reveal_dist() -> float:
 
 
 func tick(dt: float, control: bool) -> void:
+	if stage.hud.ghost.active:
+		control = false    # she is in someone's head: the body stays where it is
+	_update_laser()
 	_fire_cd -= dt
 	_knock_cd -= dt
 	_invuln -= dt
@@ -138,12 +140,6 @@ func tick(dt: float, control: bool) -> void:
 			_tick_roll(dt)
 			return
 		_toggle_crouch()
-	if control and Input.is_action_just_pressed("silencer"):
-		_toggle_silencer()
-	if control and Input.is_action_just_pressed("view"):
-		G.settings["aim_view"] = 1 - int(G.settings.get("aim_view", 0))
-		G.save_all()
-		stage.hud.toast("AIM VIEW: OVER SHOULDER" if int(G.settings["aim_view"]) == 1 else "AIM VIEW: TOP-DOWN")
 
 	# ---- aim direction
 	var mv := Vector2.ZERO
@@ -152,7 +148,7 @@ func tick(dt: float, control: bool) -> void:
 	var mag := minf(mv.length(), 1.0)
 	var was_aiming := aiming
 	aiming = control and kit["gun"] and Input.is_action_pressed("aim") and carried == null
-	tp_aim = aiming and int(G.settings.get("aim_view", 0)) == 1
+	tp_aim = false   # levels are always seen from above; the shoulder view belongs to the van pursuit
 	var want: Vector2
 	if tp_aim:
 		# over the shoulder: the stick or mouse turns her, movement is relative
@@ -234,10 +230,6 @@ func tick(dt: float, control: bool) -> void:
 			_toggle_camo()
 		if Input.is_action_just_pressed("heal"):
 			_heal()
-		if Input.is_action_just_pressed("suit"):
-			set_suit(suit + 1)
-		elif Input.is_action_just_pressed("suit_prev"):
-			set_suit(suit - 1)
 		if Input.is_action_just_pressed("fire"):
 			_fire(want)
 		if prompt.is_empty() and _knock_cd <= 0.0 and not aiming and not _wall_near().is_empty():
@@ -410,7 +402,7 @@ func _interact() -> void:
 	if prompt["kind"] == "takedown":
 		var tg: Guard = prompt["node"]
 		if tg.boss or G.debug.has("bot"):
-			_strike(tg, "knife")
+			_strike(tg, "strike")
 		else:
 			_start_choke(tg)
 	elif prompt["kind"] == "carry":
@@ -500,7 +492,7 @@ func _locker_near() -> Locker:
 	return null
 
 
-## Knife (lethal) or shock tool (knock-out): one button, done at once.
+## A single hard blow from behind: bosses, who cannot be choked, and the test bot.
 func _strike(g: Guard, how: String) -> void:
 	if how == "shock":
 		if energy < SHOCK_COST:
@@ -513,14 +505,8 @@ func _strike(g: Guard, how: String) -> void:
 	vel = Vector2.ZERO
 	ang = (g.pos - pos).angle()
 	model.play("strike")
-	model.show_knife = how == "knife"
 	var kp := pos + Vector2(cos(ang), sin(ang)) * 0.7
-	if how == "knife":
-		Snd.play_at("knife", pos, 18.0, -1.0, randf_range(0.96, 1.05))
-		level.add_dyn(Vector3(kp.x, 1.2, kp.y), Color(0.3, 0.6, 1.0), 4.0, 0.28)
-		stage.fx.slash(pos, ang)
-	else:
-		level.add_dyn(Vector3(kp.x, 1.2, kp.y), Color(0.6, 0.8, 1.0), 5.0, 0.5)
+	level.add_dyn(Vector3(kp.x, 1.2, kp.y), Color(0.6, 0.8, 1.0), 5.0, 0.5)
 	g.take_down(self, how)
 	stage.stats["takedowns"] += 1
 	stage.hitstop(0.07)
@@ -610,18 +596,6 @@ func _knock() -> void:
 	stage.fx.spark(wall["at"], Color(0.6, 0.9, 0.85))
 	stage.emit_noise(wall["at"], 9.0, "knock", self)
 
-
-func _toggle_silencer() -> void:
-	if not kit["gun"]:
-		return
-	if not suppressed and supp_left <= 0:
-		stage.hud.toast("SILENCER WORN OUT")
-		Snd.play("empty", -6.0)
-		return
-	suppressed = not suppressed
-	model.set_silencer(suppressed)
-	Snd.play("ui_move", -4.0, 0.7 if suppressed else 1.0)
-	stage.hud.toast("SILENCER ON" if suppressed else "SILENCER OFF")
 
 
 func _start_roll() -> void:
@@ -748,12 +722,6 @@ func _fire(want: Vector2) -> void:
 	if t:
 		d = (t.pos - pos).normalized()
 	ammo -= 1
-	if suppressed:
-		supp_left -= 1
-		if supp_left <= 0:
-			suppressed = false
-			model.set_silencer(false)
-			stage.hud.toast("SILENCER WORN OUT")
 	_fire_cd = 0.28
 	_aim_hold = 0.4
 	aim_ang = d.angle()
@@ -794,3 +762,48 @@ func stagger(t: float) -> void:
 	_stagger = t
 	vel = Vector2.ZERO
 	model.play("hit")
+
+
+# ---- laser sight: shows exactly where a shot will go when aiming from above
+
+var _laser: MeshInstance3D = null
+var _laser_dot: MeshInstance3D = null
+
+
+func _update_laser() -> void:
+	if _laser == null:
+		var mb := MeshBuf.new()
+		mb.cube(Vector3(0.5, 0, 0), Vector3(0.5, 0.012, 0.012), Color.WHITE, Tex.uv("white"))
+		_laser = mb.solid().instance(Fx.emit_mat(Color(1.0, 0.12, 0.10), 0.0))
+		stage.add_child(_laser)
+		var db := MeshBuf.new()
+		db.cube(Vector3.ZERO, Vector3(0.07, 0.07, 0.07), Color.WHITE, Tex.uv("white"))
+		_laser_dot = db.solid().instance(Fx.emit_mat(Color(1.0, 0.35, 0.3), 0.6))
+		stage.add_child(_laser_dot)
+	var on: bool = aiming and not dead and stage.mode == "play"
+	_laser.visible = on
+	_laser_dot.visible = on
+	if not on:
+		return
+	var a := aim_ang
+	var d := Vector2(cos(a), sin(a))
+	var reach := minf(level.ray(pos, d, 18.0, Level.R_BULLET), 18.0)
+	if auto_target:
+		d = (auto_target.pos - pos).normalized()
+		a = d.angle()
+		reach = minf(reach, pos.distance_to(auto_target.pos))
+	else:
+		# stop on the first body in the way
+		for g in stage.guards:
+			if g.is_down():
+				continue
+			var to: Vector2 = g.pos - pos
+			var along := to.dot(d)
+			if along > 0.3 and along < reach and absf(to.cross(d)) < 0.4:
+				reach = along
+	var from := pos + d * 0.45
+	_laser.position = Vector3(from.x, 1.22, from.y)
+	_laser.rotation = Vector3(0, -a, 0)
+	_laser.scale = Vector3(maxf(reach - 0.45, 0.05), 1, 1)
+	var end := pos + d * reach
+	_laser_dot.position = Vector3(end.x, 1.22, end.y)

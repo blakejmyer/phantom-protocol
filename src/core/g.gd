@@ -118,10 +118,6 @@ const ACTIONS := {
 	"sneak": ["Walk (hold)", KEY_SHIFT, JOY_BUTTON_LEFT_STICK],
 	"pause": ["Pause", KEY_ESCAPE, JOY_BUTTON_START],
 	"intel": ["Objectives", KEY_TAB, JOY_BUTTON_BACK],
-	"silencer": ["Silencer on / off", KEY_X, JOY_BUTTON_DPAD_UP],
-	"view": ["Aim view (top / shoulder)", KEY_V, JOY_BUTTON_RIGHT_STICK],
-	"suit": ["Suit pattern: next", KEY_Z, JOY_BUTTON_DPAD_RIGHT],
-	"suit_prev": ["Suit pattern: previous", KEY_B, JOY_BUTTON_DPAD_LEFT],
 }
 
 

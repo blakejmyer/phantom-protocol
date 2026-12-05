@@ -27,7 +27,7 @@ soundtrack and effects are synthesised by the scripts in `tools/audio`.
 - **Targets**: every operation is a person whose memory you read. Alive scores
   best, dead scores badly, unread means the job is not done.
 - **Suit patterns**: STREET orange blends with crowds; LIGHT, DARK and CAMO
-  hide you where the ground matches.
+  hide you where the ground matches. Chosen in the van before you deploy.
 - **VR Missions**: a bare training deck on the title menu for trying all of it.
 - **Your kit**: a suppressed sidearm, knocking to lure, an
   optical-camo weave, and a remote "dive" that puts machines to sleep and later
@@ -49,9 +49,6 @@ soundtrack and effects are synthesised by the scripts in `tools/audio`.
 | Interact, carry or drop a body | E | Cross |
 | Next to a guard: choke (tap) | E | Cross |
 | Knock on a wall (lure) | Q | Square |
-| Silencer on / off | X | D-pad up |
-| Suit pattern: next / previous | Z / B | D-pad right / left |
-| Aim view: top-down / over shoulder | V | R3 |
 | Optical camo | Space | Triangle |
 | Remote dive | F (hold) | R1 (hold) |
 | Aim, fire | Right mouse, left mouse | L2, R2 (right stick aims) |

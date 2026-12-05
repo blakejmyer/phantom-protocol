@@ -34,6 +34,7 @@ var objectives: Array = []
 var flags := {}
 var fired: Array = []
 var fire_gate := 0.0
+var _ghost_cv: Civilian = null
 var tp_k := 0.0             # 0 top-down .. 1 over the shoulder
 var _cam_tilted := false
 var mode := "intro"      # intro | play | talk | cine | dead | done | paused
@@ -272,6 +273,8 @@ func _process(delta: float) -> void:
 				_fire("start")
 		"play":
 			time += dt
+			if hud.ghost.active and _ghost_cv and is_instance_valid(_ghost_cv):
+				hud.ghost.b_pos = to_screen(_ghost_cv.pos, 1.5)
 			if G.debug.has("ghost") and _mode_t > 1.5 and not fired.has("dbg_ghost"):
 				fired.append("dbg_ghost")
 				for cv in civs:
@@ -636,18 +639,18 @@ func on_civilian_killed(cv: Civilian, from: Vector2) -> void:
 	emit_noise(cv.pos, 8.0, "scuffle", null)
 
 
-## Diving a person is a set piece: the world stops while she is in their head.
+## Diving a person opens the hack overlay. The world keeps moving, so pick the moment.
 func begin_ghost(cv: Civilian) -> void:
 	if G.debug.has("bot") or G.debug.has("selftest") or G.debug.has("campaign"):
 		cv.on_dive(player)
 		return
-	mode = "ghost"
 	var tg: Dictionary = data.get("target", {})
 	var nm: String = String(tg.get("name", "UNKNOWN")) if cv.id == String(tg.get("id", "?")) else "UNREGISTERED CIVILIAN"
+	hud.ghost.hp0 = player.hp
+	hud.ghost.b_pos = to_screen(cv.pos, 1.5)
 	hud.ghost.start(nm, cv.look, Story.GHOST.get(id, Story.GHOST[0]), cv.dead, func(ok: bool) -> void:
-		mode = "play"
 		if ok:
-			hud.flash(Color(0.7, 1.0, 0.95, 0.5))
+			hud.flash(Color(0.7, 1.0, 0.95, 0.35))
 			cv.on_dive(player)
 		else:
 			# thrown out: he felt it, and so did everyone near him
@@ -655,6 +658,7 @@ func begin_ghost(cv: Civilian) -> void:
 			hud.toast("EJECTED - TARGET SHAKEN")
 			cv.scare(player.pos)
 			emit_noise(cv.pos, 9.0, "scuffle", null))
+	_ghost_cv = cv
 
 
 func on_mark_hacked(cv: Civilian) -> void:

@@ -197,7 +197,12 @@ func open_fail(reason: String) -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
-	ghost.update(delta)
+	if ghost.active and stage.mode == "play":
+		var gp: Player = stage.player
+		ghost.a_pos = stage.to_screen(gp.pos, 1.5)
+		if gp.dead or gp.hp < ghost.hp0 - 0.5:
+			ghost.abort()
+		ghost.update(delta)
 	_flash.a = maxf(_flash.a - delta * 1.2, 0.0)
 	_phase_pulse = maxf(_phase_pulse - delta * 1.5, 0.0)
 	_ammo_pulse = maxf(_ammo_pulse - delta * 3.0, 0.0)
@@ -328,14 +333,11 @@ func _draw_weapon(p: Player) -> void:
 	if _ammo_pulse > 0.0:
 		ac = ac.lerp(Color.WHITE, _ammo_pulse)
 	if p.kit["gun"]:
-		G.draw_text(c, Vector2(323, 229), "SILENCED" if p.suppressed else "SIDEARM", G.C_TEAL if p.suppressed else G.C_DIM)
-		# silencer wear, under the ammo pips
-		var wear := float(p.supp_left) / Player.SUPP_SHOTS
-		c.draw_rect(Rect2(390, 243, 48.0 * wear, 1), G.C_TEAL if p.suppressed else Color(G.C_DIM, 0.6))
+		G.draw_text(c, Vector2(323, 229), "SILENCED", G.C_TEAL)
 		G.draw_text(c, Vector2(466, 229), "%02d" % p.ammo, ac, 2)
 		# pip row
 		for i in mini(p.ammo, 12):
-			c.draw_rect(Rect2(390 + i * 4, 235, 2, 6), G.C_AMBER)
+			c.draw_rect(Rect2(398 + i * 4, 235, 2, 6), G.C_AMBER)
 	else:
 		G.draw_text(c, Vector2(323, 229), "UNARMED", G.C_DIM)
 	G.draw_text(c, Vector2(323, 245), "GEL %d" % p.gel, G.C_GREEN if p.gel > 0 else G.C_DIM)
@@ -468,7 +470,7 @@ func _draw_radio() -> void:
 
 func _draw_hint() -> void:
 	# one message at a time: a hint waits for the radio to finish
-	if _hint_t <= 0.0 or _hint == "" or (_radio_t > 0.0 and not _radio.is_empty()):
+	if _hint_t <= 0.0 or _hint == "" or (_radio_t > 0.0 and not _radio.is_empty()) or ghost.active:
 		return
 	var a := clampf(_hint_t / 0.6, 0.0, 1.0)
 	var lines := G.wrap(_hint, 330.0)

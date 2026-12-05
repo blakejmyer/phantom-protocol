@@ -259,6 +259,8 @@ func _debug_tick() -> void:
 			var kv := part.split(":", true, 1)
 			if kv.size() == 2 and int(kv[0]) == _frame:
 				_screenshot(kv[1], G.debug.has("final"))
+	if G.debug.has("aim") and _frame == 30:
+		Input.action_press("aim")
 	if G.debug.has("campaign"):
 		# tap Confirm through every menu, briefing and cutscene
 		Input.action_release("menu_ok")

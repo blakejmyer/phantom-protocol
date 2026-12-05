@@ -230,7 +230,7 @@ data = {
     "civilians": civs,
     "terminals": [
         {"at": "lift", "id": "lift", "label": "SERVICE LIFT", "hold": 1.2, "objective": "lift",
-         "do": [["warp", "lift_top", 0], ["banner", "44F - EXECUTIVE LEVEL"], ["checkpoint"], ["radio", "s1_top"], ["hint", "suit"]]},
+         "do": [["warp", "lift_top", 0], ["banner", "44F - EXECUTIVE LEVEL"], ["checkpoint"], ["radio", "s1_top"]]},
     ],
     "pickups": [
         {"at": [43, 15], "kind": "gel"},

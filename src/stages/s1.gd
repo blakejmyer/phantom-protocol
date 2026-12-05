@@ -219,7 +219,7 @@ const DATA := {
 		{"at": [41, 3], "kind": "mark", "id": "ceo", "look": "ceo", "dir": 90, "objective": "ghost"},
 	],
 	"terminals": [
-		{"at": "lift", "id": "lift", "label": "SERVICE LIFT", "hold": 1.2, "objective": "lift", "do": [["warp", "lift_top", 0], ["banner", "44F - EXECUTIVE LEVEL"], ["checkpoint"], ["radio", "s1_top"], ["hint", "suit"]]},
+		{"at": "lift", "id": "lift", "label": "SERVICE LIFT", "hold": 1.2, "objective": "lift", "do": [["warp", "lift_top", 0], ["banner", "44F - EXECUTIVE LEVEL"], ["checkpoint"], ["radio", "s1_top"]]},
 	],
 	"pickups": [
 		{"at": [43, 15], "kind": "gel"},

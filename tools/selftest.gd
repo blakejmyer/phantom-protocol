@@ -128,17 +128,6 @@ func _run_vr() -> void:
 	g2._wake_t = 0.5
 	await _wait(3.0)
 	_check("knocked-out guard wakes", g2.state != Guard.St.DOWN, "state %d" % g2.state)
-	# knife
-	var g3 := _guard(2)
-	_freeze(g3)
-	_place(g3, 1.1, 180.0)
-	await _wait(0.8)
-	p._strike(g3, "knife")
-	await _wait(0.5)
-	_check("knife kills", g3.state == Guard.St.DOWN and g3.dead and stage.stats["kills"] == 1, "kills %d" % stage.stats["kills"])
-	g3._wake_t = 0.2
-	await _wait(1.5)
-	_check("dead guard stays down", g3.state == Guard.St.DOWN)
 	# suits and casualties
 	p.set_suit(2)
 	_check("suit switches", p.suit == 2 and G.suit == 2)
@@ -297,15 +286,8 @@ func _run() -> void:
 	_check("roll ends standing", not p.rolling and not p.crouched)
 	await _wait(0.3)
 
-	# -- silencer
-	await _tap("silencer")
-	_check("silencer toggles on", p.suppressed)
-	var s0 := p.supp_left
-	await _tap("fire")
-	await _wait(0.4)
-	_check("silenced shot wears the silencer", p.supp_left == s0 - 1, "%d -> %d" % [s0, p.supp_left])
-	await _tap("silencer")
-	_check("silencer toggles off", not p.suppressed)
+	# -- silencer is always fitted
+	_check("sidearm is silenced by default", p.suppressed)
 
 	# -- wall knock
 	var wall_pos := Vector2.ZERO
@@ -326,15 +308,12 @@ func _run() -> void:
 		await _tap("knock")
 		await _wait(0.5)
 
-	# -- over-the-shoulder aim
-	G.settings["aim_view"] = 1
+	# -- laser sight while aiming, always from above
 	Input.action_press("aim")
-	await _wait(0.8)
-	_check("shoulder view engages while aiming", stage.tp_k > 0.9, "k %.2f" % stage.tp_k)
+	await _wait(0.5)
+	_check("laser shows and the view stays top-down", p._laser != null and p._laser.visible and stage.tp_k < 0.05, "k %.2f" % stage.tp_k)
 	Input.action_release("aim")
-	await _wait(0.8)
-	_check("camera returns to top-down", stage.tp_k < 0.05 and absf(stage.cam.rotation.y) < 0.001, "k %.2f" % stage.tp_k)
-	G.settings["aim_view"] = 0
+	await _wait(0.3)
 
 	# -- pause
 	await _tap("pause")

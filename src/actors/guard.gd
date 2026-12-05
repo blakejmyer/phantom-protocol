@@ -687,13 +687,14 @@ func take_down(_by: Player, how := "choke") -> void:
 	_down_delay = 0.16
 	sees = false
 	aware = 0.0
-	dead = how == "knife"
+	dead = false   # takedowns never kill; only bullets do
 	_wake_t = [75.0, 55.0, 40.0][G.difficulty()]
 	if how == "shock":
 		_zap_t = 1.2
 		Snd.play_at("shock", pos, 24.0, -1.0)
 		stage.emit_noise(pos, 5.5, "knock", self)
-	elif how == "knife":
+	elif how == "strike":
+		Snd.play_at("takedown", pos, 20.0, -3.0)
 		stage.emit_noise(pos, 2.6, "scuffle", self)
 	else:
 		Snd.play_at("takedown", pos, 20.0, -6.0)

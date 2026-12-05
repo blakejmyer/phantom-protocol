@@ -10,26 +10,26 @@ const LOOKS := {
 		"skin": Color(0.86, 0.72, 0.62), "hair": Color(0.80, 0.82, 0.77), "hair_style": "swept",
 		"top": Color(0.96, 0.40, 0.08), "top2": Color(0.99, 0.78, 0.30), "legs": Color(0.82, 0.31, 0.07),
 		"boots": Color(0.07, 0.08, 0.09), "arm_r": Color(0.09, 0.10, 0.11), "collar": true, "gun": "pistol",
-		"stripe": true, "fem": true, "knife": true, "under": Color(0.10, 0.13, 0.14),
+		"stripe": true, "fem": true, "under": Color(0.10, 0.13, 0.14),
 	},
 	# her suit can be re-patterned in the field (see Player.SUITS)
 	"sena_light": {
 		"skin": Color(0.86, 0.72, 0.62), "hair": Color(0.80, 0.82, 0.77), "hair_style": "swept",
 		"top": Color(0.80, 0.82, 0.78), "top2": Color(0.58, 0.62, 0.60), "legs": Color(0.68, 0.70, 0.67),
 		"boots": Color(0.42, 0.44, 0.43), "arm_r": Color(0.55, 0.57, 0.56), "collar": true, "gun": "pistol",
-		"stripe": true, "fem": true, "knife": true, "under": Color(0.60, 0.63, 0.61),
+		"stripe": true, "fem": true, "under": Color(0.60, 0.63, 0.61),
 	},
 	"sena_dark": {
 		"skin": Color(0.86, 0.72, 0.62), "hair": Color(0.80, 0.82, 0.77), "hair_style": "swept",
 		"top": Color(0.08, 0.10, 0.11), "top2": Color(0.16, 0.26, 0.27), "legs": Color(0.06, 0.07, 0.08),
 		"boots": Color(0.04, 0.04, 0.05), "arm_r": Color(0.05, 0.06, 0.06), "collar": true, "gun": "pistol",
-		"stripe": true, "fem": true, "knife": true, "under": Color(0.05, 0.06, 0.07),
+		"stripe": true, "fem": true, "under": Color(0.05, 0.06, 0.07),
 	},
 	"sena_camo": {
 		"skin": Color(0.86, 0.72, 0.62), "hair": Color(0.80, 0.82, 0.77), "hair_style": "swept",
 		"top": Color(0.30, 0.37, 0.24), "top2": Color(0.52, 0.46, 0.28), "legs": Color(0.40, 0.36, 0.22),
 		"boots": Color(0.14, 0.15, 0.11), "arm_r": Color(0.20, 0.25, 0.16), "collar": true, "gun": "pistol",
-		"stripe": true, "fem": true, "knife": true, "under": Color(0.44, 0.40, 0.26),
+		"stripe": true, "fem": true, "under": Color(0.44, 0.40, 0.26),
 	},
 	"patrol": {
 		"skin": Color(0.78, 0.66, 0.56), "hair": Color(0.10, 0.10, 0.10), "hair_style": "none",
