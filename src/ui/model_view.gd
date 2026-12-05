@@ -29,6 +29,12 @@ func _ready() -> void:
 	var names := ["sena", "patrol", "heavy", "oyama", "moth"]
 	if _view == "strike":
 		names = ["sena"]
+	if _view == "turn":
+		names = ["sena", "sena", "sena", "sena", "sena", "sena"]
+		cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+		cam.size = 4.1
+		cam.position = Vector3(9.0, 1.25, 0.0)
+		cam.look_at(Vector3(0, 0.95, 0))
 	if _view == "b":
 		names = ["corp", "kurobe", "ishimine", "dock", "seeker"]
 	for i in names.size():
@@ -48,4 +54,14 @@ func _ready() -> void:
 			h.play("strike")
 			h.pose_t = 0.2
 			h.roll_k = 0.0
+		if _view == "turn":
+			# front, side, back, then walk, aim and crouch at three-quarters
+			h.position.z = (2.5 - i) * 1.15
+			h.rotation.y = [0.0, -PI * 0.5, PI, -0.7, -0.7, -0.7][i]
+			h.move = 0.6 if i == 3 else 0.0
+			h.phase = 1.3
+			h.aim = 1.0 if i == 4 else 0.0
+			h.crouch = 1.0 if i == 5 else 0.0
+			for _k in 60:
+				h.animate(0.016)
 		h.animate(0.016)
