@@ -958,7 +958,8 @@ func _build_solid_prop(x: int, y: int, ch: String, done: Dictionary) -> void:
 			for lx in [0.2, 1.72]:
 				for lz in [0.2, 1.72]:
 					_mb.box(mn + Vector3(lx, 0, lz), mn + Vector3(lx + 0.08, 0.62, lz + 0.08), Tex.uv("steel_box"), Tex.uv("steel_box"))
-			var goods := [Color(1.5, 0.55, 0.3), Color(0.6, 1.3, 0.5), Color(1.5, 1.2, 0.4), Color(0.5, 0.9, 1.4), Color(1.4, 0.5, 0.7), Color(1.3, 1.3, 1.2)]
+			# produce in earthy, slightly dusty colours: greens, roots, squash, citrus
+			var goods := [Color(0.50, 0.66, 0.34), Color(0.30, 0.46, 0.27), Color(0.92, 0.56, 0.24), Color(0.74, 0.30, 0.22), Color(0.62, 0.47, 0.30), Color(0.92, 0.80, 0.42), Color(0.44, 0.30, 0.42), Color(0.90, 0.87, 0.76)]
 			for i in 4:
 				var gx := 0.22 + (i % 2) * 0.8
 				var gz := 0.22 + (i / 2) * 0.8
