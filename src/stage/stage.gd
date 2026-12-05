@@ -119,6 +119,10 @@ func _ready() -> void:
 		add_child(lk)
 		lk.init(level, def)
 		lockers.append(lk)
+	if data.has("dropoff") and not resume.has("cp"):
+		var dv := DropVan.new()
+		add_child(dv)
+		dv.init(level, data["dropoff"])
 	if data.has("traffic"):
 		traffic = Traffic.new()
 		add_child(traffic)

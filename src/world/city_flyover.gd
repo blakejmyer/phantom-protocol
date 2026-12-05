@@ -310,27 +310,7 @@ func _build_roads() -> void:
 func _build_van() -> void:
 	van = Node3D.new()
 	add_child(van)
-	var mb := MeshBuf.new()
-	var body := Color(0.33, 0.43, 0.40)
-	var roof := Color(0.40, 0.50, 0.47)
-	var dark := Color(0.04, 0.045, 0.05)
-	var glass := Color(0.10, 0.18, 0.22)
-	# faces +X: cab forward, tall box behind
-	mb.cube(Vector3(-0.3, 1.45, 0), Vector3(2.5, 0.95, 1.05), body, _w, roof)
-	mb.cube(Vector3(2.5, 1.20, 0), Vector3(0.36, 0.66, 1.03), body, _w, roof)
-	mb.cube(Vector3(2.87, 1.52, 0), Vector3(0.012, 0.30, 0.90), glass, _w)
-	mb.cube(Vector3(0, 0.42, 0), Vector3(2.85, 0.10, 1.02), dark, _w)
-	for sz in [-1.06, 1.06]:
-		mb.cube(Vector3(2.3, 1.55, sz), Vector3(0.42, 0.26, 0.012), glass, _w)
-		mb.cube(Vector3(-0.3, 0.88, sz), Vector3(2.4, 0.03, 0.012), Color(0.75, 0.42, 0.12), _w)
-		for sx in [-1.75, 1.95]:
-			mb.cube(Vector3(sx, 0.40, sz * 0.93), Vector3(0.40, 0.40, 0.13), dark, _w)
-	mb.cube(Vector3(-0.2, 2.44, 0), Vector3(0.55, 0.05, 0.55), roof.lightened(0.1), _w)
-	mb.cube(Vector3(-2.3, 3.0, 0.6), Vector3(0.03, 0.6, 0.03), dark, _w)
-	for sz in [-0.7, 0.7]:
-		mb.cube(Vector3(2.88, 0.85, sz), Vector3(0.012, 0.08, 0.2), Color(1.0, 0.98, 0.85), _w)
-		mb.cube(Vector3(-2.82, 0.9, sz), Vector3(0.012, 0.1, 0.16), Color(1.0, 0.16, 0.12), _w)
-	van.add_child(mb.instance(_car_mat))
+	van.add_child(Traffic.build_crew_van(_car_mat))
 	var sh := Fx.blob_shadow()
 	sh.scale = Vector3(14.0, 1.0, 5.6)
 	van.add_child(sh)

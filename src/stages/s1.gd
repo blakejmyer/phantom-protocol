@@ -18,9 +18,10 @@ const DATA := {
 	"start": "start",
 	"start_dir": 0,
 	"public": [[1, 29, 56, 38], [1, 25, 12, 28], [46, 25, 56, 28]],
+	"dropoff": {"at": [5, 33], "dir": 180},
 	"cam_x": [10.6, 105.4],
 	"floors": {"a": "asphalt", "z": "asphalt_cross", "l": "asphalt_line_h"},
-	"traffic": {"road": [0, 30, 57, 33], "cross": [[6, 7], [27, 30]], "cycle": [12.0, 9.0], "vehicles": [{"y": 61.7, "dir": 1, "x": 4.0, "kind": "van", "color": "white"}, {"y": 61.7, "dir": 1, "x": 34.0, "kind": "truck", "color": "blue"}, {"y": 61.7, "dir": 1, "x": 78.0, "kind": "van", "color": "yellow", "speed": 0.9}, {"y": 61.7, "dir": 1, "x": 104.0, "kind": "truck", "color": "white", "load": false}, {"y": 65.9, "dir": -1, "x": 20.0, "kind": "truck", "color": "green"}, {"y": 65.9, "dir": -1, "x": 48.0, "kind": "van", "color": "silver"}, {"y": 65.9, "dir": -1, "x": 86.0, "kind": "van", "color": "cream", "speed": 0.92}, {"y": 65.9, "dir": -1, "x": 110.0, "kind": "truck", "color": "red"}], "parked": [{"at": [42, 28], "dx": 1.0, "dir": 0, "kind": "van", "color": "teal"}, {"at": [53, 36], "dx": 1.0, "dir": 180, "kind": "truck", "color": "white"}, {"at": [34, 34], "dx": 1.0, "dir": 0, "kind": "truck", "color": "yellow"}]},
+	"traffic": {"road": [0, 30, 57, 33], "cross": [[6, 7], [27, 30]], "cycle": [12.0, 9.0], "vehicles": [{"y": 61.7, "dir": 1, "x": 4.0, "kind": "van", "color": "white"}, {"y": 61.7, "dir": 1, "x": 34.0, "kind": "truck", "color": "blue"}, {"y": 61.7, "dir": 1, "x": 78.0, "kind": "van", "color": "yellow", "speed": 0.9}, {"y": 61.7, "dir": 1, "x": 104.0, "kind": "truck", "color": "white", "load": false}, {"y": 65.9, "dir": -1, "x": 66.0, "kind": "truck", "color": "green"}, {"y": 65.9, "dir": -1, "x": 48.0, "kind": "van", "color": "silver"}, {"y": 65.9, "dir": -1, "x": 86.0, "kind": "van", "color": "cream", "speed": 0.92}, {"y": 65.9, "dir": -1, "x": 110.0, "kind": "truck", "color": "red"}], "parked": [{"at": [42, 28], "dx": 1.0, "dir": 0, "kind": "van", "color": "teal"}, {"at": [53, 36], "dx": 1.0, "dir": 180, "kind": "truck", "color": "white"}, {"at": [34, 34], "dx": 1.0, "dir": 0, "kind": "truck", "color": "yellow"}]},
 	"reinforce": {"at": [[29, 23], [39, 16]], "waves": 1},
 	"map": [
 		# 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 
@@ -69,7 +70,7 @@ const DATA := {
 		"W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W ",  # 42
 	],
 	"points": {
-		"start": [2, 38],
+		"start": [3, 34],
 		"alley_mouth": [15, 26],
 		"port": [18, 17],
 		"port_stand": [16, 17],

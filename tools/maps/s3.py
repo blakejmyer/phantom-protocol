@@ -53,6 +53,7 @@ P("ne", 44, 8)
 TGT_DIR = m.target_spot("manifest", "tgt", "tgt_stand")
 
 data = {
+    "dropoff": {"at": [7, 20], "dir": 0},
     "target": {"id": "manifest", "name": "Goro Onuki", "role": "Harbourmaster, Pier 9. He signs every manifest"},
     "id": 3,
     "code": "PIER NINE",

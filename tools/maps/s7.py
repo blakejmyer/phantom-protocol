@@ -75,6 +75,7 @@ P("east", 30, 21)
 TGT_DIR = m.target_spot("relay", "tgt", "tgt_stand")
 
 data = {
+    "dropoff": {"at": [6, 26], "dir": 0},
     "target": {"id": "relay", "name": "Genzo", "role": "Fixer who runs the pump house relay"},
     "id": 7,
     "code": "LOW TIDE",

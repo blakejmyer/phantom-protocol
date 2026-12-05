@@ -266,3 +266,29 @@ static func build(kind: String, col: Color, loaded: bool, mat: Material) -> Mesh
 	sh.scale = Vector3(3.4, 1.0, 1.9)
 	mi.add_child(sh)
 	return mi
+
+
+## The crew's own van, facing +X. Seen from outside only.
+static func build_crew_van(mat: Material) -> MeshInstance3D:
+	var mb := MeshBuf.new()
+	var w := Tex.uv("white")
+	var body := Color(0.33, 0.43, 0.40)
+	var roof := Color(0.40, 0.50, 0.47)
+	var dark := Color(0.04, 0.045, 0.05)
+	var glass := Color(0.10, 0.18, 0.22)
+	# faces +X: cab forward, tall box behind
+	mb.cube(Vector3(-0.3, 1.45, 0), Vector3(2.5, 0.95, 1.05), body, w, roof)
+	mb.cube(Vector3(2.5, 1.20, 0), Vector3(0.36, 0.66, 1.03), body, w, roof)
+	mb.cube(Vector3(2.87, 1.52, 0), Vector3(0.012, 0.30, 0.90), glass, w)
+	mb.cube(Vector3(0, 0.42, 0), Vector3(2.85, 0.10, 1.02), dark, w)
+	for sz in [-1.06, 1.06]:
+		mb.cube(Vector3(2.3, 1.55, sz), Vector3(0.42, 0.26, 0.012), glass, w)
+		mb.cube(Vector3(-0.3, 0.88, sz), Vector3(2.4, 0.03, 0.012), Color(0.75, 0.42, 0.12), w)
+		for sx in [-1.75, 1.95]:
+			mb.cube(Vector3(sx, 0.40, sz * 0.93), Vector3(0.40, 0.40, 0.13), dark, w)
+	mb.cube(Vector3(-0.2, 2.44, 0), Vector3(0.55, 0.05, 0.55), roof.lightened(0.1), w)
+	mb.cube(Vector3(-2.3, 3.0, 0.6), Vector3(0.03, 0.6, 0.03), dark, w)
+	for sz in [-0.7, 0.7]:
+		mb.cube(Vector3(2.88, 0.85, sz), Vector3(0.012, 0.08, 0.2), Color(1.0, 0.98, 0.85), w)
+		mb.cube(Vector3(-2.82, 0.9, sz), Vector3(0.012, 0.1, 0.16), Color(1.0, 0.16, 0.12), w)
+	return mb.instance(mat)

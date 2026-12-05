@@ -66,6 +66,7 @@ P("wing_e", 38, 14)
 TGT_DIR = m.target_spot("root", "tgt", "tgt_stand")
 
 data = {
+    "dropoff": {"at": [6, 26], "dir": 0},
     "target": {"id": "root", "name": "Secretary Arakaki", "role": "Cabinet signals secretary. He carries the root token"},
     "id": 6,
     "code": "KASUMI ANNEX",

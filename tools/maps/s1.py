@@ -116,7 +116,7 @@ m.cells([(46, 2), (46, 9)], "p")
 m.cells([(20, 9), (32, 8)], "p")
 
 P = m.pt
-P("start", 2, 38)
+P("start", 3, 34)
 P("alley_mouth", 15, 26)
 P("port", 18, 17)
 P("port_stand", 16, 17)
@@ -183,6 +183,7 @@ data = {
     "kit": {"gun": True, "camo": True, "dive": True, "blind": True, "ammo": 6, "gel": 1},
     "start": "start", "start_dir": 0,
     "public": [[1, 29, 56, 38], [1, 25, 12, 28], [46, 25, 56, 28]],
+    "dropoff": {"at": [5, 33], "dir": 180},
     "cam_x": [10.6, 105.4],
     "floors": {"a": "asphalt", "z": "asphalt_cross", "l": "asphalt_line_h"},
     "traffic": {
@@ -192,7 +193,7 @@ data = {
             {"y": 61.7, "dir": 1, "x": 34.0, "kind": "truck", "color": "blue"},
             {"y": 61.7, "dir": 1, "x": 78.0, "kind": "van", "color": "yellow", "speed": 0.9},
             {"y": 61.7, "dir": 1, "x": 104.0, "kind": "truck", "color": "white", "load": False},
-            {"y": 65.9, "dir": -1, "x": 20.0, "kind": "truck", "color": "green"},
+            {"y": 65.9, "dir": -1, "x": 66.0, "kind": "truck", "color": "green"},
             {"y": 65.9, "dir": -1, "x": 48.0, "kind": "van", "color": "silver"},
             {"y": 65.9, "dir": -1, "x": 86.0, "kind": "van", "color": "cream", "speed": 0.92},
             {"y": 65.9, "dir": -1, "x": 110.0, "kind": "truck", "color": "red"},
