@@ -14,6 +14,7 @@ all; only girth, clothes, heads and hair change. Materials per figure:
 
 Sena herself is built by tools/make_sena.py; this file only borrows its Mesh.
 """
+import json
 import math
 import os
 import random
@@ -98,7 +99,67 @@ CAST = {
     },
 }
 
-ORDER = ["oyama", "moth", "kurobe", "ishimine", "kagami", "ceo"]
+GUARD = {"outfit": "tunic", "legs": "cargo", "feet": "boot", "gloves": (0.09, 0.10, 0.11), "holster": True,
+         "visor": True, "jaw": 0.9, "skin": SKIN_C, "hair": "none"}
+VISOR = (0.45, 0.95, 0.85)
+
+
+def guard(**kw):
+    d = dict(GUARD)
+    d.update(kw)
+    return d
+
+
+CAST.update({
+    # ---- security
+    "patrol": guard(top=(0.33, 0.38, 0.31), vest=(0.20, 0.24, 0.20), legs_col=(0.20, 0.23, 0.21),
+                    helmet=(0.17, 0.20, 0.19), feet_col=(0.08, 0.09, 0.09)),
+    "corp": guard(outfit="suit", legs="slacks", feet="shoe", top=(0.15, 0.19, 0.28), shirt=(0.78, 0.80, 0.74),
+                  tie=(0.08, 0.09, 0.12), legs_col=(0.12, 0.15, 0.21), hair="crop", hair_col=(0.09, 0.09, 0.10),
+                  visor="shades", earpiece=True, gloves=None, holster=False, skin=SKIN_B),
+    "dock": guard(top=(0.22, 0.27, 0.30), vest=(0.80, 0.50, 0.18), legs_col=(0.17, 0.20, 0.23),
+                  helmet=(0.66, 0.54, 0.20), feet_col=(0.08, 0.08, 0.08)),
+    "lab": guard(top=(0.66, 0.72, 0.66), trim=(0.30, 0.52, 0.48), vest=(0.30, 0.52, 0.48), legs_col=(0.56, 0.62, 0.57),
+                 helmet=(0.70, 0.76, 0.70), feet_col=(0.20, 0.24, 0.23), gloves=(0.30, 0.52, 0.48), skin=SKIN_B),
+    "ministry": guard(top=(0.10, 0.12, 0.13), vest=(0.14, 0.30, 0.29), legs_col=(0.09, 0.10, 0.11),
+                      helmet=(0.08, 0.09, 0.10), pads=(0.20, 0.42, 0.40), feet_col=(0.05, 0.05, 0.06)),
+    "heavy": guard(top=(0.16, 0.18, 0.17), vest=(0.62, 0.50, 0.18), legs_col=(0.13, 0.15, 0.14),
+                   helmet=(0.14, 0.16, 0.15), pads=(0.62, 0.50, 0.18), visor="plate", girth=1.2, scale=1.06,
+                   feet_col=(0.05, 0.05, 0.06), jaw=1.0),
+    "seeker": guard(top=(0.26, 0.28, 0.29), vest=(0.20, 0.22, 0.23), legs_col=(0.18, 0.20, 0.21),
+                    helmet=(0.84, 0.86, 0.80), pads=(0.84, 0.86, 0.80), mask="plate", feet_col=(0.80, 0.82, 0.78),
+                    skin=(0.84, 0.86, 0.82), gloves=(0.80, 0.82, 0.78)),
+    # ---- the public
+    "civ_suit": {"jaw": 0.7, "hair": "crop", "hair_col": (0.10, 0.10, 0.11), "outfit": "suit", "top": (0.20, 0.22, 0.27),
+                 "shirt": (0.82, 0.82, 0.78), "tie": (0.36, 0.14, 0.14), "legs_col": (0.17, 0.18, 0.22)},
+    "civ_office": {"fem": True, "jaw": 0.15, "skin": SKIN_A, "hair": "long", "hair_col": (0.18, 0.13, 0.12),
+                   "outfit": "shirt", "top": (0.80, 0.80, 0.74), "legs": "skirt", "legs_col": (0.24, 0.26, 0.32),
+                   "feet_col": (0.10, 0.09, 0.09)},
+    "civ_coat": {"fem": True, "jaw": 0.2, "skin": SKIN_B, "hair": "bun", "hair_col": (0.30, 0.22, 0.16),
+                 "outfit": "coat", "top": (0.62, 0.52, 0.40), "shirt": (0.30, 0.24, 0.22), "legs_col": (0.20, 0.20, 0.22),
+                 "feet_col": (0.16, 0.12, 0.10), "coat_hem": 0.50},
+    "civ_casual": {"jaw": 0.6, "skin": SKIN_C, "hair": "messy", "hair_col": (0.12, 0.11, 0.10), "outfit": "shirt",
+                   "top": (0.48, 0.30, 0.26), "legs_col": (0.26, 0.32, 0.40), "feet_col": (0.74, 0.74, 0.70)},
+    "civ_elder": {"jaw": 0.6, "skin": SKIN_B, "age": 2, "hair": "crop", "hair_col": (0.72, 0.72, 0.70), "recede": True,
+                  "outfit": "coat", "top": (0.42, 0.44, 0.36), "shirt": (0.70, 0.68, 0.60), "legs_col": (0.30, 0.28, 0.24),
+                  "feet_col": (0.14, 0.12, 0.10), "coat_hem": 0.62, "scale": 0.94},
+    "civ_teen": {"fem": True, "jaw": 0.05, "skin": SKIN_A, "hair": "bob", "hair_col": (0.14, 0.13, 0.15),
+                 "outfit": "parka", "top": (0.30, 0.42, 0.52), "trim": (0.78, 0.78, 0.74), "shirt": (0.78, 0.78, 0.74),
+                 "legs_col": (0.16, 0.17, 0.20), "feet_col": (0.78, 0.78, 0.74), "phones": (0.80, 0.30, 0.26),
+                 "scale": 0.93, "girth": 0.95},
+    "civ_worker": {"jaw": 0.9, "skin": SKIN_C, "hair": "none", "hardhat": (0.82, 0.70, 0.24), "outfit": "tunic",
+                   "top": (0.34, 0.42, 0.50), "vest": (0.86, 0.62, 0.20), "legs": "cargo", "legs_col": (0.28, 0.34, 0.42),
+                   "feet": "boot", "feet_col": (0.12, 0.11, 0.10), "gloves": (0.62, 0.56, 0.40)},
+    "civ_vendor": {"jaw": 0.8, "skin": SKIN_C, "age": 1, "hair": "crop", "hair_col": (0.18, 0.16, 0.15), "outfit": "shirt",
+                   "top": (0.84, 0.84, 0.80), "apron": (0.22, 0.34, 0.44), "legs_col": (0.22, 0.22, 0.24), "girth": 1.08},
+    "civ_child": {"fem": True, "jaw": 0.0, "skin": SKIN_A, "hair": "messy", "hair_col": (0.12, 0.11, 0.10), "outfit": "shirt",
+                  "top": (0.84, 0.70, 0.26), "legs_col": (0.22, 0.26, 0.36), "feet_col": (0.80, 0.30, 0.26),
+                  "scale": 0.68, "head": 1.36},
+})
+
+ORDER = ["oyama", "moth", "kurobe", "ishimine", "kagami", "ceo",
+         "patrol", "corp", "dock", "lab", "ministry", "heavy", "seeker",
+         "civ_suit", "civ_office", "civ_coat", "civ_casual", "civ_elder", "civ_teen", "civ_worker", "civ_vendor", "civ_child"]
 
 
 def spec_of(name):
@@ -395,11 +456,14 @@ def build(s):
         lift = 0.012
         cap(0.016, mat=B, rect="haircap")
         back(1.575, arc=(-2.15, 2.15), pad=0.016, mat=B, taper=0.98)
-        if s["visor"]:
-            vy0, vy1 = (1.694, 1.630) if s["visor"] != "plate" else (1.694, 1.560)
-            L([((0, vy0, -0.004), 0.104, 0.118, 0.0), ((0, (vy0 + vy1) * 0.5, -0.002), 0.106, 0.122, 0.5),
-               ((0, vy1, 0.0), 0.100 if vy1 > 1.6 else 0.084, 0.116 if vy1 > 1.6 else 0.106, 1.0)],
-              8, "pack", mat=V, arc=(PI - 1.22, PI + 1.22), double=True, xf=hxf)
+    if s["visor"]:
+        vy0, vy1 = (1.694, 1.630) if s["visor"] != "plate" else (1.694, 1.560)
+        vp = 0.0
+        if s["visor"] == "shades":
+            vy0, vy1, vp = 1.676, 1.640, -0.012
+        L([((0, vy0, -0.004), 0.104 + vp, 0.118 + vp, 0.0), ((0, (vy0 + vy1) * 0.5, -0.002), 0.106 + vp, 0.122 + vp, 0.5),
+           ((0, vy1, 0.0), (0.100 if vy1 > 1.6 else 0.084) + vp, (0.116 if vy1 > 1.6 else 0.106) + vp, 1.0)],
+          8, "pack", mat=V, arc=(PI - 1.22, PI + 1.22), double=True, xf=hxf)
     if s["hardhat"]:
         lift = 0.016
         cap(0.016, mat=B, low=1.704)
@@ -540,7 +604,7 @@ def paint(s):
             P.d.line([x, y + jj, x + w - 1, y + jj], fill=P.c8(mul(web, 0.6)))
     # "pack": visor glass, shoulder plates or headphone cups
     if s["visor"]:
-        vc = s["visor"] if isinstance(s["visor"], tuple) else (0.45, 0.95, 0.85)
+        vc = VISOR
         P.fill("pack", vc, 0.02)
         P.rect("pack", 0.0, 0.0, 1.0, 0.10, mul(vc, 1.2, 0.1))
         P.rect("pack", 0.0, 0.86, 1.0, 1.0, mul(vc, 0.6))
@@ -941,6 +1005,8 @@ def face(P, s, skin, skin_sh, hair, hair_sh):
 
 def main():
     names = [a for a in sys.argv[1:] if not a.startswith("-")] or ORDER
+    mp = os.path.join(ROOT, "assets/characters/cast.json")
+    meta = json.load(open(mp)) if os.path.exists(mp) else {}
     for name in names:
         s = spec_of(name)
         out = os.path.join(ROOT, "assets/characters", name)
@@ -949,7 +1015,9 @@ def main():
         tris = write(m, s, out)
         paint(s).save(os.path.join(out, name + ".png"))
         ys = [p[1] for p in m.v]
+        meta[name] = {"girth": s["girth"], "scale": s.get("scale", 1.0), "fem": s["fem"]}
         print("%-10s verts %d  tris %d  height %.3f..%.3f" % (name, len(m.v), tris, min(ys), max(ys)))
+    json.dump(meta, open(mp, "w"), indent=1, sort_keys=True)
 
 
 if __name__ == "__main__":

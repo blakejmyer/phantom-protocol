@@ -1,0 +1,14 @@
+newmtl civ_suit_body
+Ka 1 1 1
+Kd 1 1 1
+Ks 0 0 0
+illum 1
+map_Kd civ_suit.png
+
+newmtl civ_suit_hair
+Ka 1 1 1
+Kd 1 1 1
+Ks 0 0 0
+illum 1
+map_Kd civ_suit.png
+

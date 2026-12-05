@@ -63,6 +63,53 @@ func _ready() -> void:
 				yaws.append(-0.35)
 				spots.append(((_names.size() - 1) * 0.5 - i) * 0.33)
 				who.append(_names[i])
+	# widen the frame when the row is long
+	var pitch: float = {"line": 0.72, "heads": 0.33, "rig": 0.80, "rigtop": 0.80}.get(_mode, 0.0)
+	cam.size = maxf(cam.size, _names.size() * pitch / 1.70)
+	if _mode == "carry":
+		# Sena with a body over her shoulder, from the front, the side and above
+		cam.size = 2.9
+		cam.look_at(Vector3(0, 1.0, 0))
+		for i in 3:
+			var holder := Node3D.new()
+			holder.position = Vector3(0, 0, (1 - i) * 1.3)
+			holder.rotation.y = [0.0, -PI * 0.5, -2.4][i]
+			add_child(holder)
+			var sena := SenaRig.make_rig()
+			sena.carrying = true
+			holder.add_child(sena)
+			var body := Humanoid.make(String(_names[0]), null)
+			body.pose = "clip:being_carried"
+			CastRig.seat_carried(body)
+			holder.add_child(body)
+			_rigs.append(sena)
+			_rigs.append(body)
+		return
+	if _mode == "rig" or _mode == "rigtop":
+		cam.size = maxf(2.9, cam.size)
+		if _mode == "rigtop":
+			cam.position = Vector3(5.0, 8.0, 0.0)
+		cam.look_at(Vector3(0, 1.0, 0))
+		var clips := ["", "walk", "run", "aim", "down", "crouch", "confused", "walk"]
+		for i in _names.size():
+			var parts := String(_names[i]).split("@")
+			var r := Humanoid.make(parts[0], null)
+			r.position = Vector3(0, 0, ((_names.size() - 1) * 0.5 - i) * 0.80)
+			r.rotation.y = -0.6
+			var c: String = parts[1] if parts.size() > 1 else clips[i % clips.size()]
+			match c:
+				"walk": r.move = 0.4
+				"run": r.move = 0.9
+				"aim": r.aim = 1.0
+				"down": r.play("down")
+				"crouch": r.crouch = 1.0
+				"confused": r.play("confused")
+				_:
+					if c != "":
+						r.pose = "clip:" + c
+			add_child(r)
+			_rigs.append(r)
+		return
 	for i in yaws.size():
 		var n: String = who[i] if who.size() > i else _names[0]
 		var mi := figure(n, Vector3(0.0, 0.0, -0.6) if is_equal_approx(yaws[i], -0.7) else Vector3.ZERO)
@@ -96,3 +143,12 @@ static func figure(n: String, wind := Vector3.ZERO) -> MeshInstance3D:
 			m.set_shader_parameter("tint", Vector3(1.3, 1.3, 1.3))
 		mi.set_surface_override_material(sidx, m)
 	return mi
+
+
+## --arg=rig:patrol+moth+civ_child  the rigged figures, walking on the spot
+var _rigs: Array = []
+
+
+func _process(dt: float) -> void:
+	for r: Humanoid in _rigs:
+		r.animate(dt)
