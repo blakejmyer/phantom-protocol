@@ -382,7 +382,7 @@ func _shoot(from: Vector3, far: Vector3, aimed: bool) -> void:
 func _eject(muzzle: Vector3) -> void:
 	var w := Tex.uv("white")
 	var mb := MeshBuf.new()
-	mb.cube(Vector3.ZERO, Vector3(0.035, 0.035, 0.085), Color.WHITE, w)
+	mb.cube(Vector3.ZERO, Vector3(0.009, 0.009, 0.022), Color.WHITE, w)
 	var sh := mb.solid().instance(Fx.emit_mat(Color(1.0, 0.78, 0.30)))
 	_ride.add_child(sh)
 	var back: Vector3 = -_ride.aim_dir
@@ -392,7 +392,7 @@ func _eject(muzzle: Vector3) -> void:
 		side = -side      # always out away from the van
 	_shells.append([sh, side * randf_range(2.0, 3.4) + Vector3(0, randf_range(3.0, 4.4), 0) + back * randf_range(0.5, 1.5), 0.9])
 	var fb := MeshBuf.new()
-	var r := randf_range(0.16, 0.26)
+	var r := randf_range(0.07, 0.12)
 	fb.cube(Vector3.ZERO, Vector3(r, r * 0.35, r * 0.35), Color.WHITE, w)
 	fb.cube(Vector3.ZERO, Vector3(r * 0.35, r, r * 0.35), Color.WHITE, w)
 	fb.cube(Vector3.ZERO, Vector3(r * 0.4, r * 0.4, r * 1.6), Color.WHITE, w)
@@ -407,7 +407,7 @@ func _eject(muzzle: Vector3) -> void:
 func _tracer(a: Vector3, b: Vector3) -> void:
 	var mb := MeshBuf.new()
 	var len := a.distance_to(b)
-	mb.cube(Vector3(0, 0, -len * 0.5), Vector3(0.03, 0.03, len * 0.5), Color.WHITE, Tex.uv("white"))
+	mb.cube(Vector3(0, 0, -len * 0.5), Vector3(0.012, 0.012, len * 0.5), Color.WHITE, Tex.uv("white"))
 	var mi := mb.solid().instance(Fx.emit_mat(Color(1.0, 0.85, 0.5)))
 	_ride.add_child(mi)
 	mi.position = a
