@@ -135,6 +135,38 @@ func _run_vr() -> void:
 	g2._wake_t = 0.5
 	await _wait(3.0)
 	_check("knocked-out guard wakes", g2.state != Guard.St.DOWN, "state %d" % g2.state)
+	# time dilation: hold to mark, release to go through him
+	var dg: Guard = null
+	for c in stage.guards:
+		c.stand_down()
+		if not c.is_down() and c != g and c != g2:
+			dg = c
+	stage.phase = Stage.Phase.CLEAR
+	if dg:
+		_freeze(dg)
+		p.pos = Vector2(14.0, 44.0)
+		dg.pos = p.pos + Vector2(5.0, 0.0)
+		dg.sync()
+		p.ang = 0.0
+		p.aim_ang = 0.0
+		p.energy = 100.0
+		p.busy = 0.0
+		await _wait(0.2)
+		Input.action_press("dash")
+		await _wait(0.5)
+		await _snap("dashmark")
+		_check("holding dash slows time and marks the guard ahead", p.dash_mode and p.dash_marks.has(dg) and p.time_scale() < 0.2, "marks %d" % p.dash_marks.size())
+		Input.action_release("dash")
+		await _wait(0.12)
+		await _snap("dash")
+		await _wait(0.6)
+		_check("releasing dashes through him", dg.is_down() and p.pos.distance_to(dg.pos) < 1.5 and not p.dash_mode, "d %.1f" % p.pos.distance_to(dg.pos))
+		var p0 := p.pos
+		p.energy = 100.0
+		p.ang = PI
+		await _tap("dash", 0.05)
+		await _wait(0.4)
+		_check("a tap blinks forward", p.pos.distance_to(p0) > 2.0, "moved %.1f" % p.pos.distance_to(p0))
 	# suits and casualties
 	p.set_suit(2)
 	_check("suit switches", p.suit == 2 and G.suit == 2)

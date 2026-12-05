@@ -22,7 +22,7 @@ const SUIT_TINT := {
 	"sena": Color(1.0, 1.0, 1.0), "sena_light": Color(1.45, 1.45, 1.42),
 	"sena_dark": Color(0.36, 0.37, 0.40), "sena_camo": Color(0.66, 0.74, 0.46),
 }
-const PARAMS := ["tint", "flash", "camo", "shimmer", "fade", "fog_color", "fog_near", "fog_far"]
+const PARAMS := ["tint", "flash", "camo", "shimmer", "dash", "fade", "fog_color", "fog_near", "fog_far"]
 
 static var _library: AnimationLibrary
 static var pin_everything := false   # previews: loop and pin every clip

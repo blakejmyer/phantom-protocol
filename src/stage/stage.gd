@@ -94,7 +94,7 @@ func _ready() -> void:
 	player = Player.new()
 	add_child(player)
 	player.init(self, level, level._at(data["start"]), deg_to_rad(float(data.get("start_dir", -90))))
-	for k in ["gun", "camo", "dive", "blind"]:
+	for k in ["gun", "camo", "dive", "blind", "dash"]:
 		player.kit[k] = kit.get(k, false)
 	player.ammo = kit.get("ammo", 8)
 	player.gel = kit.get("gel", 1)
@@ -328,6 +328,7 @@ var _fail_reason := ""
 
 func _tick_world(dt: float, control: bool, frozen_ai := false) -> void:
 	player.tick(dt, control)
+	dt *= player.time_scale()      # time dilation slows everything but her
 	if not frozen_ai:
 		for g in guards.duplicate():
 			g.tick(dt)

@@ -266,10 +266,11 @@ func _draw_hud() -> void:
 		_draw_objective()
 		_draw_prompt(p)
 		_draw_reticle(p)
+		_draw_dash(p)
 		if int(stage.get("sandbox")) > 0:
 			_draw_sandbox(p)
 		elif stage.id == 0 and stage.mode == "play":
-			G.draw_text(c, Vector2(8, 252), "%s SANDBOX" % ("L3" if G.pad else "F1"), G.C_DIM, 0, 12)
+			G.draw_text(c, Vector2(8, 252), "%s SANDBOX" % (("SHARE" if G.ps_pad() else "SELECT") if G.pad else "F1"), G.C_DIM, 0, 12)
 		if p.choking:
 			var cr := Rect2(190, 150, 100, 7)
 			c.draw_rect(cr.grow(1), Color(G.C_BG, 0.85))
@@ -425,6 +426,27 @@ func _draw_reticle(p: Player) -> void:
 	c.draw_rect(Rect2(s, Vector2(1, 1)), col)
 
 
+## Time dilation: the world goes blue and slow while she picks who to go through.
+func _draw_dash(p: Player) -> void:
+	if p.dash_mode:
+		c.draw_rect(Rect2(0, 0, W, H), Color(0.25, 0.7, 1.0, 0.10))
+		var a := stage.to_screen(p.pos, 1.1)
+		var b := stage.to_screen(p.pos + p.dash_dir * Player.DASH_RANGE, 1.1)
+		c.draw_line(a, b, Color(0.55, 0.9, 1.0, 0.55), 1.0)
+		G.draw_text(c, Vector2(240, 40), "TIME DILATION  %d / %d" % [p.dash_marks.size(), p.dash_max()], Color(0.7, 0.95, 1.0), 1, 12)
+	var n := 1
+	var prev := stage.to_screen(p.pos, 1.1)
+	for g in p.dash_marks:
+		if not is_instance_valid(g):
+			continue
+		var sp := stage.to_screen(g.pos, 1.2)
+		c.draw_line(prev, sp, Color(0.55, 0.9, 1.0, 0.8), 1.0)
+		_diamond(sp, 6.0, Color(0.55, 0.9, 1.0), 1.0)
+		G.draw_text(c, sp + Vector2(8, -8), str(n), Color.WHITE, 0, 12)
+		prev = sp
+		n += 1
+
+
 ## The VR bench: camera mode, a live readout, and every movement number.
 func _draw_sandbox(p: Player) -> void:
 	var x := 6.0
@@ -451,7 +473,7 @@ func _draw_sandbox(p: Player) -> void:
 			G.draw_text(c, Vector2(x + 5, ry - 1), "RESET ALL", col, 0, 12)
 		ry += lh
 	c.draw_rect(Rect2(x + 5, ry + 3, w - 10, 1), G.C_LINE)
-	var keys := "D-PAD TUNE  L3 CAMERA" if G.pad else "[ ] SELECT  - = TUNE  F1 CAM"
+	var keys := "D-PAD TUNE  SHARE CAMERA" if G.pad else "[ ] SELECT  - = TUNE  F1 CAM"
 	G.draw_text(c, Vector2(x + 5, ry + 6), keys, G.C_DIM, 0, 11)
 	var cam := "R-STICK ORBIT  L2/R2 ZOOM" if G.pad else "MIDDLE-DRAG ORBIT"
 	if stage.sandbox == 2:

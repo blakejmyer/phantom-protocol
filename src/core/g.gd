@@ -123,7 +123,8 @@ const ACTIONS := {
 	"knock": ["Knock on wall (lure)", KEY_Q, JOY_BUTTON_X],
 	"camo": ["Optical camo", KEY_SPACE, JOY_BUTTON_Y],
 	"hack": ["Remote dive", KEY_F, JOY_BUTTON_RIGHT_SHOULDER],
-	"heal": ["Repair gel", KEY_R, JOY_BUTTON_LEFT_SHOULDER],
+	"heal": ["Repair gel", KEY_R, JOY_BUTTON_LEFT_STICK],
+	"dash": ["Time dash (hold to mark)", KEY_X, JOY_BUTTON_LEFT_SHOULDER],
 	"sneak": ["Walk (hold)", KEY_SHIFT, -1],
 	"pause": ["Pause", KEY_ESCAPE, JOY_BUTTON_START],
 	"intel": ["Objectives", KEY_TAB, JOY_BUTTON_BACK],
@@ -185,7 +186,7 @@ func _setup_input() -> void:
 	_act("menu_back", [_key(KEY_ESCAPE), _key(KEY_BACKSPACE), _btn(JOY_BUTTON_B)])
 	_act("menu_alt", [_key(KEY_TAB), _btn(JOY_BUTTON_Y)])
 	# VR sandbox: camera mode and the movement tuning panel
-	_act("sandbox", [_key(KEY_F1), _btn(JOY_BUTTON_LEFT_STICK)])
+	_act("sandbox", [_key(KEY_F1), _btn(JOY_BUTTON_BACK)])
 	_act("tune_prev", [_key(KEY_BRACKETLEFT), _btn(JOY_BUTTON_DPAD_UP)])
 	_act("tune_next", [_key(KEY_BRACKETRIGHT), _btn(JOY_BUTTON_DPAD_DOWN)])
 	_act("tune_dec", [_key(KEY_MINUS), _btn(JOY_BUTTON_DPAD_LEFT)])

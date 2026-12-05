@@ -46,7 +46,7 @@ var energy := 100.0
 var camo := false
 var ammo := 8
 var gel := 1
-var kit := {"gun": true, "camo": false, "dive": false, "blind": false}
+var kit := {"gun": true, "camo": false, "dive": false, "blind": false, "dash": false}
 var busy := 0.0
 var dead := false
 var running := false
@@ -79,6 +79,24 @@ var _roll_cd := 0.0
 var _roll_dir := Vector2.ZERO
 var _roll_was_crouched := false
 var _roll_f := 0.0
+# ---- time dilation
+const DASH_COST := 16.0
+const DASH_DIST := 6.0
+const DASH_RANGE := 13.0
+const DASH_SPEED := 45.0
+var dash_mode := false          # holding the button: time is slow and targets are being marked
+var dash_marks: Array = []      # guards, in the order she will go through them
+var dash_dir := Vector2.RIGHT
+var _dash_hold := -1.0
+var _dash_q: Array = []         # {"to": Vector2, "g": Guard or null}
+var _dash_t := -1.0
+var _dash_len := 0.1
+var _dash_from := Vector2.ZERO
+var _dash_to := Vector2.ZERO
+var _dash_g: Guard = null
+var _dash_gap := 0.0
+var _dash_k := 0.0
+var _ghost_cd := 0.0
 var wall_press := false     # back to a wall, sidling
 var _wall_dir := Vector2.ZERO
 var _wall_t := 0.0
@@ -149,6 +167,13 @@ func tick(dt: float, control: bool) -> void:
 	if rolling:
 		_tick_roll(dt)
 		return
+	if _dash_t >= 0.0 or not _dash_q.is_empty():
+		_tick_dash(dt)
+		return
+	if control and kit.get("dash", false) and not choking and carried == null and _tick_dash_input(dt):
+		return
+	_dash_k = move_toward(_dash_k, 0.0, dt * 6.0)
+	mat.set_shader_parameter("dash", _dash_k)
 	if choking:
 		_tick_choke(dt, control)
 		return
@@ -613,6 +638,191 @@ func _tick_choke(dt: float, control: bool) -> void:
 	model.move = 0.0
 	model.aim = 0.0
 	model.animate(dt)
+	sync()
+	update_material(dt)
+
+
+# ----------------------------------------------------------- time dilation --
+
+func time_scale() -> float:
+	if dash_mode:
+		return 0.08
+	if _dash_t >= 0.0 or not _dash_q.is_empty():
+		return 0.15
+	return 1.0
+
+
+func dash_max() -> int:
+	return mini(5, int(energy / DASH_COST))
+
+
+## Tap: one blink, onto a guard if one is ahead. Hold: time slows and every guard
+## the aim sweeps across is marked; let go and she goes through them in order.
+## Returns true while it owns the frame.
+func _tick_dash_input(dt: float) -> bool:
+	if Input.is_action_just_pressed("dash"):
+		_dash_hold = 0.0
+		dash_marks.clear()
+	if G.debug.has("dash") and stage.time > 1.0 and _dash_hold < 0.0 and stage.fired.find("dbg_dash") < 0:
+		stage.fired.append("dbg_dash")     # debug: chain through everyone in reach
+		for g in stage.guards:
+			if not g.is_down() and g.pos.distance_to(pos) < 30.0:
+				_dash_q.append({"g": g})
+		_tick_dash(dt)
+		return true
+	if _dash_hold < 0.0:
+		return false
+	var mv := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	var rs := Input.get_vector("aim_left", "aim_right", "aim_up", "aim_down")
+	dash_dir = _wanted_aim_dir(true)
+	if rs.length() < 0.35 and mv.length() > 0.4 and (G.pad or not G.mouse_active):
+		dash_dir = mv.normalized()
+	if Input.is_action_pressed("dash"):
+		_dash_hold += dt
+		if _dash_hold > 0.18 and not dash_mode:
+			dash_mode = true
+			wall_press = false
+			Snd.play("camo_on", -5.0, 1.6)
+		if not dash_mode:
+			return false
+		# marking: sweep the aim across them
+		vel = Vector2.ZERO
+		turn_toward(dash_dir.angle(), 18.0, dt)
+		if dash_marks.size() < dash_max():
+			for g in stage.guards:
+				if g.is_down() or dash_marks.has(g):
+					continue
+				var to: Vector2 = g.pos - pos
+				if to.length() < DASH_RANGE and absf(angle_difference(dash_dir.angle(), to.angle())) < deg_to_rad(9.0) and level.los(pos, g.pos):
+					dash_marks.append(g)
+					Snd.play("ui_move", -6.0, 1.0 + dash_marks.size() * 0.12)
+					G.rumble(0.2, 0.0, 0.05)
+					break
+		_dash_k = move_toward(_dash_k, 0.6, dt * 6.0)
+		_dash_present(dt)
+		return true
+	# released
+	_dash_hold = -1.0
+	if dash_mode:
+		dash_mode = false
+		for g in dash_marks:
+			_dash_q.append({"g": g})
+		dash_marks.clear()
+	if _dash_q.is_empty():
+		if energy < DASH_COST:
+			Snd.play("deny", -8.0)
+			return false
+		# a single blink: onto whoever is ahead, or just forward
+		var best: Guard = null
+		var best_a := deg_to_rad(28.0)
+		for g in stage.guards:
+			var to: Vector2 = g.pos - pos
+			var a := absf(angle_difference(dash_dir.angle(), to.angle()))
+			if not g.is_down() and to.length() < 9.0 and a < best_a and level.los(pos, g.pos):
+				best = g
+				best_a = a
+		if best:
+			_dash_q.append({"g": best})
+		else:
+			var d := DASH_DIST
+			while d > 0.6 and not level.walk_clear(pos, pos + dash_dir * d):
+				d -= 0.4
+			if d <= 0.6:
+				return false
+			_dash_q.append({"to": pos + dash_dir * d})
+	_tick_dash(dt)
+	return true
+
+
+func _tick_dash(dt: float) -> void:
+	_dash_k = 1.0
+	if _dash_t < 0.0:
+		_dash_gap -= dt
+		if _dash_gap > 0.0:
+			_dash_present(dt)
+			return
+		# next leg
+		var leg: Dictionary = {}
+		while not _dash_q.is_empty() and leg.is_empty():
+			var cand: Dictionary = _dash_q.pop_front()
+			var g: Guard = cand.get("g")
+			if g == null:
+				leg = cand
+			elif is_instance_valid(g) and not g.is_down() and energy >= DASH_COST and level.los(pos, g.pos):
+				# arrive behind him if there is room, otherwise on the near side
+				var to := g.pos - g.dir() * 0.75
+				if not level.walk_clear(g.pos, to):
+					to = g.pos - (g.pos - pos).normalized() * 0.75
+				leg = {"to": to, "g": g}
+		if leg.is_empty():
+			busy = 0.12
+			_dash_present(dt)
+			return
+		energy = maxf(energy - DASH_COST, 0.0)
+		_regen_wait = 1.5
+		_dash_from = pos
+		_dash_to = leg["to"]
+		_dash_g = leg.get("g")
+		_dash_len = clampf(_dash_from.distance_to(_dash_to) / DASH_SPEED, 0.06, 0.2)
+		_dash_t = 0.0
+		_ghost_cd = 0.0
+		ang = (_dash_to - _dash_from).angle()
+		rolling = false
+		crouched = false
+		wall_press = false
+		if camo:
+			set_camo(false)
+		Snd.play("camo_off", -3.0, 1.9)
+		stage.fx.tracer(_dash_from, _dash_to, Color(0.5, 0.9, 1.0, 0.9), 1.0)
+	_dash_t += dt
+	var k := clampf(_dash_t / _dash_len, 0.0, 1.0)
+	pos = _dash_from.lerp(_dash_to, k * k * (3.0 - 2.0 * k))
+	_ghost_cd -= dt
+	if _ghost_cd <= 0.0:
+		_ghost_cd = 0.022
+		_afterimage()
+	if k >= 1.0:
+		_dash_t = -1.0
+		_dash_gap = 0.13
+		vel = Vector2.ZERO
+		if _dash_g and is_instance_valid(_dash_g) and not _dash_g.is_down():
+			ang = (_dash_g.pos - pos).angle()
+			model.play("strike")
+			_dash_g.take_down(self, "strike")
+			stage.stats["takedowns"] += 1
+			stage.fx.ring(_dash_g.pos, 1.6, Color(0.5, 0.9, 1.0, 0.8))
+			level.add_dyn(Vector3(pos.x, 1.2, pos.y), Color(0.5, 0.85, 1.0), 6.0, 0.4)
+			stage.shake(0.25)
+			G.rumble(0.3, 0.7, 0.12)
+			Snd.play("hit", -4.0, 1.3)
+		_dash_g = null
+	_dash_present(dt)
+
+
+## A frozen copy of her, left hanging in the air where she was.
+func _afterimage() -> void:
+	var rig := model as SenaRig
+	if rig == null or rig.mesh == null:
+		return
+	var baked: ArrayMesh = rig.mesh.bake_mesh_from_current_skeleton_pose()
+	if baked == null:
+		return
+	var mi := MeshInstance3D.new()
+	mi.mesh = baked
+	stage.fx._add(mi, 0.55, "fade", Color(0.35, 0.8, 1.0, 0.55))
+	mi.global_transform = rig.mesh.global_transform
+
+
+func _dash_present(dt: float) -> void:
+	prompt = {}
+	dive_target = null
+	running = false
+	model.move = 0.0 if _dash_t < 0.0 else 1.0
+	model.crouch = 0.0
+	model.aim = 0.0
+	model.animate(dt)
+	mat.set_shader_parameter("dash", _dash_k)
+	mat.set_shader_parameter("camo", _camo_k)
 	sync()
 	update_material(dt)
 

@@ -24,6 +24,7 @@ const SPEAKERS := {
 const HINTS := {
 	"vr": "Tap [interact] next to a guard to choke him out. [interact] by a body carries it.",
 	"vr_move": "[move] to move. [roll] rolls, [crouch] crouches. [sneak] or a light push walks.",
+	"vr_dash": "Tap [dash] to blink. Hold it to slow time, sweep the aim over targets, release.",
 	"vr_wall": "Push into a wall to put your back to it. [knock] there draws a guard over.",
 	"street": "Cross on green, or between the vans.",
 	"crowd": "Walk with the crowd and guards will not pick you out.",
@@ -50,6 +51,7 @@ const HINTS := {
 
 const RADIO := {
 	"vr_start": [["moth", "You are on the bench in the van with a cable in your neck. None of this is real. New body, Sena. Walk it around."]],
+	"vr_dash": [["moth", "Experimental. Your clock runs faster than theirs for a moment. Not cleared for the field yet, so break it in here."]],
 	"vr_cqc": [["oyama", "Balance reads clean. Next room, one sentry. Use the wall, bring him to you, put him to sleep."]],
 	"vr_body": [["oyama", "Good grip. A body left out gets found. Lockers hide them."]],
 	"vr_dive": [["moth", "Remote dive. That lock is on the network and so are you. Reach for it from where you stand."]],
@@ -515,6 +517,6 @@ static func hint(key: String) -> String:
 
 static func glyphs(text: String) -> String:
 	var out := text
-	for a in ["move", "sneak", "crouch", "roll", "interact", "knock", "camo", "hack", "heal", "aim", "fire", "pause", "intel"]:
+	for a in ["move", "sneak", "crouch", "roll", "dash", "interact", "knock", "camo", "hack", "heal", "aim", "fire", "pause", "intel"]:
 		out = out.replace("[" + a + "]", G.glyph(a))
 	return out
