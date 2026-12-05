@@ -81,10 +81,11 @@ class Mesh:
         """rings: (centre, ra, rb[, t]). Point = c + a*ra*sin(th) - b*rb*cos(th).
         th=0 is the seam (-b side), th=pi the +b side. arc=(th0, th1) leaves it open."""
         group = []
+        dup = {}
         th0, th1 = arc if arc else (0.0, 2.0 * math.pi)
         # cumulative length for v, unless every ring carries its own t
         ts = []
-        if all(len(r) > 3 for r in rings):
+        if all(len(r) > 3 and r[3] is not None for r in rings):
             ts = [r[3] for r in rings]
         else:
             acc = [0.0]
@@ -101,8 +102,9 @@ class Mesh:
                 f = i / n
                 th = th0 + (th1 - th0) * f
                 s, co = math.sin(th), math.cos(th)
-                if power != 2.0:
-                    e = 2.0 / power
+                pw = r[4] if len(r) > 4 else power
+                if pw != 2.0:
+                    e = 2.0 / pw
                     s = math.copysign(abs(s) ** e, s)
                     co = math.copysign(abs(co) ** e, co)
                 p = c + a * r[1] * s - b * r[2] * co
@@ -130,7 +132,14 @@ class Mesh:
                     continue
                 self._add_face(mat, q2, hint, group)
                 if double:
-                    self.faces.append((mat, self.faces[-1][1][::-1]))
+                    # the lining gets its own vertices, so its normals face inwards
+                    back = []
+                    for vi, ti in self.faces[-1][1][::-1]:
+                        if vi not in dup:
+                            self.v.append(self.v[vi])
+                            dup[vi] = len(self.v) - 1
+                        back.append((dup[vi], ti))
+                    self.faces.append((mat, back))
         for flag, k, inward in ((cap0, 0, 1), (cap1, len(rings) - 1, -1)):
             if not flag:
                 continue
@@ -223,19 +232,22 @@ def build():
 
     # ---- head: rings top to bottom, v mapped by height so the face paints upright
     def hy(y):
-        return (1.775 - y) / 0.245
+        return (1.775 - y) / 0.262
+    # (centre, half width, half depth, profile power): the jaw narrows to a point
     head = [
-        ((0, 1.775, -0.004), 0.004, 0.004),
-        ((0, 1.768, -0.004), 0.040, 0.045),
-        ((0, 1.745, -0.004), 0.066, 0.076),
-        ((0, 1.700, -0.004), 0.081, 0.091),
-        ((0, 1.655, -0.002), 0.085, 0.093),
-        ((0, 1.615, 0.002), 0.083, 0.090),
-        ((0, 1.580, 0.008), 0.073, 0.082),
-        ((0, 1.552, 0.016), 0.056, 0.066),
-        ((0, 1.532, 0.024), 0.030, 0.040),
+        ((0, 1.775, -0.004), 0.004, 0.004, 2.0),
+        ((0, 1.768, -0.004), 0.040, 0.045, 2.0),
+        ((0, 1.745, -0.004), 0.066, 0.076, 2.0),
+        ((0, 1.700, -0.004), 0.081, 0.091, 2.0),
+        ((0, 1.655, -0.002), 0.085, 0.093, 2.0),
+        ((0, 1.622, 0.000), 0.082, 0.091, 2.0),
+        ((0, 1.592, 0.004), 0.072, 0.086, 1.85),
+        ((0, 1.565, 0.010), 0.056, 0.078, 1.65),
+        ((0, 1.542, 0.020), 0.037, 0.066, 1.45),
+        ((0, 1.524, 0.034), 0.017, 0.048, 1.30),
+        ((0, 1.513, 0.050), 0.004, 0.026, 1.30),
     ]
-    head = [(c, ra, rb, hy(c[1])) for c, ra, rb in head]
+    head = [(c, ra, rb, hy(c[1]), pw) for c, ra, rb, pw in head]
     m.loft(head, 12, "face", cap1=True, xf=head_xf)
     # ear-piece: the small comms unit behind her left ear
     m.box((0.086, 1.640, -0.012), (0.010, 0.022, 0.016), "strap", xf=head_xf)
@@ -307,7 +319,7 @@ def build():
         ((0, 1.195, 0.000), 0.204, 0.152),
         ((0, 1.130, 0.000), 0.172, 0.126),
         ((0, 1.120, 0.000), 0.150, 0.108),
-    ], 14, "jacket")
+    ], 14, "jacket", b=-Z, arc=(0.27, 2.0 * math.pi - 0.27), double=True)
     # stand-up collar, open at the throat
     m.loft([((0, 1.545, -0.012), 0.082, 0.080), ((0, 1.470, -0.006), 0.072, 0.070)],
            12, "collar", arc=(-2.55, 2.55), double=True)
@@ -340,34 +352,34 @@ def build():
     arm(None)
     arm(mirror)
 
-    # ---- pack, harness and cross strap
-    m.loft([
-        ((0, 1.395, -0.172), 0.088, 0.034),
-        ((0, 1.370, -0.196), 0.104, 0.046),
-        ((0, 1.250, -0.202), 0.108, 0.050),
-        ((0, 1.180, -0.186), 0.094, 0.040),
-    ], 8, "pack", cap0=True, cap1=True, power=3.0)
-    # sling across the chest, right shoulder to left hip
-    strap = []
-    for k in range(6):
-        f = k / 5.0
-        strap.append(((0.0, 1.455 - 0.30 * f, 0.0), 0.0, 0.0))
+    # ---- sling worn under the jacket: right shoulder to left hip, front and back
+    t_y = [1.060, 1.150, 1.270, 1.365, 1.445]
+    t_rx = [0.138, 0.118, 0.132, 0.152, 0.150]
+    t_rz = [0.100, 0.086, 0.094, 0.104, 0.074]
+    t_cz = [0.000, 0.000, 0.004, 0.010, -0.004]
+
+    def torso_z(x, y, side):
+        rx = float(np.interp(y, t_y, t_rx))
+        rz = float(np.interp(y, t_y, t_rz))
+        cz = float(np.interp(y, t_y, t_cz))
+        return cz + side * (rz * math.sqrt(max(0.0, 1.0 - (x / rx) ** 2)) + 0.007)
+
     for side in (1.0, -1.0):
         pts = []
-        for k in range(7):
-            f = k / 6.0
-            x = -0.150 + 0.340 * f
-            y = 1.455 - 0.300 * f
-            # ride just proud of the jacket front or back
-            zr = 0.112 + 0.050 * math.sin(math.pi * min(1.0, f * 1.15))
-            pts.append(np.array([x, y, side * zr]))
-        for k in range(6):
+        for k in range(9):
+            f = k / 8.0
+            x = -0.105 + 0.200 * f
+            y = 1.425 - 0.330 * f
+            pts.append(np.array([x, y, torso_z(x, y, side)]))
+        for k in range(8):
             p0, p1 = pts[k], pts[k + 1]
-            d = (p1 - p0) / np.linalg.norm(p1 - p0)
-            w = np.cross(d, Z) * 0.020
+            dd = (p1 - p0) / np.linalg.norm(p1 - p0)
+            w = np.cross(dd, Z) * 0.019
             quad = []
-            for p, s, u, t in ((p0, -1, 0.0, k / 6.0), (p0, 1, 1.0, k / 6.0), (p1, 1, 1.0, (k + 1) / 6.0), (p1, -1, 0.0, (k + 1) / 6.0)):
-                m.v.append(tuple(p + w * s))
+            for p, sg, u, t in ((p0, -1, 0.0, k / 8.0), (p0, 1, 1.0, k / 8.0), (p1, 1, 1.0, (k + 1) / 8.0), (p1, -1, 0.0, (k + 1) / 8.0)):
+                q = p + w * sg
+                q[2] = torso_z(q[0], q[1], side)
+                m.v.append(tuple(q))
                 quad.append((len(m.v) - 1, m._uv("strap", u, t)))
             g = []
             m._add_face("sena_body", quad, (p0 + p1) * 0.5 - np.array([0, 0, side * 0.2]), g)
@@ -528,24 +540,26 @@ def paint():
     d.rectangle([x, y, x + w - 1, y + 13], fill=c8(HAIR_SH))
     cx = x + w // 2
     # soft jaw shadow and cheek
-    d.rectangle([x + 26, y + 57, x + 69, y + 63], fill=c8(SKIN_SH))
+    d.rectangle([x + 26, y + 60, x + 69, y + 63], fill=c8(SKIN_SH))
+    INK = (0.13, 0.12, 0.16)
     for sx in (-1, 1):
         ex = cx + sx * 9
-        # brow
-        d.line([ex - 4 * sx, y + 27, ex + 4 * sx, y + 26 if sx else 0], fill=c8((0.62, 0.62, 0.68)))
-        # eye: lash line, white, iris, pupil
-        d.rectangle([ex - 4, y + 31, ex + 4, y + 31], fill=c8((0.12, 0.11, 0.14)))
-        d.rectangle([ex - 4, y + 32, ex + 4, y + 36], fill=c8((0.95, 0.95, 0.94)))
-        d.rectangle([ex - 2, y + 32, ex + 2, y + 36], fill=c8((0.44, 0.50, 0.58)))
-        d.rectangle([ex - 1, y + 33, ex + 1, y + 35], fill=c8((0.14, 0.15, 0.20)))
-        d.point([ex - 1, y + 32], fill=c8((1, 1, 1)))
-        d.rectangle([ex - 4, y + 37, ex + 3, y + 37], fill=c8(SKIN_SH))
-        d.point([ex + 5 * sx, y + 31], fill=c8((0.12, 0.11, 0.14)))
-        d.point([ex + 5 * sx, y + 30], fill=c8((0.12, 0.11, 0.14)))
+        ey = y + 34
+        # brow: a short stroke, lifting outwards
+        d.line([ex - 3 * sx, ey - 8, ex + 4 * sx, ey - 9], fill=c8((0.66, 0.67, 0.74)))
+        # a reduced, round eye: one dark oval, a grey iris and a single glint
+        d.ellipse([ex - 3, ey - 4, ex + 3, ey + 4], fill=c8(INK))
+        d.ellipse([ex - 2, ey - 2, ex + 2, ey + 3], fill=c8((0.40, 0.47, 0.56)))
+        d.ellipse([ex - 1, ey - 1, ex + 1, ey + 2], fill=c8(INK))
+        d.point([ex - 1, ey - 2], fill=c8((1, 1, 1)))
+        d.point([ex - 2, ey - 2], fill=c8((1, 1, 1)))
+        # upper lid: a heavier line with a flick at the outer corner
+        d.line([ex - 3, ey - 4, ex + 3, ey - 4], fill=c8(INK))
+        d.point([ex + 4 * sx, ey - 4], fill=c8(INK))
+        d.point([ex + 5 * sx, ey - 5], fill=c8(INK))
     # nose and mouth
-    d.rectangle([cx, y + 41, cx + 1, y + 43], fill=c8(SKIN_SH))
-    d.rectangle([cx - 3, y + 49, cx + 3, y + 49], fill=c8((0.62, 0.38, 0.36)))
-    d.rectangle([cx - 2, y + 50, cx + 2, y + 50], fill=c8((0.82, 0.58, 0.54)))
+    d.rectangle([cx, y + 43, cx, y + 44], fill=c8(SKIN_SH))
+    d.rectangle([cx - 2, y + 50, cx + 2, y + 50], fill=c8((0.66, 0.42, 0.40)))
 
     # ---- hair
     fill("haircap", HAIR, 0.015)
@@ -596,29 +610,29 @@ def paint():
     fill("jacket", JACKET, 0.03, 0.10)
     x, y, w, h = RECTS["jacket"]
     rect("jacket", 0.0, 0.0, 1.0, 0.07, JACKET_SH)
-    # open front panel showing the turtleneck, with a zip either side
-    rect("jacket", 0.455, 0.0, 0.545, 1.0, BLACK)
-    vline("jacket", 0.447, JACKET_DK)
-    vline("jacket", 0.553, JACKET_DK)
-    vline("jacket", 0.440, JACKET_HI)
-    vline("jacket", 0.560, JACKET_HI)
+    # worn open: a zip and facing down each front edge (the rect's two sides)
+    rect("jacket", 0.0, 0.0, 0.035, 1.0, JACKET_HI)
+    rect("jacket", 0.965, 0.0, 1.0, 1.0, JACKET_HI)
+    vline("jacket", 0.0, JACKET_DK)
+    vline("jacket", 1.0, JACKET_DK)
+    vline("jacket", 0.045, JACKET_SH)
+    vline("jacket", 0.955, JACKET_SH)
     # shoulder yokes
     for u in (0.25, 0.75):
         rect("jacket", u - 0.07, 0.03, u + 0.07, 0.20, JACKET_DK)
     # side seams, chest pockets, back yoke
     for u in (0.25, 0.75):
         vline("jacket", u, JACKET_SH, 0.20, 0.86)
-    for u in (0.36, 0.64):
+    for u in (0.13, 0.87):
         rect("jacket", u - 0.045, 0.42, u + 0.045, 0.44, JACKET_SH)
         rect("jacket", u - 0.045, 0.44, u + 0.045, 0.62, JACKET_HI)
         rect("jacket", u - 0.045, 0.62, u + 0.045, 0.63, JACKET_SH)
-    for u0, u1 in ((0.0, 0.20), (0.80, 1.0)):
-        hline("jacket", 0.30, JACKET_SH, u0, u1)
+    hline("jacket", 0.30, JACKET_SH, 0.32, 0.68)
+    vline("jacket", 0.5, JACKET_SH, 0.30, 0.86)
     # ribbed hem
     rect("jacket", 0.0, 0.86, 1.0, 1.0, JACKET_DK)
     for i in range(0, w, 3):
         d.line([x + i, y + int(0.87 * h), x + i, y + h - 1], fill=c8(WEB))
-    rect("jacket", 0.455, 0.86, 0.545, 1.0, BLACK)
 
     fill("collar", JACKET, 0.03)
     hline("collar", 0.0, JACKET_HI)
@@ -631,7 +645,7 @@ def paint():
     rect("sleeve", 0.44, 0.30, 0.56, 0.42, BLACK)
     a = px("sleeve", 0.46, 0.40)
     b = px("sleeve", 0.54, 0.32)
-    d.line([a[0], a[1], b[0], b[1]], fill=c8(TEAL))
+    d.line([a[0], a[1], b[0], b[1]], fill=c8(JACKET))
     hline("sleeve", 0.62, JACKET_SH)
     hline("sleeve", 0.74, JACKET_SH)
     rect("sleeve", 0.0, 0.86, 1.0, 1.0, JACKET_DK)        # ribbed cuff
