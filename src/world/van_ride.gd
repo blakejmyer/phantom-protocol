@@ -307,7 +307,7 @@ func _build_van() -> void:
 func set_suit(i: int) -> void:
 	if sena:
 		sena.queue_free()
-	sena = Humanoid.make(Player.SUITS[posmod(i, Player.SUITS.size())]["look"], _sena_mat)
+	sena = SenaRig.make_rig(Player.SUITS[posmod(i, Player.SUITS.size())]["look"], _sena_mat)
 	sena_holder.add_child(sena)
 	sena.rotation.y = PI * 0.5
 

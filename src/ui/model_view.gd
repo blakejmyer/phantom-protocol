@@ -3,6 +3,12 @@ extends Node3D
 ## Not reachable from the game's menus.
 
 var _view := "front"
+var _rigs: Array = []
+
+
+func _process(dt: float) -> void:
+	for r in _rigs:
+		r.animate(dt)
 
 
 func setup(a: Variant, _cb: Variant = null) -> void:
@@ -138,10 +144,11 @@ func _sena3(cam: Camera3D) -> void:
 	cam.look_at(Vector3(0, mid_y, 0))
 	SenaRig.pin_everything = true    # a contact sheet: nobody walks out of their cell
 	for i in clips.size():
-		var rig := SenaRig.make()
+		var rig := SenaRig.make_rig()
 		var col := i % cols
 		var row := i / cols
 		rig.position = Vector3(0, (rows - 1 - row) * dy, ((cols - 1) * 0.5 - col) * dz)
 		rig.rotation.y = -0.6
 		add_child(rig)
-		rig.play(clips[i])
+		rig.force_clip(clips[i])
+		_rigs.append(rig)

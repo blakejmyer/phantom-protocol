@@ -1,16 +1,28 @@
 class_name SenaRig
-extends Node3D
-## Sena as a skinned mesh on Mixamo's skeleton. The rigged figure comes from
-## mixamo/idle.fbx (the one clip exported with skin); every other FBX in that
-## folder contributes its animation under the file's name.
-## Faces +X like the box figures, so it can stand in for a Humanoid.
+extends Humanoid
+## Sena as a skinned mesh on Mixamo's skeleton, driven through the same
+## controls as the box figures (move, crouch, aim, pose, roll_k), so anything
+## that owns a Humanoid can own her instead.
+##
+## The rigged figure comes from mixamo/idle.fbx (the one clip exported with
+## skin); every other FBX in that folder contributes its animation under the
+## file's name. Faces +X like the box figures.
 
 const DIR := "res://assets/characters/sena/mixamo/"
 const SKIN := "idle"
-# Clips that should stay on the spot: sideways and forward drift of the hips is
-# removed so the game moves her, not the animation.
+# Clips that loop on the spot: drift of the hips over the ground is removed so
+# the game moves her, not the animation.
 const LOOPS := ["idle", "walking", "fast_run", "crouching_idle", "crouching_walk", "pistol_aim_idle",
-	"pistol_walk", "carrying_idle", "walking_carrying", "wall_idle", "firing_rifle", "being_carried"]
+	"pistol_walk", "carrying_idle", "walking_carrying", "wall_idle", "firing_rifle", "being_carried",
+	"kneeling_inspecting", "talking_on_phone"]
+# One-shots that are pinned too, because their owner moves her through them.
+const PINNED := ["stand_to_roll", "hit_reaction", "strangling", "petting"]
+# Jacket colour for each suit pattern (multiplies the grey of the texture).
+const SUIT_TINT := {
+	"sena": Color(1.0, 1.0, 1.0), "sena_light": Color(1.45, 1.45, 1.42),
+	"sena_dark": Color(0.36, 0.37, 0.40), "sena_camo": Color(0.66, 0.74, 0.46),
+}
+const PARAMS := ["tint", "flash", "camo", "shimmer", "fade", "fog_color", "fog_near", "fog_far"]
 
 static var _library: AnimationLibrary
 static var pin_everything := false   # previews: loop and pin every clip
@@ -19,15 +31,27 @@ var skeleton: Skeleton3D
 var player: AnimationPlayer
 var mesh: MeshInstance3D
 var material: ShaderMaterial
+var carrying := false
+var on_call := false
+var _src: ShaderMaterial          # the owner's actor material, mirrored every frame
+var _pistol: Node3D
+var _clip := ""
+var _last_pos := Vector3.ZERO
+var _wind := Vector3.ZERO
 
 
-static func make() -> SenaRig:
+## material: the owner's actor material, if any. Its light, camo, flash and
+## fade are copied onto her every frame, and her weapons are drawn with it.
+static func make_rig(look_name := "sena", owner_mat: ShaderMaterial = null) -> SenaRig:
 	var r := SenaRig.new()
-	r._build()
+	r.look = LOOKS.get(look_name, LOOKS["sena"])
+	r.mat = owner_mat
+	r._src = owner_mat
+	r._build_rig(look_name)
 	return r
 
 
-func _build() -> void:
+func _build_rig(look_name: String) -> void:
 	var scene: Node3D = (load(DIR + SKIN + ".fbx") as PackedScene).instantiate()
 	# Mixamo read the metre-scale OBJ as centimetres; the FBX faces +Z
 	scene.scale = Vector3.ONE * 100.0
@@ -36,14 +60,20 @@ func _build() -> void:
 	skeleton = scene.find_child("Skeleton3D", true, false)
 	player = scene.find_child("AnimationPlayer", true, false)
 	mesh = scene.find_children("*", "MeshInstance3D", true, false)[0]
+	# skinned bounds are tiny at the FBX's scale; never cull her by them
+	mesh.extra_cull_margin = 4.0
 	material = ShaderMaterial.new()
 	material.shader = load("res://shaders/toon.gdshader")
 	material.set_shader_parameter("tex", load("res://assets/characters/sena/sena.png"))
-	material.set_shader_parameter("light_dir", Vector3(0.75, 0.8, 0.45))
+	material.set_shader_parameter("light_dir", Vector3(-0.3, 0.85, 0.42))
 	material.set_shader_parameter("tint", Vector3(1.12, 1.12, 1.12))
+	var st: Color = SUIT_TINT.get(look_name, Color.WHITE)
+	material.set_shader_parameter("suit", Vector3(st.r, st.g, st.b))
 	# hair sways from the tips of the lock strip of the atlas (units are the FBX's centimetres)
 	material.set_shader_parameter("sway", 0.0005)
 	material.set_shader_parameter("sway_rect", Vector4(160.0 / 256.0, 0.0, 192.0 / 256.0, 64.0 / 256.0))
+	if _src and _src.next_pass:
+		material.next_pass = _src.next_pass       # the see-through-walls outline
 	for i in mesh.mesh.get_surface_count():
 		mesh.set_surface_override_material(i, material)
 	if _library == null:
@@ -51,6 +81,9 @@ func _build() -> void:
 	for lib in player.get_animation_library_list():
 		player.remove_animation_library(lib)
 	player.add_animation_library("", _library)
+	player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	_build_weapons()
+	_set_clip("idle", 0.0)
 
 
 static func _load_library() -> AnimationLibrary:
@@ -67,6 +100,7 @@ static func _load_library() -> AnimationLibrary:
 			var clip := f.get_basename()
 			if clip in LOOPS or pin_everything:
 				anim.loop_mode = Animation.LOOP_LINEAR
+			if clip in LOOPS or clip in PINNED or pin_everything:
 				_pin_hips(anim)
 			lib.add_animation(clip, anim)
 		src.free()
@@ -77,23 +111,170 @@ static func _load_library() -> AnimationLibrary:
 static func _pin_hips(anim: Animation) -> void:
 	for t in anim.get_track_count():
 		if anim.track_get_type(t) == Animation.TYPE_POSITION_3D and String(anim.track_get_path(t)).ends_with("Hips"):
-			var first: Vector3 = anim.track_get_key_value(t, 0)
-			if pin_everything:
-				first = Vector3(0.0, first.y, 0.0)   # paired clips start off-centre
 			for k in anim.track_get_key_count(t):
 				var v: Vector3 = anim.track_get_key_value(t, k)
-				anim.track_set_key_value(t, k, Vector3(first.x, v.y, first.z))
+				anim.track_set_key_value(t, k, Vector3(0.0, v.y, 0.0))
+
+
+## Sidearm (with its suppressor) and the van rifle, carried on the right hand
+## bone and drawn with the owner's material like every other prop.
+func _build_weapons() -> void:
+	var hand := BoneAttachment3D.new()
+	hand.bone_name = "mixamorig_RightHand"
+	skeleton.add_child(hand)
+	var grip := Node3D.new()
+	hand.add_child(grip)
+	# In the T-pose the right hand's fingers point along -X with the thumb forward (+Z).
+	# A weapon is modelled barrel +X, top +Y: barrel along the fingers, top to the thumb.
+	var rest := skeleton.get_bone_global_rest(skeleton.find_bone("mixamorig_RightHand")).basis.orthonormalized()
+	var want := Basis(Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 1, 0))
+	grip.basis = (rest.inverse() * want).scaled(Vector3.ONE * 0.01)
+	grip.position = rest.inverse() * Vector3(-0.0009, -0.0002, 0.0003)
+	var wmat: Material = _src if _src else material
+	var white := Tex.uv("white")
+	var dark := Color(0.06, 0.065, 0.07)
+	var mb := MeshBuf.new()
+	mb.cube(Vector3(0.07, 0.0, 0), Vector3(0.10, 0.028, 0.02), dark, white)
+	mb.cube(Vector3(0.20, 0.0, 0), Vector3(0.05, 0.02, 0.016), Color(0.10, 0.11, 0.12), white)
+	mb.cube(Vector3(0.0, -0.06, 0), Vector3(0.022, 0.05, 0.018), dark, white)
+	_pistol = Node3D.new()
+	_pistol.add_child(mb.instance(wmat))
+	grip.add_child(_pistol)
+	gun = _pistol
+	var sb := MeshBuf.new()
+	sb.cube(Vector3(0.335, 0.0, 0), Vector3(0.085, 0.022, 0.022), Color(0.05, 0.055, 0.06), white)
+	_sup = Node3D.new()
+	_sup.add_child(sb.instance(wmat))
+	_sup.visible = false
+	_pistol.add_child(_sup)
+	var body := Color(0.075, 0.08, 0.085)
+	var poly := Color(0.13, 0.14, 0.15)
+	var rb := MeshBuf.new()
+	for b in [
+		[Vector3(0.05, 0.012, 0), Vector3(0.27, 0.042, 0.028), body],
+		[Vector3(-0.14, 0.022, 0), Vector3(0.09, 0.058, 0.032), poly],
+		[Vector3(-0.235, -0.01, 0), Vector3(0.012, 0.055, 0.03), body],
+		[Vector3(-0.11, -0.115, 0), Vector3(0.028, 0.075, 0.02), body],
+		[Vector3(0.02, -0.065, 0), Vector3(0.02, 0.042, 0.018), poly],
+		[Vector3(0.20, -0.028, 0), Vector3(0.10, 0.03, 0.033), poly],
+		[Vector3(0.375, 0.012, 0), Vector3(0.06, 0.013, 0.013), Color(0.04, 0.04, 0.045)],
+		[Vector3(0.44, 0.012, 0), Vector3(0.018, 0.02, 0.02), Color(0.04, 0.04, 0.045)],
+		[Vector3(0.08, 0.066, 0), Vector3(0.16, 0.008, 0.012), body],
+		[Vector3(0.06, 0.095, 0), Vector3(0.04, 0.022, 0.016), poly],
+	]:
+		rb.cube(b[0], b[1], b[2], white)
+	_rifle = Node3D.new()
+	_rifle.add_child(rb.instance(wmat))
+	_rifle.visible = false
+	grip.add_child(_rifle)
+
+
+func set_rifle(on: bool) -> void:
+	_rifle.visible = on
+	_pistol.visible = not on
+
+
+func set_silencer(on: bool) -> void:
+	_sup.visible = on
+
+
+func set_visor(_c: Color, _pulse := 0.0) -> void:
+	pass
 
 
 func clips() -> PackedStringArray:
 	return player.get_animation_list()
 
 
-func play(clip: String, blend := 0.15) -> void:
-	if player.has_animation(clip) and player.current_animation != clip:
-		player.play(clip, blend)
+func _set_clip(clip: String, blend := 0.14) -> void:
+	if clip == _clip or not player.has_animation(clip):
+		return
+	_clip = clip
+	player.play(clip, blend)
 
 
-## Local-space push on the hair (movement, wind), in metres.
-func set_wind(v: Vector3) -> void:
-	material.set_shader_parameter("wind", v * 0.01)
+## Preview helper: loop one clip regardless of the controls.
+func force_clip(clip: String) -> void:
+	pose = "clip:" + clip
+
+
+func animate(dt: float) -> void:
+	pose_t += dt
+	var speed := 1.0
+	var seek := -1.0
+	var hold_gun := false
+	if pose.begins_with("clip:"):
+		_set_clip(pose.trim_prefix("clip:"))
+	elif pose == "down":
+		_set_clip("standing_react_death_right", 0.08)
+	elif pose == "roll":
+		# the owner drives the tumble from 0 to 1
+		_set_clip("stand_to_roll", 0.06)
+		seek = lerpf(0.20, 1.45, clampf(roll_k, 0.0, 1.0))
+	elif pose == "strike":
+		_set_clip("strangling", 0.08)
+		speed = 1.5
+		if pose_t > 0.6:
+			pose = ""
+	elif pose == "knock":
+		_set_clip("petting", 0.08)
+		speed = 2.2
+		if pose_t > 0.45:
+			pose = ""
+	elif pose == "hit":
+		_set_clip("hit_reaction", 0.05)
+		speed = 1.6
+		if pose_t > 0.35:
+			pose = ""
+	elif pose == "hack":
+		_set_clip("kneeling_inspecting")
+	elif on_call:
+		_set_clip("talking_on_phone", 0.25)
+	else:
+		var moving := move > 0.08
+		if _rifle.visible and aim > 0.5:
+			_set_clip("firing_rifle")
+			hold_gun = true
+		elif carrying:
+			_set_clip("walking_carrying" if moving else "carrying_idle")
+			speed = clampf(move * 2.2, 0.6, 1.6) if moving else 1.0
+		elif aim > 0.5:
+			_set_clip("pistol_walk" if moving else "pistol_aim_idle")
+			speed = clampf(move * 2.4, 0.6, 1.5) if moving else 1.0
+			hold_gun = true
+		elif crouch > 0.5:
+			_set_clip("crouching_walk" if moving else "crouching_idle")
+			speed = clampf(move * 1.6, 0.5, 1.6) if moving else 1.0
+		elif move > 0.72:
+			_set_clip("fast_run")
+			speed = clampf(move * 0.95, 0.8, 1.3)
+		elif moving:
+			_set_clip("walking")
+			speed = clampf(move * 2.1, 0.6, 1.5)
+		else:
+			_set_clip("idle", 0.2)
+	if seek >= 0.0:
+		player.seek(seek, true)
+	else:
+		player.advance(dt * speed)
+	# the sidearm stays holstered (hidden) unless it is up, as with the box figure's low carry
+	_pistol.visible = not _rifle.visible and (hold_gun or pose == "")
+	# hair: pushed back by her own movement, plus whatever wind the owner sets
+	var here := global_position
+	var vel := (here - _last_pos) / maxf(dt, 0.001)
+	_last_pos = here
+	if vel.length() > 30.0:
+		vel = Vector3.ZERO           # a teleport, not a gust
+	var local := global_transform.basis.inverse() * (-vel * 0.045 + wind)
+	# the mesh's own frame faces +Z where she faces +X
+	_wind = _wind.lerp(Vector3(-local.z, local.y, local.x), 1.0 - exp(-dt * 7.0))
+	material.set_shader_parameter("wind", _wind.limit_length(0.45) * 0.01)
+	if _src:
+		for p in PARAMS:
+			var v: Variant = _src.get_shader_parameter(p)
+			if v != null:
+				material.set_shader_parameter(p, v)
+
+
+## World-space wind on her hair, in metres (an open van door, a rooftop).
+var wind := Vector3.ZERO
