@@ -412,14 +412,16 @@ func _camera(dt: float) -> void:
 			want_look = p + Vector3(1.6, 1.25, -0.4)
 			fov = 38.0
 		"chase":
-			# behind and off the door side, so she is always in frame
-			want_pos = Vector3(p.x * 0.75 - 3.4, 4.3, 10.0)
-			want_look = Vector3(p.x * 0.85 - 1.8, 1.4, -10.0)
-			fov = 52.0
+			# over her shoulder in the open door, a little wider than the steady aim
+			# It follows the reticle only part of the way, and never crosses into the van.
+			var cd := (aim_dir * 0.45 + Vector3(0, 0, -0.55)).normalized()
+			want_pos = Vector3(minf(p.x - 2.5 - cd.x * 2.9, p.x - 2.9), 3.0, 0.62 - cd.z * 4.6)
+			want_look = Vector3(p.x - 1.5, 1.75, 0.62) + cd * 14.0
+			fov = 50.0
 		"aim":
-			want_pos = Vector3(p.x - 2.3 - aim_dir.x * 2.2, 2.75, 0.62 - aim_dir.z * 3.6)
+			want_pos = Vector3(p.x - 2.3 - aim_dir.x * 2.0, 2.65, 0.62 - aim_dir.z * 3.2)
 			want_look = Vector3(p.x - 1.5, 1.8, 0.62) + aim_dir * 14.0
-			fov = 44.0
+			fov = 38.0
 		_:
 			# title: a slow drift around the open side of the van
 			var a := sin(t * 0.13) * 0.55
