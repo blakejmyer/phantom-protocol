@@ -1,0 +1,14 @@
+newmtl seeker_body
+Ka 1 1 1
+Kd 1 1 1
+Ks 0 0 0
+illum 1
+map_Kd seeker.png
+
+newmtl seeker_visor
+Ka 1 1 1
+Kd 1 1 1
+Ks 0 0 0
+illum 1
+map_Kd seeker.png
+

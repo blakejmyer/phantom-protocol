@@ -1,0 +1,14 @@
+newmtl lab_body
+Ka 1 1 1
+Kd 1 1 1
+Ks 0 0 0
+illum 1
+map_Kd lab.png
+
+newmtl lab_visor
+Ka 1 1 1
+Kd 1 1 1
+Ks 0 0 0
+illum 1
+map_Kd lab.png
+

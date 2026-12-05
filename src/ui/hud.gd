@@ -454,7 +454,7 @@ func _draw_radio() -> void:
 	G.draw_panel(c, r)
 	if sp.get("look", "") != "":
 		var pr := Rect2(11, r.position.y + 3, 32, 36)
-		c.draw_texture_rect_region(_radio_portrait.get_texture(), pr, Rect2(8, 4, 44, 50))
+		c.draw_texture_rect_region(_radio_portrait.get_texture(), pr, Portrait.src(Rect2(8, 4, 44, 50)))
 		c.draw_rect(pr, G.C_LINE, false, 1.0)
 		for yy in range(0, 36, 2):
 			c.draw_rect(Rect2(11, pr.position.y + yy, 32, 1), Color(0, 0, 0, 0.22))

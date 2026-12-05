@@ -1,0 +1,112 @@
+{
+ "ceo": {
+  "fem": false,
+  "girth": 1.16,
+  "scale": 1.0
+ },
+ "civ_casual": {
+  "fem": false,
+  "girth": 1.0,
+  "scale": 1.0
+ },
+ "civ_child": {
+  "fem": true,
+  "girth": 1.0,
+  "scale": 0.68
+ },
+ "civ_coat": {
+  "fem": true,
+  "girth": 1.0,
+  "scale": 1.0
+ },
+ "civ_elder": {
+  "fem": false,
+  "girth": 1.0,
+  "scale": 0.94
+ },
+ "civ_office": {
+  "fem": true,
+  "girth": 1.0,
+  "scale": 1.0
+ },
+ "civ_suit": {
+  "fem": false,
+  "girth": 1.0,
+  "scale": 1.0
+ },
+ "civ_teen": {
+  "fem": true,
+  "girth": 0.95,
+  "scale": 0.93
+ },
+ "civ_vendor": {
+  "fem": false,
+  "girth": 1.08,
+  "scale": 1.0
+ },
+ "civ_worker": {
+  "fem": false,
+  "girth": 1.0,
+  "scale": 1.0
+ },
+ "corp": {
+  "fem": false,
+  "girth": 1.0,
+  "scale": 1.0
+ },
+ "dock": {
+  "fem": false,
+  "girth": 1.0,
+  "scale": 1.0
+ },
+ "heavy": {
+  "fem": false,
+  "girth": 1.2,
+  "scale": 1.06
+ },
+ "ishimine": {
+  "fem": true,
+  "girth": 1.0,
+  "scale": 1.0
+ },
+ "kagami": {
+  "fem": true,
+  "girth": 0.94,
+  "scale": 1.0
+ },
+ "kurobe": {
+  "fem": false,
+  "girth": 1.0,
+  "scale": 1.0
+ },
+ "lab": {
+  "fem": false,
+  "girth": 1.0,
+  "scale": 1.0
+ },
+ "ministry": {
+  "fem": false,
+  "girth": 1.0,
+  "scale": 1.0
+ },
+ "moth": {
+  "fem": true,
+  "girth": 0.96,
+  "scale": 1.0
+ },
+ "oyama": {
+  "fem": true,
+  "girth": 1.0,
+  "scale": 1.0
+ },
+ "patrol": {
+  "fem": false,
+  "girth": 1.0,
+  "scale": 1.0
+ },
+ "seeker": {
+  "fem": false,
+  "girth": 1.0,
+  "scale": 1.0
+ }
+}

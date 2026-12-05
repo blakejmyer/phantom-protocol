@@ -34,6 +34,7 @@ var settings := {
 	"master": 8, "music": 7, "sfx": 8,
 	"fullscreen": true,
 	"filter": 1,          # 0 off, 1 soft analog, 2 CRT
+	"link_tint": 0,       # colour of the link portraits (Portrait.TINTS)
 	"wobble": true,       # PS1 vertex snapping
 	"shake": true,
 	"vibration": true,
@@ -304,7 +305,7 @@ func load_all() -> void:
 		for k in data["save"]:
 			if save.has(k):
 				save[k] = data["save"][k]
-	for k in ["master", "music", "sfx", "filter", "difficulty"]:
+	for k in ["master", "music", "sfx", "filter", "difficulty", "link_tint"]:
 		settings[k] = int(settings[k])
 	save["unlocked"] = clampi(int(save["unlocked"]), 1, STAGE_COUNT)
 

@@ -641,7 +641,7 @@ func _draw_menu() -> void:
 	var said := _line.substr(0, int(maxf(_t - maxf(_line_t, 2.0), 0.0) * 34.0))
 	G.draw_panel(_c, Rect2(8, 214, 250, 46), G.C_PANEL, G.C_LINE, 0.9 * a)
 	var pr := Rect2(12, 218, 32, 38)
-	_c.draw_texture_rect_region(_face.get_texture(), pr, Rect2(8, 4, 44, 52), Color(1, 1, 1, a))
+	_c.draw_texture_rect_region(_face.get_texture(), pr, Portrait.src(Rect2(8, 4, 44, 52)), Color(1, 1, 1, a))
 	_c.draw_rect(pr, Color(G.C_LINE, a), false, 1.0)
 	_face.talking = said.length() < _line.length() and _t > 2.0
 	G.draw_text(_c, Vector2(50, 216), "MOTH", Color(Color("9bd08a"), a))

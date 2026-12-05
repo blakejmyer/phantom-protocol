@@ -189,6 +189,10 @@ var roll_k := 0.0        # 0..1 progress of a roll, set by the owner
 
 
 static func make(look_name: String, material: Material) -> Humanoid:
+	# anyone with a skinned mesh is drawn as one, on Sena's skeleton (see CastRig)
+	var rig: GDScript = load("res://src/actors/cast_rig.gd")
+	if rig.has(look_name) and not G.debug.has("boxes"):
+		return rig.make_cast(look_name, material)
 	var hm := Humanoid.new()
 	hm.look = LOOKS.get(look_name, LOOKS["patrol"])
 	hm.mat = material
