@@ -6,6 +6,7 @@ extends Node
 
 const W := 480.0
 const H := 270.0
+const MAG := 30             # the bullpup's magazine
 const AMBUSH_BEFORE := [3, 5, 7]     # story stages that open with a pursuit
 
 var id := 1
@@ -32,7 +33,8 @@ var _foes: Array = []
 var _spawn_wait := 0.0
 var _aim := Vector2(240, 120)
 var _fire_cd := 0.0
-var _mag := 14
+var _mag := MAG
+var _shells: Array = []     # spent brass in the air: [node, velocity, ttl]
 var _reload := 0.0
 var _steer := 0.0
 var _hit_cd := 0.0
@@ -152,7 +154,7 @@ func _begin_pursuit() -> void:
 	hull = 100.0
 	_wave = 0
 	_kills = 0
-	_mag = 14
+	_mag = MAG
 	for f in _foes:
 		f["node"].queue_free()
 	_foes.clear()
@@ -249,6 +251,7 @@ func _spawn(kind: String, n: int) -> void:
 	var slot := Vector3(side * randf_range(3.6, 5.6), 0.0, randf_range(-6.0, 1.5))
 	if kind == "drone":
 		slot = Vector3(side * randf_range(2.0, 5.0), randf_range(4.2, 5.8), randf_range(-12.0, -6.0))
+	hp *= 2      # an automatic puts out twice the fire the sidearm did
 	var f := {"node": node, "kind": kind, "hp": hp, "pos": Vector3(slot.x, slot.y, 16.0 + n * 5.0), "slot": slot,
 		"fire": randf_range(2.0, 3.5), "lock": 0.0, "dead": 0.0, "flash": 0.0, "wob": randf() * 6.0, "shift": randf_range(3.0, 6.0)}
 	if kind == "drone":
@@ -293,13 +296,13 @@ func _tick_fight(dt: float) -> void:
 	if _reload > 0.0:
 		_reload -= dt
 		if _reload <= 0.0:
-			_mag = 14
+			_mag = MAG
 	var pull := Input.is_action_pressed("fire") or G.debug.has("autofire")
 	if pull and _fire_cd <= 0.0 and _reload <= 0.0:
-		_fire_cd = 0.17
+		_fire_cd = 0.085
 		_mag -= 1
 		if _mag <= 0:
-			_reload = 1.1
+			_reload = 1.5
 			Snd.play("empty", -6.0)
 		_shoot(from, far, aiming)
 	# ---- pursuers
@@ -341,8 +344,10 @@ func _scale() -> float:
 
 
 func _shoot(from: Vector3, far: Vector3, aimed: bool) -> void:
-	Snd.play("shot", -6.0, randf_range(0.96, 1.05))
-	G.rumble(0.2, 0.4, 0.08)
+	Snd.play("shot", -7.0, randf_range(0.78, 0.86))
+	G.rumble(0.25, 0.45, 0.06)
+	_ride.shake = maxf(_ride.shake, 0.08)
+	_eject(from)
 	var hit: Dictionary = {}
 	var best := (20.0 if aimed else 15.0) * _scale()
 	for f in _foes:
@@ -371,6 +376,32 @@ func _shoot(from: Vector3, far: Vector3, aimed: bool) -> void:
 		_kills += 1
 		Snd.play("boom", -8.0, 1.2)
 		_ride.shake = maxf(_ride.shake, 0.35)
+
+
+## Spent brass out of the port and a flash at the muzzle, every round.
+func _eject(muzzle: Vector3) -> void:
+	var w := Tex.uv("white")
+	var mb := MeshBuf.new()
+	mb.cube(Vector3.ZERO, Vector3(0.035, 0.035, 0.085), Color.WHITE, w)
+	var sh := mb.solid().instance(Fx.emit_mat(Color(1.0, 0.78, 0.30)))
+	_ride.add_child(sh)
+	var back: Vector3 = -_ride.aim_dir
+	sh.position = muzzle + back * 0.55 + Vector3(0, 0.05, 0)
+	var side := Vector3(-back.z, 0, back.x)
+	if side.x > 0.0:
+		side = -side      # always out away from the van
+	_shells.append([sh, side * randf_range(2.0, 3.4) + Vector3(0, randf_range(3.0, 4.4), 0) + back * randf_range(0.5, 1.5), 0.9])
+	var fb := MeshBuf.new()
+	var r := randf_range(0.16, 0.26)
+	fb.cube(Vector3.ZERO, Vector3(r, r * 0.35, r * 0.35), Color.WHITE, w)
+	fb.cube(Vector3.ZERO, Vector3(r * 0.35, r, r * 0.35), Color.WHITE, w)
+	fb.cube(Vector3.ZERO, Vector3(r * 0.4, r * 0.4, r * 1.6), Color.WHITE, w)
+	var fl := fb.solid().instance(Fx.emit_mat(Color(1.0, 0.86, 0.45)))
+	_ride.add_child(fl)
+	fl.position = muzzle + _ride.aim_dir * 0.25
+	fl.look_at(fl.position + _ride.aim_dir, Vector3.UP)
+	fl.rotation.z = randf() * TAU
+	_fx.append([fl, 0.045])
 
 
 func _tracer(a: Vector3, b: Vector3) -> void:
@@ -480,6 +511,21 @@ func _process(delta: float) -> void:
 		if e[1] <= 0.0:
 			e[0].queue_free()
 	_fx = _fx.filter(func(e: Array) -> bool: return e[1] > 0.0)
+	for sh in _shells:
+		sh[2] -= delta
+		var v: Vector3 = sh[1]
+		v.y -= 14.0 * delta
+		v.z = move_toward(v.z, 19.0, 26.0 * delta)     # the road takes it away behind
+		var n: Node3D = sh[0]
+		n.position += v * delta
+		if n.position.y < 0.05 and v.y < 0.0:
+			n.position.y = 0.05
+			v.y = -v.y * 0.35
+		sh[1] = v
+		n.rotation += Vector3(11.0, 7.0, 3.0) * delta
+		if sh[2] <= 0.0:
+			n.queue_free()
+	_shells = _shells.filter(func(e: Array) -> bool: return e[2] > 0.0)
 	_c.queue_redraw()
 	if G.main.is_fading():
 		return
@@ -627,8 +673,8 @@ func _draw_fight() -> void:
 	_c.draw_rect(Rect2(45, 13, 120.0 * hull / 100.0, 6), hc)
 	G.draw_text(_c, Vector2(W - 12, 4), "WAVE %d / %d" % [mini(_wave, _waves.size()), _waves.size()], G.C_TEXT, 2)
 	# magazine
-	for i in 14:
-		_c.draw_rect(Rect2(W - 70 + i * 4, H - 40, 2, 7), G.C_AMBER if i < _mag and _reload <= 0.0 else Color(G.C_DIM, 0.4))
+	for i in MAG:
+		_c.draw_rect(Rect2(W - 102 + i * 3, H - 40, 2, 7), G.C_AMBER if i < _mag and _reload <= 0.0 else Color(G.C_DIM, 0.4))
 	if _reload > 0.0:
 		G.draw_text(_c, Vector2(W - 12, H - 58), "RELOAD", G.C_AMBER, 2)
 	# lock-on warnings and the reticle

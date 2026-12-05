@@ -423,6 +423,36 @@ func play(p: String) -> void:
 	pose_t = 0.0
 
 
+var _rifle: Node3D = null
+
+
+## Swap the sidearm for the bullpup automatic she uses from the van.
+func set_rifle(on: bool) -> void:
+	if gun == null or (_rifle != null) == on and (_rifle == null or _rifle.visible == on):
+		return
+	if on and _rifle == null:
+		var body := Color(0.075, 0.08, 0.085)
+		var poly := Color(0.13, 0.14, 0.15)
+		_rifle = _part(fore_r, Vector3(0, -0.27, 0), [
+			[Vector3(0.05, 0.012, 0), Vector3(0.27, 0.042, 0.028), body],          # receiver, running back past the grip
+			[Vector3(-0.14, 0.022, 0), Vector3(0.09, 0.058, 0.032), poly],         # the heavy rear housing
+			[Vector3(-0.235, -0.01, 0), Vector3(0.012, 0.055, 0.03), body],        # butt plate
+			[Vector3(-0.11, -0.115, 0), Vector3(0.028, 0.075, 0.02), body],        # magazine, behind the grip
+			[Vector3(-0.095, -0.19, 0), Vector3(0.03, 0.012, 0.021), poly],
+			[Vector3(0.02, -0.065, 0), Vector3(0.02, 0.042, 0.018), poly],         # pistol grip
+			[Vector3(0.20, -0.028, 0), Vector3(0.10, 0.03, 0.033), poly],          # slab handguard
+			[Vector3(0.375, 0.012, 0), Vector3(0.06, 0.013, 0.013), Color(0.04, 0.04, 0.045)],   # barrel
+			[Vector3(0.44, 0.012, 0), Vector3(0.018, 0.02, 0.02), Color(0.04, 0.04, 0.045)],     # brake
+			[Vector3(0.08, 0.066, 0), Vector3(0.16, 0.008, 0.012), body],          # top rail
+			[Vector3(0.06, 0.095, 0), Vector3(0.04, 0.022, 0.016), poly],          # sight housing
+			[Vector3(-0.05, 0.03, 0.031), Vector3(0.035, 0.012, 0.003), Color(0.02, 0.02, 0.02)],  # ejection port
+		])
+		_rifle.rotation.z = -PI * 0.5
+	if _rifle:
+		_rifle.visible = on
+	gun.visible = not on
+
+
 func set_silencer(on: bool) -> void:
 	if _sup:
 		_sup.visible = on

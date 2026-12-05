@@ -377,6 +377,7 @@ func _pose_crew(dt: float) -> void:
 		sena_holder.position = sena_holder.position.lerp(_door, 1.0 - exp(-dt * 8.0))
 		sena_holder.rotation.z = lerpf(sena_holder.rotation.z, 0.24, 1.0 - exp(-dt * 6.0))
 		sena.crouch = 0.3
+		sena.set_rifle(true)
 		sena.aim = 1.0
 		sena.pose = ""
 		var yaw := atan2(-aim_dir.z, aim_dir.x)
@@ -386,6 +387,7 @@ func _pose_crew(dt: float) -> void:
 		sena_holder.position = sena_holder.position.lerp(_bay + Vector3(0, -0.36, 0), 1.0 - exp(-dt * 8.0))
 		sena_holder.rotation.z = lerpf(sena_holder.rotation.z, 0.0, 1.0 - exp(-dt * 6.0))
 		sena.crouch = 1.0
+		sena.set_rifle(false)
 		sena.aim = 0.0
 		sena.pose = "hack"
 		sena.rotation.y = lerp_angle(sena.rotation.y, PI * 0.5, 1.0 - exp(-dt * 8.0))
