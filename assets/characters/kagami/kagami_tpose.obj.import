@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://dr5ns6a1fei06"
+path="res://.godot/imported/kagami_tpose.obj-0cf77a77ac66a4b958652419e628ec89.mesh"
+
+[deps]
+
+files=["res://.godot/imported/kagami_tpose.obj-0cf77a77ac66a4b958652419e628ec89.mesh"]
+
+source_file="res://assets/characters/kagami/kagami_tpose.obj"
+dest_files=["res://.godot/imported/kagami_tpose.obj-0cf77a77ac66a4b958652419e628ec89.mesh", "res://.godot/imported/kagami_tpose.obj-0cf77a77ac66a4b958652419e628ec89.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false
