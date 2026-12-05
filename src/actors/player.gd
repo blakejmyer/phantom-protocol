@@ -87,7 +87,7 @@ func init(s: Node, lv: Level, p: Vector2, a: float) -> void:
 	level = lv
 	mat = lv.make_actor_mat(Color(0.25, 0.75, 0.68, 1.0))
 	suit = int(G.debug.get("suit", G.suit))
-	model = Humanoid.make(SUITS[suit]["look"], mat)
+	model = SenaRig.make_rig(SUITS[suit]["look"], mat)
 	add_child(model)
 	model.set_silencer(true)
 	_shadow = Fx.blob_shadow()
@@ -264,6 +264,7 @@ func tick(dt: float, control: bool) -> void:
 	model.phase += moved * (4.6 if crouched or real_speed < WALK_SPEED + 0.5 else 3.4)
 	model.crouch = 1.0 if crouched else 0.0
 	model.aim = 1.0 if (aiming or _aim_hold > 0.0) else 0.0
+	(model as SenaRig).carrying = carried != null
 	model.animate(dt)
 	_camo_k = move_toward(_camo_k, 1.0 if camo else 0.0, dt * 5.0)
 	_shimmer = maxf(_shimmer - dt * 1.8, 0.0)
@@ -649,7 +650,7 @@ func set_suit(i: int) -> void:
 	suit = posmod(i, SUITS.size())
 	G.suit = suit
 	var old := model
-	model = Humanoid.make(SUITS[suit]["look"], mat)
+	model = SenaRig.make_rig(SUITS[suit]["look"], mat)
 	model.phase = old.phase
 	add_child(model)
 	old.queue_free()

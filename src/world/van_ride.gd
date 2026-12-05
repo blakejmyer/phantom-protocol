@@ -307,7 +307,7 @@ func _build_van() -> void:
 func set_suit(i: int) -> void:
 	if sena:
 		sena.queue_free()
-	sena = Humanoid.make(Player.SUITS[posmod(i, Player.SUITS.size())]["look"], _sena_mat)
+	sena = SenaRig.make_rig(Player.SUITS[posmod(i, Player.SUITS.size())]["look"], _sena_mat)
 	sena_holder.add_child(sena)
 	sena.rotation.y = PI * 0.5
 
@@ -380,6 +380,8 @@ func _pose_crew(dt: float) -> void:
 		sena.set_rifle(true)
 		sena.aim = 1.0
 		sena.pose = ""
+		# leaning out of a van at speed: the road, and the air, run back past her
+		(sena as SenaRig).wind = Vector3(0.0, 0.0, speed * 0.8)
 		var yaw := atan2(-aim_dir.z, aim_dir.x)
 		sena.rotation.y = lerp_angle(sena.rotation.y, yaw - van.rotation.y, 1.0 - exp(-dt * 14.0))
 	else:
@@ -390,6 +392,7 @@ func _pose_crew(dt: float) -> void:
 		sena.set_rifle(false)
 		sena.aim = 0.0
 		sena.pose = "hack"
+		(sena as SenaRig).wind = Vector3.ZERO
 		sena.rotation.y = lerp_angle(sena.rotation.y, PI * 0.5, 1.0 - exp(-dt * 8.0))
 	sena.move = 0.0
 	sena.animate(dt)
