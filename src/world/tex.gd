@@ -1397,9 +1397,11 @@ static func _paint_all() -> void:
 		_end("sign_h%d" % k)
 
 	_begin("awning")
-	_fill(Color("d6d4cb"), 0.03)
-	_blotch(B_CONC, 3, 3, 8, 0.12)
-	_streaks(B_CONC_D, 3, 0.12)
+	# market canvas: a faded marigold, the street's one warm note
+	_fill(Color("c8843a"), 0.04)
+	_blotch(Color("a66c30"), 4, 3, 8, 0.2)
+	_blotch(Color("d39a52"), 3, 3, 7, 0.18)
+	_streaks(Color("8a6a36"), 4, 0.2)
 	_end("awning")
 
 	_begin("stone_tree")

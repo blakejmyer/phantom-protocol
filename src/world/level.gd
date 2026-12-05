@@ -1105,14 +1105,14 @@ func _build_prop(p: Array) -> void:
 			_mb.box(c + off + Vector3(-0.7, 3.6, -0.12), c + off + Vector3(0.1, 3.75, 0.12), Tex.uv("steel_box"), Tex.uv("steel_box"), Color.WHITE, true)
 			_mb.bottom(c + off + Vector3(-0.66, 3.59, -0.1), c + off + Vector3(-0.2, 3.59, 0.1), Tex.uv("lamp"), Color(4, 4, 4))
 		"stall":
-			# market stall: four posts and a white canvas roof over one tile
+			# market stall: four posts and a marigold canvas roof over one tile
 			var c := to3(pos)
 			var steel := Tex.uv("steel_box")
 			for sx in [-0.85, 0.85]:
 				for sz in [-0.85, 0.85]:
 					_mb.box(c + Vector3(sx - 0.04, 0, sz - 0.04), c + Vector3(sx + 0.04, 2.25, sz + 0.04), steel, steel)
-			# plain white canvas: the goods and the crowd carry the colour
-			_mb.box(c + Vector3(-1.05, 2.25, -1.05), c + Vector3(1.05, 2.33, 1.05), Tex.uv("awning"), Tex.uv("awning"), Color(1.12, 1.12, 1.1), true)
+			# one muted orange-yellow canvas for every stall
+			_mb.box(c + Vector3(-1.05, 2.25, -1.05), c + Vector3(1.05, 2.33, 1.05), Tex.uv("awning"), Tex.uv("awning"), Color(0.74, 0.74, 0.74), true)
 		"sign":
 			_wall_sign(t, String(p[2]), Themes.light_color(p[3] if p.size() > 3 else "teal"), p[4] if p.size() > 4 else 1.0)
 		"banner":
