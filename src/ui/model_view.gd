@@ -37,6 +37,9 @@ func _ready() -> void:
 		cam.look_at(Vector3(0, 0.95, 0))
 	if _view == "b":
 		names = ["corp", "kurobe", "ishimine", "dock", "seeker"]
+	if _view.begins_with("sena2"):
+		_sena2(cam)
+		return
 	for i in names.size():
 		var m := ShaderMaterial.new()
 		m.shader = load("res://shaders/actor.gdshader")
@@ -65,3 +68,45 @@ func _ready() -> void:
 			for _k in 60:
 				h.animate(0.016)
 		h.animate(0.016)
+
+
+## The new skinned-mesh Sena (T-pose base, before rigging): front, side, back
+## and two three-quarter views, or the in-game overhead angle with "sena2top".
+func _sena2(cam: Camera3D) -> void:
+	var mesh: Mesh = load("res://assets/characters/sena/sena_tpose.obj")
+	var tex: Texture2D = load("res://assets/characters/sena/sena.png")
+	var top := _view == "sena2top"
+	var face := _view == "sena2face"
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	cam.size = 3.3
+	cam.position = Vector3(9.0, 1.0, 0.0)
+	cam.look_at(Vector3(0, 0.95, 0))
+	var yaws := [0.0, -PI * 0.5, PI, -0.7]
+	var spots := [1.95, 0.75, -0.45, -2.0]
+	if top:
+		cam.position = Vector3(5.0, 8.0, 0.0)
+		cam.look_at(Vector3(0, 0.9, 0))
+	if face:
+		cam.size = 1.15
+		cam.position = Vector3(9.0, 1.45, 0.0)
+		cam.look_at(Vector3(0, 1.45, 0))
+		yaws = [0.0, -0.7, -PI * 0.5, 2.5]
+		spots = [0.78, 0.26, -0.26, -0.78]
+	for i in yaws.size():
+		var mi := MeshInstance3D.new()
+		mi.mesh = mesh
+		for sidx in mesh.get_surface_count():
+			var m := ShaderMaterial.new()
+			m.shader = load("res://shaders/toon.gdshader")
+			m.set_shader_parameter("tex", tex)
+			m.set_shader_parameter("light_dir", Vector3(0.75, 0.8, 0.45))
+			m.set_shader_parameter("tint", Vector3(1.12, 1.12, 1.12))
+			if String(mesh.surface_get_material(sidx).resource_name).contains("hair"):
+				m.set_shader_parameter("sway", 0.05)
+				m.set_shader_parameter("sway_rect", Vector4(160.0 / 256.0, 0.0, 192.0 / 256.0, 64.0 / 256.0))
+				m.set_shader_parameter("wind", Vector3(0.0, 0.0, -0.6) if yaws[i] == -0.7 else Vector3.ZERO)
+			mi.set_surface_override_material(sidx, m)
+		# the mesh faces +Z (Mixamo's convention); the game's figures face +X
+		mi.rotation.y = PI * 0.5 + yaws[i]
+		mi.position = Vector3(0, 0, spots[i])
+		add_child(mi)
