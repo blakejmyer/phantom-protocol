@@ -14,80 +14,75 @@ const DATA := {
 	"theme": "slum",
 	"music": "infil_c",
 	"ambience": {"rain": 0.9, "sea": 0.4, "drip": 0.3},
-	"par": 660.0,
+	"par": 480.0,
 	"kit": {"gun": true, "camo": true, "dive": true, "blind": true, "ammo": 6, "gel": 2},
 	"start": "start",
 	"start_dir": -90,
 	"npcs": [{"at": "moth_npc", "look": "moth", "dir": 180, "id": "moth"}],
-	"reinforce": {"at": [[3, 3], [52, 28]], "waves": 2, "type": "seeker"},
+	"reinforce": {"at": [[3, 3], [39, 21]], "waves": 2, "type": "seeker"},
 	"map": [
-		# 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 
-		"H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H ",  # 0
-		"H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H ",  # 1
-		"H H ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ w w ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ H H ",  # 2
-		"H H ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ w w . . . ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ W W W W W W W W ~ ~ H H ",  # 3
-		"H H ~ ~ # # # # # # ~ ~ ~ ~ W W W W W W W ~ ~ ~ ~ ~ w w . . . ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ W = ; ; ; ; d W ~ ~ H H ",  # 4
-		"H H ~ ~ # = ; ; ; # ~ ~ ~ ~ W = ; ; ; = W ~ ~ ~ ~ ~ w w . . . ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ W ; ; ; ; ; ; W ~ ~ H H ",  # 5
-		"H H ~ ~ # ; ; ; ; D ~ ~ ~ ~ W ; ; ; ; ; W ~ ~ ~ ~ ~ w w . . . ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ W ; ; ; ; ; ; W ~ ~ H H ",  # 6
-		"H H ~ ~ # ; ; ; = # ~ ~ ~ ~ D ; ; ; ; ; W ~ ~ ~ ~ ~ w w . . . ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ W ; ; ; ; ; = W ~ ~ H H ",  # 7
-		"H H ~ ~ # # # D # # ~ ~ ~ ~ W ; ; ; ; = W ~ ~ ~ ~ ~ w w . . = ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ W W W D W W W W ~ ~ H H ",  # 8
-		"H H ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ W W W D W W W ~ ~ ~ ~ ~ w w . . . ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ . . . ~ ~ ~ ~ ~ ~ ~ ~ H H ",  # 9
-		"H H . . . . . . . = . . . . . . . . . . . ~ . = . . w w . . . ~ M M M M M M M M M M M . . q ~ ~ ~ ~ ~ ~ ~ ~ H H ",  # 10
-		"H H . . . . ~ . . . . . . . . . . . . . . . . . . . , , . . . ~ M : : : : : : : : = M . . . ~ ~ ~ ~ ~ ~ ~ ~ H H ",  # 11
-		"H H . q . . . . . . . . . . . = . ~ . . . . . . . . w w . . . ~ M : t t : : : : : : M . . . ~ ~ ~ ~ ~ ~ ~ ~ H H ",  # 12
-		"H H ~ ~ ~ ~ ~ ~ ~ ~ ~ . . . ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ w w . . . ~ M : : : : : : : : : M . ~ . ~ ~ ~ ~ ~ ~ ~ ~ H H ",  # 13
-		"H H ~ ~ ~ ~ ~ ~ ~ ~ ~ . . . ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ w w . ~ . ~ D : : : : : : : : : M . . . ~ ~ ~ ~ ~ ~ ~ ~ H H ",  # 14
-		"H H w w w w w w w w w w , w w w w w w w w w , w w w w w . . . ~ M : : : : : : : : : M . . . ~ ~ ~ ~ ~ ~ ~ ~ H H ",  # 15
-		"H H w w w w w w w w w w , w w w w w w w w w , w w w w w . . . ~ M : : : : : : t t : M . . . ~ ~ ~ ~ ~ ~ ~ ~ H H ",  # 16
-		"H H ~ ~ ~ ~ ~ ~ ~ ~ ~ . . . ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ w w . . . ~ M = : : : : : : : : M = . . ~ ~ ~ ~ ~ ~ ~ ~ H H ",  # 17
-		"H H ~ ~ ~ ~ ~ ~ ~ ~ ~ . . . ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ w w . = . ~ M M M M M D M M M M M . . . ~ ~ ~ ~ ~ ~ ~ ~ H H ",  # 18
-		"H H ~ ~ W W W D W W W . ~ . ~ # # # # # # # # ~ ~ ~ w w . . . ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ . . . ~ ~ ~ ~ ~ ~ ~ ~ H H ",  # 19
-		"H H ~ ~ W = ; ; ; ; W . . . ~ # = ; ; ; ; ; # ~ ~ ~ w w . . . . . . . . = . . . . . . . . . . . . . = . . . H H ",  # 20
-		"H H ~ ~ W ; ; ; ; ; W . . . ~ D ; ; ; ; ; ; # ~ ~ ~ w w . . . . . . ~ . . . . . . . . . . . . . . . . . . . H H ",  # 21
-		"H H ~ ~ W ; ; ; ; ; D . . . ~ # ; ; ; ; ; ; D . . . w w . . . . . . . . . . . . . = . . . . . . ~ . . . q . H H ",  # 22
-		"H H ~ ~ W ; ; ; ; ; W . . . ~ # ; ; = ; ; = # ~ ~ ~ w w . . . ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ M M M M M M M ~ H H ",  # 23
-		"H H ~ ~ W = ; ; ; = W . . . ~ # # # # # # # # ~ ~ ~ w w . . q ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ M : : : : = M ~ H H ",  # 24
-		"H H ~ ~ W W W W W W W . . . ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ w w . . . ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ L : : : : : M ~ H H ",  # 25
-		"H H . . . . . . . . . . . . = . . . . ~ . . . . . . w w . . . . . . . . . . . . . . . . . . M : : : : : M ~ H H ",  # 26
-		"H H . . . . . . ~ . . . . . . . . . . . q . . . . . , , . . . . . . . . . . ~ . . . . . . . M = : : : : M ~ H H ",  # 27
-		"H H . . . = . . . . . . . . . . . . . . . . = . . . w w . . . . . = . . . . . . . . . . . . M M M M M M M ~ H H ",  # 28
-		"H H ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ w w ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ H H ",  # 29
-		"H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H ",  # 30
-		"H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H ",  # 31
+		# 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 
+		"H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H ",  # 0
+		"H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H ",  # 1
+		"H H ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ w w ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ H H ",  # 2
+		"H H ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ w w . . . ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ W W W W W W W W ~ ~ H H ",  # 3
+		"H H ~ W W W W W W W ~ ~ w w . . . ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ W = ; ; ; ; d W ~ ~ H H ",  # 4
+		"H H ~ W = ; ; ; ; W ~ ~ w w . . . ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ W ; ; ; ; ; ; W ~ ~ H H ",  # 5
+		"H H ~ W ; ; ; ; ; D ~ ~ w w . . . ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ W ; ; ; ; ; ; W ~ ~ H H ",  # 6
+		"H H ~ W ; ; ; ; = W ~ ~ w w . . . ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ W ; ; ; ; ; = W ~ ~ H H ",  # 7
+		"H H ~ W W W D W W W ~ ~ w w . . = ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ W W W D W W W W ~ ~ H H ",  # 8
+		"H H ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ w w . . . ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ . . . ~ ~ ~ ~ ~ ~ ~ ~ H H ",  # 9
+		"H H . . . . . . . = . . w w . . . ~ M M M M M M M M M M M . . q ~ ~ ~ ~ ~ ~ ~ ~ H H ",  # 10
+		"H H . . ~ . . . . . . . , , . . . ~ M : : : : : : : : = M . . . ~ ~ ~ ~ ~ ~ ~ ~ H H ",  # 11
+		"H H . q . . . . . . . . w w . . . ~ M : t t : : : : : : M . . . ~ ~ ~ ~ ~ ~ ~ ~ H H ",  # 12
+		"H H ~ ~ ~ . . . ~ ~ ~ ~ w w . . . ~ M : : : : : : : : : M . ~ . ~ ~ ~ ~ ~ ~ ~ ~ H H ",  # 13
+		"H H ~ ~ ~ . . . ~ ~ ~ ~ w w . ~ . ~ D : : : : : : : : : M . . . ~ ~ ~ ~ ~ ~ ~ ~ H H ",  # 14
+		"H H w w w w , w w w w w w w . . . ~ M : : : : : : : : : M . . . ~ ~ ~ ~ ~ ~ ~ ~ H H ",  # 15
+		"H H w w w w , w w w w w w w . . . ~ M : : : : : : t t : M . . . ~ ~ ~ ~ ~ ~ ~ ~ H H ",  # 16
+		"H H ~ ~ ~ . . . ~ ~ ~ ~ w w . . . ~ M = : : : : : : : : M = . . ~ ~ ~ ~ ~ ~ ~ ~ H H ",  # 17
+		"H H ~ ~ ~ . . . ~ ~ ~ ~ w w . = . ~ M M M M M D M M M M M . . . ~ ~ ~ ~ ~ ~ ~ ~ H H ",  # 18
+		"H H ~ ~ ~ . ~ . ~ ~ ~ ~ w w . . . ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ . . . ~ ~ ~ ~ ~ ~ ~ ~ H H ",  # 19
+		"H H ~ ~ ~ . . . ~ ~ ~ ~ w w . . . . . . . . = . . . . . . . . . . . . . = . . . H H ",  # 20
+		"H H ~ ~ ~ . . = ~ ~ ~ ~ w w . . . . . . ~ . . . . . . . . . . . . . . . . . . . H H ",  # 21
+		"H H ~ ~ ~ . . . ~ ~ ~ ~ w w . . . . . . . . . . . . . = . . . . . . ~ . . . q . H H ",  # 22
+		"H H ~ ~ ~ . . . ~ ~ ~ ~ w w . . . ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ M M M M M M M ~ H H ",  # 23
+		"H H ~ ~ ~ . . . ~ ~ ~ ~ w w . . q ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ M : : : : = M ~ H H ",  # 24
+		"H H ~ ~ ~ . . . ~ ~ ~ ~ w w . . . ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ L : : : : : M ~ H H ",  # 25
+		"H H . . . . . . . . = . w w . . . . . . . . . . . . . . . . . . M : : : : : M ~ H H ",  # 26
+		"H H . . . . . . ~ . . . , , . . . . . . . . . . ~ . . . . . . . M = : : : : M ~ H H ",  # 27
+		"H H . . . = . . . . . . w w . . . . . = . . . . . . . . . . . . M M M M M M M ~ H H ",  # 28
+		"H H ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ w w ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ H H ",  # 29
+		"H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H ",  # 30
+		"H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H H ",  # 31
 	],
 	"points": {
 		"start": [3, 27],
-		"relay": [37, 10],
-		"moth": [47, 6],
-		"moth_npc": [49, 5],
-		"shaft": [46, 25],
-		"exit": [49, 26],
-		"road_a": [12, 11],
-		"bridge": [25, 11],
-		"pump": [31, 14],
-		"alley": [12, 22],
-		"east": [30, 21],
-		"tgt": [37, 11],
-		"tgt_stand": [37, 13],
+		"relay": [23, 10],
+		"moth": [33, 6],
+		"moth_npc": [35, 5],
+		"shaft": [32, 25],
+		"exit": [35, 26],
+		"road_a": [6, 11],
+		"bridge": [11, 11],
+		"pump": [17, 14],
+		"alley": [6, 22],
+		"east": [16, 21],
+		"tgt": [23, 11],
+		"tgt_stand": [23, 13],
 	},
 	"guards": [
-		{"route": [[3, 11], [24, 11]], "pause": 2.0, "type": "seeker"},
-		{"route": [[29, 21], [52, 21]], "pause": 2.0, "type": "seeker"},
-		{"route": [[34, 14], [40, 13], [40, 16], [36, 16]], "pause": 1.4, "type": "seeker"},
-		{"route": [[44, 10], [44, 19]], "pause": 2.4, "type": "seeker"},
-		{"route": [[17, 6]], "dir": 90, "scan": [90, 180, 90, 0], "look": "dock"},
-		{"route": [[4, 27], [24, 27]], "pause": 2.4, "look": "dock"},
-		{"route": [[29, 11]], "dir": 180, "scan": [180, 140, 220], "look": "dock"},
-		{"route": [[12, 18], [12, 24]], "pause": 2.0, "look": "dock"},
-		{"route": [[29, 4], [29, 9]], "pause": 3.0, "look": "dock"},
+		{"route": [[3, 11], [10, 11]], "pause": 2.0, "type": "seeker"},
+		{"route": [[15, 21], [38, 21]], "pause": 2.0, "type": "seeker"},
+		{"route": [[20, 14], [26, 13], [26, 15], [22, 16]], "pause": 1.4, "type": "seeker"},
+		{"route": [[30, 10], [30, 19]], "pause": 2.4, "type": "seeker"},
+		{"route": [[4, 27], [10, 27]], "pause": 2.4, "look": "dock"},
+		{"route": [[15, 11]], "dir": 180, "scan": [180, 140, 220], "look": "dock"},
 	],
 	"searchlights": [
-		{"route": [[29, 24], [44, 27]], "speed": 2.2, "radius": 2.4},
-		{"route": [[16, 14], [24, 13], [20, 18]], "speed": 2.0, "radius": 2.4, "loop": true},
+		{"route": [[15, 24], [30, 27]], "speed": 2.2, "radius": 2.4},
 	],
 	"drones": [
-		{"route": [[26, 4], [27, 28]], "speed": 2.6, "loop": false},
-		{"route": [[32, 4], [42, 4], [42, 8], [32, 8]], "speed": 2.2},
+		{"route": [[18, 4], [28, 4], [28, 8], [18, 8]], "speed": 2.2},
 	],
 	"civilians": [
 		{"at": "tgt", "kind": "mark", "id": "relay", "look": "civ_elder", "dir": 90, "objective": "relay"},
@@ -96,12 +91,12 @@ const DATA := {
 	],
 	"pickups": [
 		{"at": [8, 5], "kind": "shard", "id": "7a"},
-		{"at": [21, 20], "kind": "shard", "id": "7b"},
-		{"at": [41, 17], "kind": "shard", "id": "7c"},
-		{"at": [15, 8], "kind": "ammo"},
-		{"at": [9, 20], "kind": "gel"},
-		{"at": [33, 11], "kind": "ammo"},
-		{"at": [45, 7], "kind": "gel"},
+		{"at": [7, 24], "kind": "shard", "id": "7b"},
+		{"at": [27, 17], "kind": "shard", "id": "7c"},
+		{"at": [9, 12], "kind": "ammo"},
+		{"at": [2, 28], "kind": "gel"},
+		{"at": [19, 11], "kind": "ammo"},
+		{"at": [31, 7], "kind": "gel"},
 	],
 	"objectives": [
 		{"id": "relay", "text": "No uplink. Ghost-hack Genzo, the fixer in the pump house", "at": "tgt_stand", "kind": "flag", "dive": "tgt"},
@@ -110,34 +105,30 @@ const DATA := {
 	],
 	"lights": [
 		[[4, 27], "sodium", 7.0, 0.7],
-		[[16, 27], "warm", 7.0, 0.5],
-		[[6, 6], "warm", 6.0, 0.8],
-		[[17, 6], "amber", 7.0, 0.8],
-		[[7, 22], "warm", 6.0, 0.7],
-		[[18, 21], "green", 6.0, 0.6],
-		[[12, 11], "sodium", 8.0, 0.6],
-		[[23, 11], "red", 5.0, 0.5],
-		[[29, 11], "cool", 6.0, 0.5],
-		[[29, 21], "sodium", 7.0, 0.6],
-		[[37, 14], "teal", 9.0, 0.7],
-		[[44, 15], "cool", 6.0, 0.4],
-		[[47, 5], "warm", 7.0, 0.9],
-		[[49, 25], "green", 6.0, 0.7],
-		[[40, 21], "sodium", 7.0, 0.5],
+		[[10, 27], "warm", 7.0, 0.5],
+		[[6, 6], "amber", 7.0, 0.8],
+		[[6, 20], "warm", 6.0, 0.6],
+		[[6, 11], "sodium", 8.0, 0.6],
+		[[11, 11], "red", 5.0, 0.5],
+		[[15, 11], "cool", 6.0, 0.5],
+		[[15, 21], "sodium", 7.0, 0.6],
+		[[23, 14], "teal", 9.0, 0.7],
+		[[30, 15], "cool", 6.0, 0.4],
+		[[33, 5], "warm", 7.0, 0.9],
+		[[35, 25], "green", 6.0, 0.7],
+		[[26, 21], "sodium", 7.0, 0.5],
 	],
 	"props": [
 		["exit", "exit"],
-		[[13, 9], "lamp"],
+		[[10, 9], "lamp"],
 		[[4, 25], "lamp"],
-		[[31, 22], "lamp"],
-		[[42, 19], "lamp"],
-		[[16, 9], "sign", "雀荘", "red"],
-		[[8, 19], "sign", "修理", "amber"],
-		[[38, 18], "sign", "揚水", "teal"],
-		[[9, 9], "cable", [14, 9], 5.0],
-		[[10, 25], "cable", [15, 24], 5.0],
-		[[31, 9], "cable", [44, 8], 6.0],
-		[[23, 28], "boat"],
+		[[17, 22], "lamp"],
+		[[28, 19], "lamp"],
+		[[4, 8], "sign", "雀荘", "red"],
+		[[24, 18], "sign", "揚水", "teal"],
+		[[9, 9], "cable", [15, 9], 5.0],
+		[[17, 9], "cable", [30, 8], 6.0],
+		[[10, 29], "boat"],
 	],
 	"events": [
 		{"on": "start", "do": [["link", "s7_start"], ["hint", "water"]]},
@@ -146,6 +137,6 @@ const DATA := {
 		{"on": "near:bridge:3", "do": [["checkpoint"]]},
 		{"on": "near:pump:3", "do": [["checkpoint"]]},
 		{"on": "obj:relay", "do": [["give", "dive"], ["give", "blind"], ["link", "s7_relay"], ["checkpoint"]]},
-		{"on": "obj:moth", "do": [["link", "s7_moth"], ["unlock", "shaft"], ["checkpoint"], ["tense", 40.0], ["spawn", {"route": [[29, 4], [44, 10], [44, 20]], "loop": false, "type": "seeker"}], ["spawn", {"route": [[52, 21], [45, 21], [30, 27]], "loop": false, "type": "seeker"}], ["radio", "s7_run"]]},
+		{"on": "obj:moth", "do": [["link", "s7_moth"], ["unlock", "shaft"], ["checkpoint"], ["tense", 40.0], ["spawn", {"route": [[15, 4], [30, 10], [30, 20]], "loop": false, "type": "seeker"}], ["spawn", {"route": [[39, 21], [31, 21], [16, 27]], "loop": false, "type": "seeker"}], ["radio", "s7_run"]]},
 	],
 }
