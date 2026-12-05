@@ -22,6 +22,15 @@ varying vec3 v_wpos;
 
 const float BAYER[16] = float[16](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
 
+
+// Highlights roll off instead of clipping: white paint, canvas and lit glass
+// top out as a warm off-white and keep their texture.
+vec3 shoulder(vec3 c) {
+	vec3 k = vec3(0.62);
+	vec3 over = max(c - k, vec3(0.0));
+	return min(c, k) + over / (1.0 + over / vec3(0.27, 0.27, 0.25));
+}
+
 void vertex() {
 	vec4 wp = MODEL_MATRIX * vec4(VERTEX, 1.0);
 	vec3 n = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
@@ -56,6 +65,6 @@ void fragment() {
 	if (b > vis) {
 		discard;
 	}
-	c = mix(c, vec3(1.0, 0.95, 0.85), flash);
+	c = mix(shoulder(c), vec3(1.0, 0.95, 0.85), flash);
 	ALBEDO = mix(c, fog_color, v_fog);
 }

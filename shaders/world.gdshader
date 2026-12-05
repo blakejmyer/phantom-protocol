@@ -24,6 +24,15 @@ float hash(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
 }
 
+
+// Highlights roll off instead of clipping: white paint, canvas and lit glass
+// top out as a warm off-white and keep their texture.
+vec3 shoulder(vec3 c) {
+	vec3 k = vec3(0.62);
+	vec3 over = max(c - k, vec3(0.0));
+	return min(c, k) + over / (1.0 + over / vec3(0.27, 0.27, 0.25));
+}
+
 void vertex() {
 	vec4 wp = MODEL_MATRIX * vec4(VERTEX, 1.0);
 	vec3 n = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
@@ -65,5 +74,5 @@ void fragment() {
 		float h = hash(cell + floor(TIME * 9.0) * 7.31);
 		c += wet * step(0.988, h) * (0.10 + 0.5 * v_light);
 	}
-	ALBEDO = mix(c, fog_color, v_fog);
+	ALBEDO = mix(shoulder(c), fog_color, v_fog);
 }

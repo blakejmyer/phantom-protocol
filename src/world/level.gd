@@ -734,12 +734,17 @@ func _solid_h(tx: int, ty: int) -> float:
 	return 0.0
 
 
-## Where a theme asks for it, tall buildings gain a storey here and there so
-## a terrace does not read as one slab. Looks only: collision is by tile.
+## Streets in a "tall_vary" theme are cut into buildings a few tiles wide.
+## Each has its own height and facade. Looks only: collision is by tile.
+func _bldg(tx: int, ty: int) -> Vector2i:
+	return Vector2i((tx + (ty / 5) * 2) / 4, ty / 5)
+
+
 func _storey_bonus(tx: int, ty: int) -> float:
 	if not theme.get("tall_vary", false):
 		return 0.0
-	return float(theme.get("storey", 2.0)) if hash(Vector2i(tx / 5, ty / 4)) % 3 == 0 else 0.0
+	var st := float(theme.get("storey", 2.0))
+	return [-st, 0.0, 0.0, st, 0.0, -st, st][hash(_bldg(tx, ty)) % 7]
 
 
 ## A wall spec entry is a texture name, or a list to pick from by position.
@@ -866,7 +871,14 @@ func _build_wall(x: int, y: int, ch: String, hgt: float) -> void:
 			var k := 0
 			while yy < hgt - 0.01:
 				var seg := minf(storey, hgt - yy)
-				var r := Tex.uv(_pick(spec[1], x * 7 + d, y * 3, k))
+				var name := _pick(spec[1], x * 7 + d, y * 3, k)
+				if theme.get("tall_vary", false):
+					# one facade per building; the top floor is often blank
+					var bd := _bldg(x, y)
+					name = _pick(spec[1], bd.x, bd.y, 5)
+					if yy + seg > hgt - 0.01 and seg < storey - 0.01:
+						name = "bru_band"
+				var r := Tex.uv(name)
 				r.size.y *= seg / storey
 				_mb.face(mn + Vector3(0, yy, 0), mx + Vector3(0, yy + seg, 0), d, r, Color.WHITE, 2, 1)
 				yy += seg
@@ -1093,17 +1105,14 @@ func _build_prop(p: Array) -> void:
 			_mb.box(c + off + Vector3(-0.7, 3.6, -0.12), c + off + Vector3(0.1, 3.75, 0.12), Tex.uv("steel_box"), Tex.uv("steel_box"), Color.WHITE, true)
 			_mb.bottom(c + off + Vector3(-0.66, 3.59, -0.1), c + off + Vector3(-0.2, 3.59, 0.1), Tex.uv("lamp"), Color(4, 4, 4))
 		"stall":
-			# market stall: four posts and a striped awning over one tile
+			# market stall: four posts and a white canvas roof over one tile
 			var c := to3(pos)
-			var col: Color = Themes.light_color(p[2] if p.size() > 2 else "amber")
 			var steel := Tex.uv("steel_box")
 			for sx in [-0.85, 0.85]:
 				for sz in [-0.85, 0.85]:
 					_mb.box(c + Vector3(sx - 0.04, 0, sz - 0.04), c + Vector3(sx + 0.04, 2.25, sz + 0.04), steel, steel)
-			for i in 4:
-				var x0 := -1.05 + i * 0.525
-				var tint := Color(col.r * 1.3, col.g * 1.3, col.b * 1.3) if i % 2 == 0 else Color(1.22, 1.18, 1.06)
-				_mb.box(c + Vector3(x0, 2.25, -1.05), c + Vector3(x0 + 0.525, 2.33, 1.05), Tex.uv("white"), Tex.uv("white"), tint, true)
+			# plain white canvas: the goods and the crowd carry the colour
+			_mb.box(c + Vector3(-1.05, 2.25, -1.05), c + Vector3(1.05, 2.33, 1.05), Tex.uv("awning"), Tex.uv("awning"), Color(1.12, 1.12, 1.1), true)
 		"sign":
 			_wall_sign(t, String(p[2]), Themes.light_color(p[3] if p.size() > 3 else "teal"), p[4] if p.size() > 4 else 1.0)
 		"banner":
@@ -1284,107 +1293,130 @@ func _auto_decor() -> void:
 					_mb.box(mn + Vector3(T * 0.5 - 0.09, 0.08, 0), mn + Vector3(T * 0.5 + 0.09, 0.26, T), steel, steel, Color(1.1, 1.1, 1.05))
 
 
-## Street dressing for the daytime tenements: shop signs that hang out over
-## the pavement, fascia boards, awnings, air conditioners and balcony cages.
-## Everything sits above head height and within a metre of the wall.
+## Street dressing for the daytime downtown. Shape comes from concrete:
+## floor slabs that cantilever past the wall, piers between buildings, roof
+## plant and planting. A few big signs carry the colour. Everything is above
+## head height and within a metre of the wall, so play space is untouched.
 func _street_dress() -> void:
 	if not theme.get("street_dress", false):
 		return
 	var steel := Tex.uv("steel_box")
-	var loud := Color(1.5, 1.5, 1.45)
+	var conc := Tex.uv("bru_band")
+	var st := float(theme.get("storey", 2.0))
+	var loud := Color(1.25, 1.25, 1.2)
 	for y in h:
 		for x in w:
 			var hgt := _solid_h(x, y)
 			if hgt <= WALL_H + 0.01:
 				continue
+			var bd := _bldg(x, y)
+			var kind := hash(Vector3i(bd.x, bd.y, 77)) % 6
 			for d in 4:
 				var nx: int = x + DIRS[d].x
 				var ny: int = y + DIRS[d].y
 				if not inside(nx, ny) or cls_at(nx, ny) == C_VOID:
 					continue
 				var nh := _solid_h(nx, ny)
-				if nh > WALL_H + 0.01:
+				if nh >= hgt - 0.01:
 					continue
 				var dv := Vector3(DIRS[d].x, 0, DIRS[d].y)
 				var right := Vector3.UP.cross(dv)
 				var c := Vector3((x + 0.5) * T, 0, (y + 0.5) * T) + dv * (T * 0.5)
 				var r := hash(Vector3i(x * 3 + d, y, 911)) % 100
-				var open := nh < 0.01
-				if r < 16:
-					# a tall sign on brackets, edge-on to the wall
+				var base := maxf(nh, 2.0)
+				# a pier where one building ends and the next begins
+				var tx: int = x + int(absf(right.x))
+				var ty: int = y + int(absf(right.z))
+				if _bldg(tx, ty) != bd and _solid_h(tx, ty) > WALL_H:
+					var pc := c + Vector3(absf(right.x), 0, absf(right.z)) * (T * 0.5)
+					var ph := minf(hgt, _solid_h(tx, ty)) + 0.3
+					_mb.box(Vector3(pc.x - 0.16 - maxf(-dv.x, 0.0) * 0.3, base, pc.z - 0.16 - maxf(-dv.z, 0.0) * 0.3), Vector3(pc.x + 0.16 + maxf(dv.x, 0.0) * 0.3, ph, pc.z + 0.16 + maxf(dv.z, 0.0) * 0.3), conc, conc, Color(1.08, 1.08, 1.06))
+				if kind <= 1:
+					# cantilevered floor slabs with a solid upstand
+					var yy := 2.0 + st
+					while yy < hgt - 0.3:
+						if yy > base + 0.2:
+							var out := 0.55 if kind == 0 else 0.3
+							var mn := Vector3(c.x - absf(right.x) * T * 0.5 + minf(dv.x, 0.0) * out, yy - 0.16, c.z - absf(right.z) * T * 0.5 + minf(dv.z, 0.0) * out)
+							var mx := Vector3(c.x + absf(right.x) * T * 0.5 + maxf(dv.x, 0.0) * out, yy + (0.55 if kind == 0 else 0.1), c.z + absf(right.z) * T * 0.5 + maxf(dv.z, 0.0) * out)
+							_mb.box(mn, mx, conc, conc, Color(1.1, 1.1, 1.08), true)
+						yy += st
+				elif kind == 2 and r < 55:
+					# planting spilling over the parapet
+					var a := c + dv * 0.1 - right * 1.0 + Vector3(0, hgt + 0.25, 0)
+					var b := c + dv * 0.1 + right * 1.0 + Vector3(0, hgt + 0.25, 0)
+					_mb.quad(a, b, b - Vector3(0, 1.7, 0), a - Vector3(0, 1.7, 0), Tex.uv("ivy"), dv, Color(1.1, 1.15, 1.0))
+				if r < 9 and hgt - base > 3.2:
+					# a tall banner sign on a frame, edge-on to the wall
 					var uvr := Tex.uv("sign_v%d" % (r % 4))
 					uvr.size.x *= 0.5
 					if r % 2 == 1:
 						uvr.position.x += uvr.size.x
-					var y0 := 3.3 + float(r % 3) * 0.6
-					var y1 := minf(y0 + 2.4, hgt - 0.2)
-					var a := c + dv * 0.2 + right * (float(r % 5) * 0.3 - 0.6)
-					var b := a + dv * 1.1
+					var y0 := base + 1.0
+					var y1 := minf(y0 + 3.0, hgt - 0.2)
+					var a := c + dv * 0.25
+					var b := a + dv * 1.3
 					_mb.quad(Vector3(a.x, y1, a.z), Vector3(b.x, y1, b.z), Vector3(b.x, y0, b.z), Vector3(a.x, y0, a.z), uvr, right, loud)
-					_mb.quad(Vector3(b.x, y1, b.z) - right * 0.08, Vector3(a.x, y1, a.z) - right * 0.08, Vector3(a.x, y0, a.z) - right * 0.08, Vector3(b.x, y0, b.z) - right * 0.08, uvr, -right, loud)
-					_mb.quad(Vector3(a.x, y1, a.z) - right * 0.08, Vector3(b.x, y1, b.z) - right * 0.08, Vector3(b.x, y1, b.z), Vector3(a.x, y1, a.z), steel, Vector3.UP)
-					_mb.quad(Vector3(b.x, y1, b.z), Vector3(b.x, y1, b.z) - right * 0.08, Vector3(b.x, y0, b.z) - right * 0.08, Vector3(b.x, y0, b.z), steel, dv)
-				elif r < 36:
-					# a signboard flat to the wall: over the shop door, or up
-					# on the first floor where a lower building stands in front
+					_mb.quad(Vector3(b.x, y1, b.z) - right * 0.1, Vector3(a.x, y1, a.z) - right * 0.1, Vector3(a.x, y0, a.z) - right * 0.1, Vector3(b.x, y0, b.z) - right * 0.1, uvr, -right, loud)
+					_mb.quad(Vector3(a.x, y1, a.z) - right * 0.1, Vector3(b.x, y1, b.z) - right * 0.1, Vector3(b.x, y1, b.z), Vector3(a.x, y1, a.z), steel, Vector3.UP)
+					_mb.quad(Vector3(b.x, y1, b.z), Vector3(b.x, y1, b.z) - right * 0.1, Vector3(b.x, y0, b.z) - right * 0.1, Vector3(b.x, y0, b.z), steel, dv)
+				elif r < 17 and kind >= 3 and hgt - base > 2.2:
+					# a signboard flat to the wall
 					var uvr := Tex.uv("sign_h%d" % (r % 4))
 					uvr.size.y *= 0.5
 					if r % 2 == 1:
 						uvr.position.y += uvr.size.y
-					var sy := 3.05 if open else nh + 1.6 + float(r % 3) * 0.7
-					var sh := 0.95 if open else 1.15
-					if sy < hgt - 0.2:
-						var a := c + dv * 0.14 - right * 0.97 + Vector3(0, sy, 0)
-						var b := c + dv * 0.14 + right * 0.97 + Vector3(0, sy, 0)
-						_mb.quad(a, b, b - Vector3(0, sh, 0), a - Vector3(0, sh, 0), uvr, dv, loud)
-						_mb.quad(a - dv * 0.14, b - dv * 0.14, b, a, steel, Vector3.UP)
-				elif r < 46 and open:
-					# a canvas awning sloping out over the door
-					var a := c - right * 1.0 + Vector3(0, 2.75, 0)
-					var b := c + right * 1.0 + Vector3(0, 2.75, 0)
-					var drop := dv * 0.95 - Vector3(0, 0.45, 0)
-					var tint: Color = [Color(1.25, 1.2, 1.1), Color(0.75, 1.15, 1.0), Color(1.2, 1.1, 0.7), Color(0.8, 0.95, 1.3)][r % 4]
-					_mb.quad(a, b, b + drop, a + drop, Tex.uv("awning"), (Vector3.UP + dv * 0.4).normalized(), tint)
-					_mb.quad(b + drop, a + drop, a + drop - Vector3(0, 0.18, 0), b + drop - Vector3(0, 0.18, 0), Tex.uv("awning"), dv, tint)
-				elif r < 62:
-					# an air conditioner hung under a window, with its drip pipe
-					var yy := 3.2 + float(r % 3) * float(theme.get("storey", 2.0))
+					var sy := base + 2.0
+					var a := c + dv * 0.14 - right * 0.97 + Vector3(0, sy, 0)
+					var b := c + dv * 0.14 + right * 0.97 + Vector3(0, sy, 0)
+					_mb.quad(a, b, b - Vector3(0, 1.1, 0), a - Vector3(0, 1.1, 0), uvr, dv, loud)
+					_mb.quad(a - dv * 0.14, b - dv * 0.14, b, a, steel, Vector3.UP)
+				elif r < 30 and kind >= 2:
+					# an air conditioner on a bracket
+					var yy := base + 0.9 + float(r % 2) * st
 					if yy + 0.6 < hgt:
 						var m := c + right * (float(r % 4) * 0.4 - 0.6)
 						var mn := Vector3(minf(m.x, m.x + dv.x * 0.45) - absf(right.x) * 0.38, yy, minf(m.z, m.z + dv.z * 0.45) - absf(right.z) * 0.38)
 						var mx := Vector3(maxf(m.x, m.x + dv.x * 0.45) + absf(right.x) * 0.38, yy + 0.55, maxf(m.z, m.z + dv.z * 0.45) + absf(right.z) * 0.38)
-						_mb.box(mn, mx, [Tex.uv("vent"), Tex.uv("vent"), Tex.uv("vent"), Tex.uv("vent")], steel, Color(1.2, 1.2, 1.15))
-				elif r < 76:
-					# a caged balcony standing off an upper floor
-					var yy := 2.0 + float(theme.get("storey", 2.0)) * float(1 + r % 2) + 0.1
-					if yy + 1.1 < hgt:
-						var mn := Vector3(c.x - absf(right.x) * 0.85 + minf(dv.x, 0.0) * 0.6, yy, c.z - absf(right.z) * 0.85 + minf(dv.z, 0.0) * 0.6)
-						var mx := Vector3(c.x + absf(right.x) * 0.85 + maxf(dv.x, 0.0) * 0.6, yy + 1.0, c.z + absf(right.z) * 0.85 + maxf(dv.z, 0.0) * 0.6)
-						_mb.box(mn, mx, Tex.uv("fence"), Tex.uv("grate"), Color(1.25, 1.0, 0.85), true)
-	# water tanks and aerials on the big roofs
+						_mb.box(mn, mx, Tex.uv("vent"), steel, Color(1.15, 1.15, 1.12))
+	# roofs: plant rooms, cooling arrays, tanks, masts
 	for y in h:
 		for x in w:
 			var hgt := _solid_h(x, y)
 			if hgt <= WALL_H + 0.01:
 				continue
-			var r := hash(Vector3i(x, y, 4421)) % 100
 			var flat := true
 			for d in 4:
 				if _solid_h(x + DIRS[d].x, y + DIRS[d].y) < hgt:
 					flat = false
 			if not flat:
 				continue
+			var r := hash(Vector3i(x, y, 4421)) % 100
 			var c := Vector3((x + 0.5) * T, hgt, (y + 0.5) * T)
-			if r < 5:
-				_mb.box(c + Vector3(-0.7, 0, -0.7), c + Vector3(0.7, 0.35, 0.7), steel, steel)
-				_mb.box(c + Vector3(-0.6, 0.35, -0.6), c + Vector3(0.6, 1.7, 0.6), Tex.uv("tank"), Tex.uv("tank_top"), Color(1.15, 1.15, 1.1))
-			elif r < 8:
-				_mb.box(c + Vector3(-0.05, 0, -0.05), c + Vector3(0.05, 2.6, 0.05), steel, steel)
-				_mb.box(c + Vector3(-0.6, 2.2, -0.03), c + Vector3(0.6, 2.26, 0.03), steel, steel)
-				_mb.box(c + Vector3(-0.4, 1.8, -0.03), c + Vector3(0.4, 1.86, 0.03), steel, steel)
-			elif r < 12:
-				# a rooftop shack
-				_mb.box(c + Vector3(-0.9, 0, -0.8), c + Vector3(0.9, 1.6, 0.8), Tex.uv("ten_up_c"), Tex.uv("roof_b"), Color(1.1, 1.1, 1.05))
+			if r < 7:
+				# plant room, sometimes carrying the building's one big sign
+				_mb.box(c + Vector3(-1.0, 0, -0.9), c + Vector3(1.0, 1.9, 0.9), Tex.uv("bru_slit"), Tex.uv("roof_conc"), Color(1.08, 1.08, 1.06))
+				if r < 3:
+					var uvr := Tex.uv("sign_h%d" % (r % 4))
+					uvr.size.y *= 0.5
+					var a := c + Vector3(-1.0, 3.1, 0.92)
+					var b := c + Vector3(1.0, 3.1, 0.92)
+					_mb.quad(a, b, b - Vector3(0, 1.1, 0), a - Vector3(0, 1.1, 0), uvr, Vector3(0, 0, 1), loud)
+			elif r < 13:
+				# a row of cooling units
+				for i in 2:
+					var o := Vector3(-0.5 + i * 1.0, 0, 0)
+					_mb.box(c + o + Vector3(-0.42, 0.12, -0.6), c + o + Vector3(0.42, 0.8, 0.6), steel, Tex.uv("vent"), Color(1.2, 1.2, 1.17))
+			elif r < 17:
+				_mb.box(c + Vector3(-0.7, 0, -0.7), c + Vector3(0.7, 0.4, 0.7), steel, steel)
+				_mb.box(c + Vector3(-0.6, 0.4, -0.6), c + Vector3(0.6, 1.8, 0.6), Tex.uv("tank"), Tex.uv("tank_top"), Color(1.15, 1.15, 1.1))
+			elif r < 20:
+				_mb.box(c + Vector3(-0.06, 0, -0.06), c + Vector3(0.06, 3.2, 0.06), steel, steel)
+				_mb.box(c + Vector3(-0.5, 2.6, -0.04), c + Vector3(0.5, 2.68, 0.04), steel, steel)
+				_mb.box(c + Vector3(-0.35, 2.1, -0.04), c + Vector3(0.35, 2.18, 0.04), steel, steel)
+			elif r < 26:
+				# rooftop planter
+				_mb.box(c + Vector3(-0.9, 0, -0.4), c + Vector3(0.9, 0.45, 0.4), Tex.uv("planter_side"), Tex.uv("planter_top"))
 
 
 # ------------------------------------------------------------ environment --
