@@ -220,7 +220,7 @@ func draw(c: CanvasItem) -> void:
 		tint = Color(1.0, 0.45, 0.4)
 	elif _dead:
 		tint = Color(0.55, 0.6, 0.62)
-	c.draw_texture_rect_region(_face.get_texture(), pr, Rect2(3, 2, 54, 50), tint)
+	c.draw_texture_rect_region(_face.get_texture(), pr, Portrait.src(Rect2(3, 2, 54, 50)), tint)
 	for i in 1 + int(_jolt * 5.0) + (3 if _dead else 0):
 		c.draw_rect(Rect2(pr.position.x, pr.position.y + _rng.randf() * pr.size.y, pr.size.x, 1.0 + _rng.randf() * 2.0), Color(teal if i % 2 == 0 else Color.BLACK, 0.35))
 	c.draw_rect(pr, Color(edge, 0.9), false, 1.0)

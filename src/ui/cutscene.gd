@@ -135,7 +135,7 @@ func _draw() -> void:
 		var col: Color = sp.get("color", G.C_TEXT)
 		if sp.get("look", "") != "":
 			var pr := Rect2(24, H - 70, 52, 60)
-			_c.draw_texture_rect_region(_portrait.get_texture(), pr, Rect2(4, 4, 52, 60))
+			_c.draw_texture_rect_region(_portrait.get_texture(), pr, Portrait.src(Rect2(4, 4, 52, 60)))
 			for yy in range(0, 60, 2):
 				_c.draw_rect(Rect2(pr.position.x, pr.position.y + yy, pr.size.x, 1), Color(0, 0, 0, 0.22))
 			_c.draw_rect(pr, col.darkened(0.3), false, 1.0)

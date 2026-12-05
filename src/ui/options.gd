@@ -47,6 +47,10 @@ static func build(on_back: Callable) -> MenuList:
 			G.settings["filter"] = posmod(int(G.settings["filter"]) + d, 3)
 			G.apply_settings()
 			G.save_all())
+	m.add("LINK COLOUR", Callable(), func() -> String: return Portrait.TINTS[posmod(int(G.settings["link_tint"]), Portrait.TINTS.size())][0],
+		func(d: int) -> void:
+			G.settings["link_tint"] = posmod(int(G.settings["link_tint"]) + d, Portrait.TINTS.size())
+			G.save_all())
 	m.add("VERTEX WOBBLE", Callable(), _onoff("wobble"), _toggle("wobble"))
 	m.add("SCREEN SHAKE", Callable(), _onoff("shake"), _toggle("shake"))
 	m.add("VIBRATION", Callable(), _onoff("vibration"), _toggle("vibration"))
