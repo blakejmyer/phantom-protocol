@@ -1156,7 +1156,7 @@ func _update_camera(dt: float, snap := false) -> void:
 		_focus = want if mode != "intro" else _focus
 	else:
 		_focus = _focus.lerp(want, 1.0 - exp(-dt * rate))
-	var off := Vector3(0, sin(CAM_PITCH) * CAM_DIST, cos(CAM_PITCH) * CAM_DIST) * float(G.debug.get("zoom", 1.0))
+	var off := Vector3(0, sin(CAM_PITCH) * CAM_DIST, cos(CAM_PITCH) * CAM_DIST) * float(G.debug.get("zoom", 1.0)) / float(G.ZOOMS[clampi(int(G.settings.get("zoom", 0)), 0, G.ZOOMS.size() - 1)])
 	var sh := Vector3.ZERO
 	if _shake > 0.0:
 		_shake = maxf(_shake - dt * 1.6, 0.0)

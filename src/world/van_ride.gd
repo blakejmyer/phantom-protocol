@@ -10,7 +10,8 @@ const CHUNK := 24.0
 const CHUNKS := 9
 const LANES := [-5.25, -1.75, 1.75, 5.25]
 const ROAD_HALF := 7.4
-const FOG := Color(0.70, 0.79, 0.86)
+const FOG := Color(0.17, 0.16, 0.33)      # dusk: blue-violet haze
+const DUSK := Vector3(0.50, 0.49, 0.74)   # every driving scene is graded down to it
 
 var cam: Camera3D
 var van: Node3D
@@ -46,7 +47,7 @@ static func mat(tint: Vector3, fog_near := 55.0, fog_far := 230.0) -> ShaderMate
 	var m := ShaderMaterial.new()
 	m.shader = load("res://shaders/actor.gdshader")
 	m.set_shader_parameter("atlas", Tex.texture)
-	m.set_shader_parameter("tint", tint)
+	m.set_shader_parameter("tint", tint * DUSK)
 	m.set_shader_parameter("fog_color", FOG)
 	m.set_shader_parameter("fog_near", fog_near)
 	m.set_shader_parameter("fog_far", fog_far)
@@ -415,11 +416,11 @@ func _camera(dt: float) -> void:
 			# over her shoulder in the open door, a little wider than the steady aim
 			# It follows the reticle only part of the way, and never crosses into the van.
 			var cd := (aim_dir * 0.45 + Vector3(0, 0, -0.55)).normalized()
-			want_pos = Vector3(minf(p.x - 2.5 - cd.x * 2.9, p.x - 2.9), 3.0, 0.62 - cd.z * 4.6)
+			want_pos = Vector3(minf(p.x - 2.1 - cd.x * 2.0, p.x - 2.4), 2.45, 0.62 - cd.z * 3.1)
 			want_look = Vector3(p.x - 1.5, 1.75, 0.62) + cd * 14.0
-			fov = 50.0
+			fov = 48.0
 		"aim":
-			want_pos = Vector3(p.x - 2.3 - aim_dir.x * 2.0, 2.65, 0.62 - aim_dir.z * 3.2)
+			want_pos = Vector3(p.x - 2.0 - aim_dir.x * 1.5, 2.3, 0.62 - aim_dir.z * 2.4)
 			want_look = Vector3(p.x - 1.5, 1.8, 0.62) + aim_dir * 14.0
 			fov = 38.0
 		_:

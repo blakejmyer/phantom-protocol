@@ -48,18 +48,19 @@ const HINTS := {
 
 const RADIO := {
 	"s1_start": [["moth", "New body, Sena. We calibrate it on the job. Start by walking."]],
-	"s1_cross": [["moth", "Balance reads clean. Now cross with the crowd. Nobody looks at a crowd."]],
+	"s1_drop": [["moth", "Balance reads clean. Your optical camo is waiting in a dead drop, back alley of the market. Walk with the crowd."]],
+	"s1_camo": [["moth", "Camo is live. It eats charge, so pick your moments. Now cross to the west alley."]],
 	"s1_alley": [["moth", "Guard ahead. Your knees are silent now. Get low and stay out of his eyes."]],
 	"s1_hands": [["oyama", "Those arms will put a man to sleep. Come up behind him."]],
 	"s1_carry": [["oyama", "Good grip. Now carry him somewhere dark."]],
 	"s1_dive": [["moth", "Switching on your dive. That lock is on the network. Reach for it."]],
-	"s1_door": [["moth", "You are in. Optical camo is live too. It eats charge, so pick your moments."]],
+	"s1_door": [["moth", "You are in. Service lift is halfway along that corridor."]],
 	"s1_gun": [["oyama", "Sidearm is on your hip, silenced. Bodies still get found. Last resort."]],
 	"s1_top": [["oyama", "Forty-fourth floor. The Director is in the glass office, east end."]],
 	"s1_glass": [["moth", "That is him. Last system: a dive on a person. It goes through glass."]],
 	"s1_out": [["oyama", "They know someone was in his head. The lift is locked down."], ["sena", "I saw a terrace."], ["moth", "It is forty-four floors, Sena."], ["sena", "I know how many it is."]],
 
-	"s2_start": [["moth", "Welcome to the sixty-first floor. I left you a present in the maintenance locker."]],
+	"s2_start": [["moth", "Service dock, Shirogane Tower. Nobody watches the bins. Through the door, and check the maintenance locker. I left you a present."]],
 	"s2_weave": [["moth", "Refractive weave, mark two. It bends light, it does not bend people. Do not bump into anyone."]],
 	"s2_office": [["oyama", "The executive wing is east, past the main hall. Three ways in. Pick the one you like."]],
 	"s2_hall": [["moth", "Keycard door, beam passage, or the vent off the south gallery. Your call, Lieutenant."]],

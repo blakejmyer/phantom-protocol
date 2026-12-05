@@ -68,6 +68,8 @@ var _roll_was_crouched := false
 var choking: Guard = null
 var choke := 0.0            # 0..1 progress of a choke hold
 var _choke_t := 0.0
+var _choke_was_crouched := false
+const CHOKE_GAP := 0.42      # how far in front of her the guard is held
 var suit := 0
 var suit_k := 1.0           # how fast guards make her out, from the suit against the ground
 
@@ -145,6 +147,9 @@ func tick(dt: float, control: bool) -> void:
 	var mv := Vector2.ZERO
 	if control:
 		mv = Input.get_vector("move_left", "move_right", "move_up", "move_down")
+		var dp := G.dpad()
+		if dp != Vector2.ZERO:
+			mv = dp.normalized() * 0.55     # the D-pad is always a walk
 	var mag := minf(mv.length(), 1.0)
 	var was_aiming := aiming
 	aiming = control and kit["gun"] and Input.is_action_pressed("aim") and carried == null
@@ -394,7 +399,11 @@ func _find_prompt() -> void:
 		return
 	var it: Node = stage.nearest_interactable(self)
 	if it:
-		prompt = {"kind": "use", "node": it, "text": it.prompt_text(), "action": "interact", "hold": it.hold_time > 0.0}
+		# anything that is a hack (a held use) is on the hack button, like a dive
+		var held: bool = it.hold_time > 0.0
+		prompt = {"kind": "use", "node": it, "text": it.prompt_text(), "action": "hack" if held else "interact", "hold": held}
+	elif kit["dive"] and dive_target and energy >= DIVE_COST:
+		prompt = {"kind": "dive", "node": dive_target, "text": "DIVE", "action": "hack", "hold": true}
 
 
 func _interact() -> void:
@@ -439,7 +448,7 @@ func _update_holds(dt: float, control: bool) -> void:
 	var rate := 0.0
 	dive_target = null
 	if control:
-		if Input.is_action_pressed("interact") and prompt.get("kind", "") == "use" and prompt.get("hold", false):
+		if Input.is_action_pressed("hack") and prompt.get("kind", "") == "use" and prompt.get("hold", false):
 			kind = "hack"
 			rate = 1.0 / maxf(prompt["node"].hold_time, 0.05)
 		elif Input.is_action_pressed("hack") and kit["dive"]:
@@ -526,8 +535,12 @@ func _start_choke(g: Guard) -> void:
 	ang = (g.pos - pos).angle()
 	g.grab()
 	g.ang = ang
-	g.pos = pos + dir() * 0.55
-	model.pose = "hack"
+	g.pos = pos + dir() * CHOKE_GAP
+	# the hold is done standing, whatever stance she came in with
+	_choke_was_crouched = crouched
+	crouched = false
+	model.crouch = 0.0
+	model.pose = "choke"
 	Snd.play("cloth", -3.0, 0.8)
 	if camo:
 		set_camo(false)
@@ -545,6 +558,7 @@ func _tick_choke(dt: float, control: bool) -> void:
 	var let_go := control and Input.get_vector("move_left", "move_right", "move_up", "move_down").length() > 0.8 and _choke_t > 0.4
 	if choke >= 1.0:
 		choking = null
+		crouched = _choke_was_crouched
 		model.pose = ""
 		g.take_down(self, "choke")
 		stage.stats["takedowns"] += 1
@@ -552,6 +566,7 @@ func _tick_choke(dt: float, control: bool) -> void:
 		_act_cd = 0.7   # stray taps must not pick the body straight up
 	elif broke or let_go:
 		choking = null
+		crouched = _choke_was_crouched
 		model.pose = ""
 		if g.state != Guard.St.DOWN:
 			g.release()

@@ -31,6 +31,7 @@ var _wave := 0
 var _waves: Array = []
 var _foes: Array = []
 var _spawn_wait := 0.0
+var _alarm_out := 0.0
 var _aim := Vector2(240, 120)
 var _fire_cd := 0.0
 var _mag := MAG
@@ -64,11 +65,9 @@ func _ready() -> void:
 	if _city == null:
 		_city = CityFlyover.new()
 	add_child(_city)
-	_city.close = true
 	if G.play_intro and not (G.debug.has("bot") or G.debug.has("campaign")):
 		# a new game opens on the city with the crawl, then finds the van
 		_state = "intro"
-		_city.close = false
 	G.play_intro = false
 	_face = Portrait.new()
 	add_child(_face)
@@ -96,7 +95,13 @@ func _ready() -> void:
 		drill = true
 	if due and not skip:
 		G.ambushed[id] = true
-		_begin_pursuit()
+		if _city and not G.debug.has("selftest"):
+			# the feed breaks up over the skyline before it cuts to the street
+			_state = "alarm"
+			_st = 0.0
+			Snd.play("alert", -4.0)
+		else:
+			_begin_pursuit()
 
 
 func _exit_tree() -> void:
@@ -192,7 +197,6 @@ func _back_to_menu() -> void:
 	_city = CityFlyover.new()
 	add_child(_city)
 	move_child(_city, 0)
-	_city.close = true
 	drill = false
 	_state = "menu"
 
@@ -247,15 +251,15 @@ func _spawn(kind: String, n: int) -> void:
 	var eye := MeshBuf.new()
 	eye.cube(Vector3(0, 1.36 if kind == "car" else (0.0 if kind == "drone" else 0.84), -0.4 if kind == "drone" else 0.2), Vector3(0.1, 0.04, 0.1), Color.WHITE, w)
 	node.add_child(eye.solid().instance(Fx.emit_mat(Color(1.0, 0.25, 0.2), 0.8)))
-	var side := 1.0 if n % 4 == 3 else -1.0
-	var slot := Vector3(side * randf_range(3.6, 5.6), 0.0, randf_range(-6.0, 1.5))
+	# slots are offsets from the van, always on the open-door (left) side and in her arc
+	var slot := Vector3(-randf_range(3.1, 5.2), 0.0, randf_range(-8.0, -0.5))
 	if kind == "drone":
-		slot = Vector3(side * randf_range(2.0, 5.0), randf_range(4.2, 5.8), randf_range(-12.0, -6.0))
+		slot = Vector3(-randf_range(2.0, 5.5), randf_range(3.2, 4.8), randf_range(-11.0, -5.0))
 	hp *= 2      # an automatic puts out twice the fire the sidearm did
-	var f := {"node": node, "kind": kind, "hp": hp, "pos": Vector3(slot.x, slot.y, 16.0 + n * 5.0), "slot": slot,
+	var f := {"node": node, "kind": kind, "hp": hp, "pos": Vector3(_ride.van_x + slot.x, slot.y, 11.0 + n * 3.5), "slot": slot,
 		"fire": randf_range(2.0, 3.5), "lock": 0.0, "dead": 0.0, "flash": 0.0, "wob": randf() * 6.0, "shift": randf_range(3.0, 6.0)}
 	if kind == "drone":
-		f["pos"] = Vector3(slot.x, 14.0, -40.0)
+		f["pos"] = Vector3(_ride.van_x + slot.x, 12.0, -34.0)
 	node.position = f["pos"]
 	_foes.append(f)
 
@@ -264,7 +268,7 @@ func _tick_fight(dt: float) -> void:
 	# ---- steering
 	var want := Input.get_axis("move_left", "move_right")
 	_steer = move_toward(_steer, want, dt * 5.0)
-	_ride.van_x = clampf(_ride.van_x + _steer * 8.5 * dt, -6.0, 6.0)
+	_ride.van_x = clampf(_ride.van_x + _steer * 8.5 * dt, -1.2, 6.0)    # the left lanes stay open for the pursuers
 	# ---- reticle
 	var aiming := Input.is_action_pressed("aim")
 	var rs := Input.get_vector("aim_left", "aim_right", "aim_up", "aim_down")
@@ -435,16 +439,16 @@ func _tick_foe(f: Dictionary, dt: float) -> void:
 		f["shift"] = randf_range(3.0, 6.0)
 		var s: Vector3 = f["slot"]
 		if f["kind"] == "drone":
-			f["slot"] = Vector3(randf_range(-5.0, 5.0), randf_range(4.0, 6.0), randf_range(-13.0, -6.0))
+			f["slot"] = Vector3(-randf_range(2.0, 5.5), randf_range(3.2, 4.8), randf_range(-11.0, -5.0))
 		else:
 			# they favour the open door side, where she can see them
-			f["slot"] = Vector3((-1.0 if randf() < 0.75 else 1.0) * randf_range(3.4, 5.8), 0.0, randf_range(-8.0, 2.5))
+			f["slot"] = Vector3(-randf_range(3.1, 5.2), 0.0, randf_range(-8.0, -0.5))
 	var slot: Vector3 = f["slot"]
-	var goal := slot + Vector3(sin(f["wob"] * 1.3) * 0.5, 0.0, sin(f["wob"] * 0.8) * 0.8)
+	var goal := slot + Vector3(_ride.van_x + sin(f["wob"] * 1.3) * 0.4, 0.0, sin(f["wob"] * 0.8) * 0.8)
 	if f["kind"] != "drone":
 		# keep out from under the van's wheels unless they mean to ram
 		goal.x = signf(goal.x - _ride.van_x) * maxf(absf(goal.x - _ride.van_x), 2.9) + _ride.van_x
-		goal.x = clampf(goal.x, -6.6, 6.6)
+		goal.x = clampf(goal.x, -6.8, 6.6)
 	var k := 1.0 - exp(-dt * (1.4 if f["kind"] != "drone" else 2.0))
 	var before := pos
 	pos = pos.lerp(goal, k)
@@ -539,7 +543,6 @@ func _process(delta: float) -> void:
 			if _intro_i >= Story.INTRO.size() or Input.is_action_just_pressed("pause"):
 				_state = "menu"
 				_t = 0.0
-				_city.close = true
 		"menu":
 			if _t > 3.4:
 				# pull out over the city and choose where to go
@@ -548,7 +551,13 @@ func _process(delta: float) -> void:
 					var pulse := 0.75 + 0.25 * sin(_t * 5.0)
 					_city.set_pins(id, _open(), Color(1.0, 0.68, 0.22) * pulse * 1.3, Color(0.35, 0.85, 0.76), Color(0.25, 0.28, 0.30))
 				_menu.update(delta)
+		"alarm":
+			if _st > 1.15 and _ride == null:
+				_begin_pursuit()
+				_alarm_out = 0.7
+				_st = 0.0
 		"warn":
+			_alarm_out = maxf(_alarm_out - delta, 0.0)
 			if _st > 2.2:
 				_state = "fight"
 				_spawn_wait = 0.2
@@ -572,13 +581,33 @@ func _draw() -> void:
 			_draw_intro()
 		"menu":
 			_draw_menu()
+		"alarm":
+			_draw_slats(clampf(_st / 1.0, 0.0, 1.0))
+			if fmod(_st, 0.3) < 0.2:
+				G.draw_text(_c, Vector2(240, 118), "SIGNAL INTERCEPT", G.C_RED, 1, 32)
 		"warn":
+			if _alarm_out > 0.0:
+				_draw_slats(_alarm_out / 0.7)
 			_c.draw_rect(Rect2(0, 96, W, 44), Color(0.25, 0.02, 0.02, 0.75))
 			if fmod(_st, 0.5) < 0.34:
 				G.draw_text(_c, Vector2(240, 100), "CONTACT REAR", G.C_RED, 1, 32)
 			G.draw_text(_c, Vector2(240, 146), "MOTH: We're being followed. Get on the door and keep them off us.", G.C_TEXT, 1)
 		"fight", "clear", "down":
 			_draw_fight()
+
+
+## Red interference slats that close over the picture (k 0..1) and tear open again.
+func _draw_slats(k: float) -> void:
+	var n := 15
+	var sh := float(H) / n
+	for i in n:
+		var ph := fmod(i * 0.37 + 0.13, 1.0)
+		var w := clampf((k * 1.6 - ph * 0.6), 0.0, 1.0) * W
+		var from_left := i % 2 == 0
+		var x := 0.0 if from_left else W - w
+		_c.draw_rect(Rect2(x, i * sh, w, sh + 0.5), Color(0.04, 0.0, 0.02, 0.96))
+		_c.draw_rect(Rect2(x + (w - 3.0 if from_left else 0.0), i * sh, 3.0, sh), Color(1.0, 0.2, 0.25, 0.9 * minf(k * 4.0, 1.0)))
+	_c.draw_rect(Rect2(0, 0, W, H), Color(0.6, 0.0, 0.05, 0.18 * k))
 
 
 func _draw_intro() -> void:

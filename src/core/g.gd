@@ -40,6 +40,7 @@ var settings := {
 	"vibration": true,
 	"difficulty": 1,      # 0 easy, 1 normal, 2 hard
 	"hints": true,
+	"zoom": 0,            # camera closeness in levels: index into ZOOMS
 	"aim_view": 0,        # 0 top-down, 1 over the shoulder while aiming
 	"binds": {},          # action -> {"key": keycode, "pad": button}
 }
@@ -60,6 +61,7 @@ var ambushed := {}          # stages whose pursuit has already been played this 
 var last_result := {}
 var play_intro := false     # the next hub opens with the opening crawl
 
+const ZOOMS := [1.0, 1.15, 1.3, 1.5, 1.75]
 const DIFF_NAMES := ["RECRUIT", "OPERATIVE", "PHANTOM"]
 
 
@@ -278,6 +280,15 @@ func key_name(code: int) -> String:
 		"CONTROL":
 			return "CTRL"
 	return s
+
+
+## The D-pad as a direction, from any connected pad.
+func dpad() -> Vector2:
+	var v := Vector2.ZERO
+	for id in Input.get_connected_joypads():
+		v.x += float(Input.is_joy_button_pressed(id, JOY_BUTTON_DPAD_RIGHT)) - float(Input.is_joy_button_pressed(id, JOY_BUTTON_DPAD_LEFT))
+		v.y += float(Input.is_joy_button_pressed(id, JOY_BUTTON_DPAD_DOWN)) - float(Input.is_joy_button_pressed(id, JOY_BUTTON_DPAD_UP))
+	return v
 
 
 func rumble(weak: float, strong: float, time: float) -> void:

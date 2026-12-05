@@ -106,6 +106,7 @@ func _process(dt: float) -> void:
 		return
 	if close and (kind == "terminal" or kind == "use"):
 		Input.action_press("interact")
+		Input.action_press("hack")
 	elif d.length() > 0.12:
 		var n := d.normalized()
 		if n.x > 0.05:
@@ -118,6 +119,7 @@ func _process(dt: float) -> void:
 			Input.action_press("move_up", absf(n.y))
 	if close and kind != "reach" and kind != "exit":
 		Input.action_press("interact")
+		Input.action_press("hack")
 	# stuck detection
 	if p.distance_to(_last) < 0.02:
 		_stuck += dt

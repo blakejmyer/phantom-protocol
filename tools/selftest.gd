@@ -29,7 +29,7 @@ func _tap(action: String, hold := 0.08) -> void:
 func _snap(name: String) -> void:
 	if DisplayServer.get_name() != "headless":
 		await RenderingServer.frame_post_draw
-		get_viewport().get_texture().get_image().save_png("/tmp/snap_%s.png" % name)
+		get_tree().root.get_texture().get_image().save_png("/tmp/snap_%s.png" % name)
 		await get_tree().process_frame
 
 
@@ -90,15 +90,22 @@ func _run_vr() -> void:
 	await _wait(0.2)
 	_check("takedown prompt offers choke only", p.prompt.get("kind", "") == "takedown" and p.prompt.get("text", "") == "CHOKE", str(p.prompt.get("text", "")))
 	await _tap("interact")
+	await _wait(0.5)
 	await _snap("choke")
 	_check("choke hold starts", p.choking == g and g.held, "held %s" % g.held)
 	for i in 12:
 		await _tap("interact", 0.04)
+	await _wait(0.15)
 	_check("mashing finishes the choke", p.choking == null and g.state == Guard.St.DOWN and not g.dead, "state %d choke %.2f" % [g.state, p.choke])
 	await _wait(0.8)
 	_check("carry prompt by a body", p.prompt.get("kind", "") == "carry", str(p.prompt))
 	await _tap("interact")
+	await _wait(0.6)
 	await _snap("carry")
+	Input.action_press("move_right")
+	await _wait(0.5)
+	await _snap("carrywalk")
+	Input.action_release("move_right")
 	_check("body is carried", p.carried == g and g.carried)
 	var lk: Locker = stage.lockers[0]
 	p.pos = lk.pos + Vector2(0, 1.2)
@@ -178,6 +185,8 @@ func _run() -> void:
 	_check("standing behind a guard is not seen", g.aware < 0.3 and g.state != Guard.St.COMBAT, "aware %.2f" % g.aware)
 	_check("takedown prompt offered", p.prompt.get("kind", "") == "takedown", "prompt %s d %.2f can %s los %s busy %.2f" % [p.prompt.get("kind", "-"), p.pos.distance_to(g.pos), g.can_takedown(p), stage.level.los(p.pos, g.pos), p.busy])
 	await _tap("interact")
+	for i in 12:
+		await _tap("interact", 0.04)
 	await _wait(0.8)
 	_check("takedown drops the guard", g.state == Guard.St.DOWN)
 	_check("takedown counted", int(stage.stats["takedowns"]) == 1)
@@ -280,6 +289,8 @@ func _run() -> void:
 	await _wait(0.5)
 	await _tap("crouch", 0.05)
 	var rolled := p.rolling
+	await _wait(0.2)
+	await _snap("roll")
 	await _wait(0.7)
 	Input.action_release("move_left")
 	_check("crouch at a run starts a roll", rolled, "moved %.1f" % p.pos.distance_to(r0))

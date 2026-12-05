@@ -54,6 +54,10 @@ static func build(on_back: Callable) -> MenuList:
 	m.add("VERTEX WOBBLE", Callable(), _onoff("wobble"), _toggle("wobble"))
 	m.add("SCREEN SHAKE", Callable(), _onoff("shake"), _toggle("shake"))
 	m.add("VIBRATION", Callable(), _onoff("vibration"), _toggle("vibration"))
+	m.add("CAMERA ZOOM", Callable(), func() -> String: return "%d%%" % int(round(G.ZOOMS[clampi(int(G.settings.get("zoom", 0)), 0, G.ZOOMS.size() - 1)] * 100.0)),
+		func(d: int) -> void:
+			G.settings["zoom"] = clampi(int(G.settings.get("zoom", 0)) + d, 0, G.ZOOMS.size() - 1)
+			G.save_all())
 	m.add("TUTORIAL HINTS", Callable(), _onoff("hints"), _toggle("hints"))
 	m.add("CONTROLS", func() -> void:
 		var parent := m

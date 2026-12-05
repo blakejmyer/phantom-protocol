@@ -82,6 +82,9 @@ func _ready() -> void:
 		cam.look_at(Vector3(0, 0.95, 0))
 	if _view == "b":
 		names = ["corp", "kurobe", "ishimine", "dock", "seeker"]
+	if _view == "pairs":
+		_pairs(cam)
+		return
 	if _view.begins_with("sena3"):
 		_sena3(cam)
 		return
@@ -198,3 +201,39 @@ func _sena3(cam: Camera3D) -> void:
 		if _view.begins_with("sena3wind"):
 			rig.wind = Vector3(-8.0, 0.0, 9.0)
 		_rigs.append(rig)
+
+
+## Two-person moves seen from the front and the side, to line the bodies up:
+## carrying a guard, and the choke hold. --off=x,y,z overrides the carry
+## offset and --gap=d the choke distance while tuning.
+func _pairs(cam: Camera3D) -> void:
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	cam.size = 2.5
+	cam.position = Vector3(9.0, 1.1, 0.0)
+	cam.look_at(Vector3(0, 1.0, 0))
+	var off := CastRig.CARRY_OFFSET
+	if G.debug.has("off"):
+		var a := String(G.debug["off"]).split(",")
+		off = Vector3(float(a[0]), float(a[1]), float(a[2]))
+	var gap := float(G.debug.get("gap", Player.CHOKE_GAP))
+	var walk := G.debug.has("walk")
+	for i in 4:
+		var pivot := Node3D.new()
+		pivot.position.z = (1.5 - i) * 1.05
+		pivot.rotation.y = 0.0 if i % 2 == 0 else -PI * 0.5
+		add_child(pivot)
+		var s := SenaRig.make_rig()
+		pivot.add_child(s)
+		_rigs.append(s)
+		var g := CastRig.make_cast("patrol")
+		pivot.add_child(g)
+		_rigs.append(g)
+		if i < 2:
+			s.carrying = true
+			s.move = 0.5 if walk else 0.0
+			g.force_clip("being_carried")
+			g.position = off
+		else:
+			s.pose = "choke"
+			g.force_clip("being_strangled")
+			g.position = Vector3(gap, 0, 0)

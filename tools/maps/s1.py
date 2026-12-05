@@ -119,6 +119,7 @@ P = m.pt
 P("start", 3, 34)
 P("alley_mouth", 15, 26)
 P("first_cross", 7, 34)
+P("drop", 20, 38)
 P("alley_in", 16, 23)
 P("port", 18, 17)
 P("port_stand", 16, 17)
@@ -177,7 +178,7 @@ data = {
     "id": 1,
     "code": "OPEN AIR",
     "place": "KABUTO WARD - HOSHIKAWA CONTINUITY",
-    "time": "12:40",
+    "time": "19:40",
     "theme": "tokyo_day",
     "music": "infil_a",
     "ambience": {"city": 0.9},
@@ -233,6 +234,8 @@ data = {
          "do": [["warp", "lift_top", 0], ["banner", "44F - EXECUTIVE LEVEL"], ["checkpoint"], ["radio", "s1_top"]]},
     ],
     "pickups": [
+        {"at": "drop", "kind": "gear", "id": "camo", "label": "OPTICAL CAMO ACQUIRED", "objective": "camo",
+         "do": [["give", "camo"], ["radio", "s1_camo"], ["hint", "camo"], ["checkpoint"]]},
         {"at": [43, 15], "kind": "gel"},
         {"at": [38, 19], "kind": "ammo"},
         {"at": [42, 23], "kind": "shard", "id": "1a"},
@@ -240,6 +243,7 @@ data = {
     ],
     "objectives": [
         {"id": "walk", "text": "Walk to the crossing", "at": "first_cross", "kind": "reach", "r": 2.5},
+        {"id": "camo", "text": "Collect the optical camo from the dead drop in the back alley", "at": "drop", "kind": "flag"},
         {"id": "plaza", "text": "Cross with the crowd to the west alley", "at": "alley_mouth", "kind": "reach", "r": 3.5},
         {"id": "door", "text": "Dive the service door lock in the west alley", "at": "port_stand", "kind": "flag", "dive": "port"},
         {"id": "lift", "text": "Ride the service lift to the executive floor", "at": "lift", "kind": "terminal"},
@@ -248,6 +252,12 @@ data = {
     ],
     "reinforce": {"at": [[29, 23], [39, 16]], "waves": 1},
     "lights": [
+        # night market: warm pools under the stalls, cool light at the crossings
+        [[8, 36], "warm", 7.0, 0.55], [[20, 36], "warm", 7.0, 0.55], [[33, 36], "warm", 7.0, 0.55], [[46, 36], "warm", 7.0, 0.55],
+        [[14, 38], "warm", 6.0, 0.45], [[40, 38], "warm", 6.0, 0.45],
+        [[6, 31], "cool", 8.0, 0.5], [[28, 31], "cool", 9.0, 0.5], [[45, 31], "cool", 8.0, 0.35],
+        [[6, 27], "warm", 7.0, 0.5], [[51, 27], "warm", 7.0, 0.5], [[16, 24], "cool", 7.0, 0.4],
+        [[3, 34], "warm", 6.0, 0.45],
         [[29, 21], "warm", 9.0, 0.5],
         [[29, 15], "cool", 8.0, 0.4],
         [[39, 4], "warm", 8.0, 0.5],
@@ -279,12 +289,13 @@ data = {
     "events": [
         # the mission doubles as the calibration run for her new body: one system at a time
         {"on": "start", "do": [["radio", "s1_start"], ["hint", "move"]]},
-        {"on": "obj:walk", "do": [["radio", "s1_cross"], ["hint", "street"]]},
+        {"on": "obj:walk", "do": [["radio", "s1_drop"], ["hint", "crowd"]]},
+        {"on": "obj:camo", "do": [["hint", "street"]]},
         {"on": "obj:plaza", "do": [["radio", "s1_alley"], ["hint", "cones"], ["checkpoint"]]},
         {"on": "near:alley_in:3.5", "do": [["radio", "s1_hands"], ["hint", "takedown"]]},
         {"on": "guard_down", "do": [["radio", "s1_carry"], ["hint", "carry"]]},
         {"on": "near:port_stand:3", "do": [["give", "dive"], ["radio", "s1_dive"], ["hint", "dive"]]},
-        {"on": "obj:door", "do": [["give", "camo"], ["hint", "camo"], ["checkpoint"]]},
+        {"on": "obj:door", "do": [["checkpoint"]]},
         {"on": "near:lift_stand:5", "do": [["radio", "s1_gun"], ["hint", "gun"]]},
         {"on": "near:glass:6", "do": [["radio", "s1_glass"], ["hint", "ghost"]]},
         {"on": "obj:ghost", "do": [["link", "s1_ghost"], ["give", "blind"], ["unlock", "terrace"], ["tense", 30.0], ["radio", "s1_out"],

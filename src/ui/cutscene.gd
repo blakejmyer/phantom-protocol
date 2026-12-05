@@ -14,7 +14,7 @@ var _chars := 0.0
 var _hold := 0.0
 var _t := 0.0
 var _skip := 0.0
-var _dio: Diorama
+var _dio: CityFlyover
 var _c: Control
 var _portrait: Portrait
 var _finished := false
@@ -36,7 +36,7 @@ func setup(id: String, done: Callable) -> void:
 
 
 func _ready() -> void:
-	_dio = Diorama.new()
+	_dio = CityFlyover.new()   # the van on the expressway, a new angle per beat
 	add_child(_dio)
 	var layer := CanvasLayer.new()
 	layer.layer = 10
@@ -62,7 +62,8 @@ func _next_shot() -> void:
 	_line = 0
 	_chars = 0.0
 	_hold = 0.0
-	_dio.play_shot(_shots[_shot])
+	if _shot > 0:
+		_dio._next_shot()
 	_set_speaker()
 
 

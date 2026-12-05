@@ -4,13 +4,13 @@ extends Node
 const W := 480.0
 const H := 270.0
 
-var _dio: Diorama
+var _dio: CityFlyover
 var _c: Control
 var _t := 0.0
 
 
 func _ready() -> void:
-	_dio = Diorama.new()
+	_dio = CityFlyover.new()
 	add_child(_dio)
 	var layer := CanvasLayer.new()
 	layer.layer = 10
@@ -21,7 +21,6 @@ func _ready() -> void:
 	_c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(_c)
 	_c.draw.connect(_draw)
-	_dio.play_shot({"stage": 1, "from": [4, 13], "to": [34, 13], "time": 60.0, "dist": 17.0, "pitch": 0.5})
 	Snd.ambience("rain", 0.3)
 	Snd.music("ending", "", "")
 	if G.debug.has("campaign"):

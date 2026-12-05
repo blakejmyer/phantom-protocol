@@ -75,7 +75,7 @@ func _dress(n: String) -> void:
 
 ## Where a carried body sits relative to whoever has it over their shoulder
 ## (both facing the same way, as the paired clips were made).
-const CARRY_OFFSET := Vector3(-0.10, 0.27, 0.0)
+const CARRY_OFFSET := Vector3(-0.10, 0.95, 0.0)
 
 
 static func seat_carried(body: Node3D) -> void:
@@ -113,9 +113,19 @@ func animate(dt: float) -> void:
 		speed = 1.6
 		if pose_t > 0.35:
 			pose = ""
+	elif pose == "confused" and who is Guard:
+		# caught in a choke hold
+		_set_clip("being_strangled", 0.12)
+	elif pose == "confused" and move > 0.3:
+		# a frightened bystander, running for it
+		_set_clip("fast_run" if _fem else "m/running", 0.1)
+		speed = clampf(move * 1.1, 0.9, 1.4)
+	elif pose == "confused" and crouch > 0.5:
+		_set_clip("crouching_idle", 0.15)      # cowering
+		speed = 1.8
 	elif pose == "confused":
-		_set_clip("being_strangled", 0.15)
-		speed = 0.7
+		_set_clip("hit_reaction", 0.2)         # dazed: someone has just been in their head
+		speed = 0.35
 	elif pose == "hack":
 		_set_clip("kneeling_inspecting")
 	elif _armed and aim > 0.5:

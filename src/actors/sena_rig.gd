@@ -14,9 +14,9 @@ const SKIN := "idle"
 # the game moves her, not the animation.
 const LOOPS := ["idle", "walking", "fast_run", "crouching_idle", "crouching_walk", "pistol_aim_idle",
 	"pistol_walk", "carrying_idle", "walking_carrying", "wall_idle", "firing_rifle", "being_carried",
-	"kneeling_inspecting", "talking_on_phone"]
+	"kneeling_inspecting", "talking_on_phone", "strangling", "being_strangled"]
 # One-shots that are pinned too, because their owner moves her through them.
-const PINNED := ["stand_to_roll", "hit_reaction", "strangling", "petting"]
+const PINNED := ["stand_to_roll", "hit_reaction", "petting"]
 # Jacket colour for each suit pattern (multiplies the grey of the texture).
 const SUIT_TINT := {
 	"sena": Color(1.0, 1.0, 1.0), "sena_light": Color(1.45, 1.45, 1.42),
@@ -216,6 +216,9 @@ func animate(dt: float) -> void:
 		# the owner drives the tumble from 0 to 1
 		_set_clip("stand_to_roll", 0.06)
 		seek = lerpf(0.20, 1.45, clampf(roll_k, 0.0, 1.0))
+	elif pose == "choke":
+		# the hold, standing, for as long as it lasts
+		_set_clip("strangling", 0.12)
 	elif pose == "strike":
 		_set_clip("strangling", 0.08)
 		speed = 1.5
@@ -259,11 +262,13 @@ func animate(dt: float) -> void:
 		else:
 			_set_clip("idle", 0.2)
 	if seek >= 0.0:
+		# let the cross-fade into the clip run, then put it where the owner wants it
+		player.advance(dt)
 		player.seek(seek, true)
 	else:
 		player.advance(dt * speed)
 	# the sidearm stays holstered (hidden) unless it is up, as with the box figure's low carry
-	_pistol.visible = not _rifle.visible and (hold_gun or pose == "")
+	_pistol.visible = not _rifle.visible and hold_gun
 	_secondary(dt)
 	if _src:
 		for p in PARAMS:

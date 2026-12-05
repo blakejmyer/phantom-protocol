@@ -5,7 +5,7 @@ extends Node3D
 ## aerial shots follow it and cut every few seconds, like the opening of a
 ## film. Used behind the title menu and the hub.
 
-const HAZE := Color(0.79, 0.85, 0.83)
+const HAZE := Color(0.19, 0.18, 0.36)     # dusk over the megatowers
 const EXTENT := 330.0
 const CELL := 26.0
 

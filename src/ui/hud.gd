@@ -434,7 +434,7 @@ func _draw_prompt(p: Player) -> void:
 	var r := Rect2(roundf(x), roundf(y), w, 18)
 	G.draw_panel(c, r, G.C_PANEL, G.C_AMBER)
 	G.draw_text(c, Vector2(r.position.x + 7, r.position.y + 1), text, G.C_TEXT)
-	if p.hold_kind == "hack":
+	if p.hold_kind != "":
 		c.draw_rect(Rect2(r.position.x + 1, r.end.y - 3, (w - 2) * p.hold, 2), G.C_AMBER)
 
 

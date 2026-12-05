@@ -5,14 +5,21 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from build import Stage  # noqa: E402
 
-m = Stage(36, 22)
+m = Stage(36, 27)
 m.rect(0, 0, 35, 21, "#")
 m.frame(0, 0, 35, 21, "W")
 
-# maintenance bay (start)
+# service alley behind the tower: the van drops her at the dock door
+m.rect(0, 22, 35, 22, "B")
+m.rect(0, 23, 35, 25, "a")
+m.rect(0, 26, 35, 26, ",")
+m.cells([(10, 23), (11, 23), (20, 25)], "k")
+# maintenance bay
 m.rect(2, 16, 6, 20, ";")
 m.cells([(2, 16), (3, 16), (6, 20)], "=")
 m.set(7, 17, "D")
+m.set(4, 21, ";")
+m.set(4, 22, "D")
 # service corridor, under the office, into the main hall
 m.rect(8, 16, 15, 17, ";")
 m.set(12, 17, "=")
@@ -58,7 +65,7 @@ m.cells([(30, 9), (31, 9), (34, 12)], "=")
 m.set(29, 11, "L")
 
 P = m.pt
-P("start", 3, 19)
+P("start", 5, 25)
 P("locker", 5, 17)
 P("bay_door", 8, 17)
 P("office_in", 10, 15)
@@ -77,7 +84,7 @@ data = {
     "target": {"id": "ledger", "name": "Reika Tsukuda", "role": "Vice-president, records. The ledger keys live in her head"},
     "id": 2,
     "code": "GLASS SILENCE",
-    "place": "SHIROGANE TOWER - LEVEL 61",
+    "place": "SHIROGANE TOWER - SERVICE DOCK",
     "time": "23:40",
     "theme": "tower",
     "music": "infil_b",
@@ -85,6 +92,7 @@ data = {
     "par": 360.0,
     "kit": {"gun": True, "camo": True, "dive": True, "blind": True, "ammo": 6, "gel": 1},
     "start": "start", "start_dir": 0,
+    "dropoff": {"at": [7, 23], "dir": 180},
     "guards": [
         {"route": [[3, 9], [13, 9], [13, 13], [3, 13]], "pause": 1.0},
         {"route": [[4, 4]], "dir": 90, "scan": [90, 0, 90, 180]},
@@ -125,6 +133,7 @@ data = {
     "reinforce": {"at": [[17, 17], [18, 17]], "waves": 2},
     "lights": [
         [[3, 18], "cool", 7.0, 0.8],
+        [[5, 24], "violet", 10.0, 1.3], [[12, 25], "cool", 8.0, 0.9], [[20, 24], "violet", 10.0, 1.0], [[30, 24], "cool", 10.0, 0.9],
         [[11, 16], "white", 6.0, 0.55],
         [[5, 10], "white", 9.0, 0.6], [[11, 12], "white", 9.0, 0.6],
         [[4, 4], "teal", 6.0, 0.7],

@@ -30,9 +30,10 @@ const DATA := {
 		"tall2": [["bru_lo_wall", "bru_lo_shutter", "bru_lo_shop"], ["bru_grid", "bru_ribbon", "bru_loggia", "bru_wall", "bru_ribbon", "bru_slit"], "roof_conc"], "tall2_h": 7.0,
 		"storey": 2.5, "tall_vary": true, "street_dress": true,
 		"low": ["crate", "crate_top"], "low2": ["crate_metal", "crate_metal_top"],
-		"ambient": Color(0.63, 0.65, 0.66), "sun": Color(0.48, 0.46, 0.42),
-		"fog": Color("a3aaad"), "fog_near": 26.0, "fog_far": 60.0,
-		"rain": 0.0, "wet": 0.0, "bg": Color("a3aaad"), "outdoor": true,
+		# after dark now: blue-violet dusk, the market lit by its own lamps
+		"ambient": Color(0.25, 0.25, 0.42), "sun": Color(0.15, 0.13, 0.27),
+		"fog": Color("17152e"), "fog_near": 22.0, "fog_far": 50.0,
+		"rain": 0.0, "wet": 0.0, "bg": Color("121026"), "outdoor": true,
 		"guard": "corp",
 	},
 	# VR training space: bare panels and grid light, nothing dressed.
@@ -152,6 +153,7 @@ const LIGHT_COLORS := {
 	"red": Color(1.0, 0.25, 0.18),
 	"blue": Color(0.40, 0.56, 1.0),
 	"amber": Color(1.0, 0.70, 0.25),
+	"violet": Color(0.62, 0.50, 1.0),
 }
 
 
