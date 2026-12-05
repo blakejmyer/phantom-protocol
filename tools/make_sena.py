@@ -446,13 +446,13 @@ def build():
             (tip, width * 0.05, thick * 0.1, 1.0),
         ], 4, "lock", mat=H, a=a, b=-b, cap0=True, xf=head_xf)
 
-    # fringe: parted off-centre, longest between the eyes
-    fringe = [(-56, 1.668, 0.036), (-36, 1.676, 0.034), (-17, 1.664, 0.032), (0, 1.636, 0.026),
-              (15, 1.668, 0.032), (33, 1.660, 0.034), (54, 1.672, 0.036)]
-    for deg, tip_y, w in fringe:
-        r = on_head(deg, 1.722, -0.004)
-        t = on_head(deg + rnd.uniform(-4, 4), tip_y, 0.012)
-        lock(r, t, w, 0.011, 0.016)
+    # fringe: one blunt, straight-cut sheet across the brow
+    m.loft([
+        ((0, 1.726, -0.005), 0.088, 0.099, 0.0),
+        ((0, 1.700, -0.005), 0.100, 0.111, 0.5),
+        ((0, 1.672, -0.005), 0.103, 0.115, 0.9),
+        ((0, 1.664, -0.005), 0.100, 0.112, 1.0),
+    ], 8, "lock", mat=H, arc=(math.pi - 1.0, math.pi + 1.0), double=True, xf=head_xf)
     # side pieces framing the jaw
     for deg, tip_y, fwd in ((-78, 1.560, 0.018), (80, 1.548, 0.020), (-98, 1.575, 0.0), (100, 1.565, 0.0)):
         r = on_head(deg, 1.700, -0.004)
@@ -731,19 +731,18 @@ def pixel_face(im, c8, skin, skin_sh, hair_sh):
             elif i in (10, 21) and j > 12:
                 put(i, j, skin_sh)
     for i in range(10, 22):
-        put(i, 5, skin_sh)                         # shade under the fringe
-        put(i, 6, skin_sh if i % 3 else skin)
+        for j in range(5, 10):
+            put(i, j, skin_sh)                     # the fringe keeps the brow in shadow
     for sx, e0 in ((-1, 11), (1, 18)):
         # brow, then the eye: three texels under it
         for i in range(e0, e0 + 3):
             put(i, 9, deep)
             put(i, 10, ink)
-            put(i, 11, skin_sh)
+            put(i, 11, tuple(skin[k] * 0.8 + skin_sh[k] * 0.2 for k in range(3)))
         # pupil in the middle, iris either side, so she looks straight ahead
         put(e0, 10, (0.38, 0.46, 0.58))
         put(e0 + 2, 10, (0.38, 0.46, 0.58))
-        put(e0 + (2 if sx < 0 else 0), 9, skin_sh)
-    # nose: a lit bridge with shade down one side and under the tip
+            # nose: a lit bridge with shade down one side and under the tip
     for j in (10, 11, 12, 13):
         put(15, j, hi)
         put(16, j, skin_sh)
