@@ -26,6 +26,8 @@ var guards: Array = []
 var devices: Array = []
 var civs: Array = []
 var lockers: Array = []
+var crowd_grid := {}
+var _crowd_frame := 0
 var blend := 0.0            # 0..1 how well the crowd is hiding the player
 var npcs: Array = []
 var interactables: Array = []
@@ -342,10 +344,29 @@ func _tick_world(dt: float, control: bool, frozen_ai := false) -> void:
 		traffic.tick(dt)
 	if not civs.is_empty():
 		var near := 0
+		# who is standing where, to the metre, so a crowd can keep its elbows in
+		crowd_grid.clear()
+		if civs.size() > 80:
+			for cv in civs:
+				if cv.visible and not cv.dead:
+					var key := Vector2i(floori(cv.pos.x), floori(cv.pos.y))
+					if crowd_grid.has(key):
+						crowd_grid[key].append(cv)
+					else:
+						crowd_grid[key] = [cv]
+		_crowd_frame += 1
+		var ci := 0
 		for cv in civs:
+			ci += 1
 			if not frozen_ai:
-				cv.tick(dt)
-			else:
+				# out of frame, a walker only needs to keep roughly to schedule
+				if cv.visible or cv.kind == "mark" or cv.panicked():
+					cv.tick(dt)
+				elif (ci + _crowd_frame) % 10 == 0:
+					cv.tick(dt * 10.0)
+				else:
+					continue
+			elif cv.visible:
 				cv.model.animate(dt)
 				cv.update_material(dt)
 			if not cv.panicked() and cv.pos.distance_to(player.pos) < 2.8:

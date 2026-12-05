@@ -1462,3 +1462,31 @@ static func _paint_all() -> void:
 	_vline(30, vr_line, 0.45)
 	_emit(0, 0, CELL, CELL, 0.12)
 	_end("vr_top")
+
+	# coloured volumes: amber for low cover, magenta for walls to press against
+	for spec in [["vr_cover", Color("ffb347"), Color("9a5a12"), Color("2a1703")], ["vr_block", Color("ff5fd2"), Color("8a2a78"), Color("21061c")]]:
+		var ln: Color = spec[1]
+		var dm: Color = spec[2]
+		_begin(String(spec[0]))
+		_fill(spec[3], 0.0)
+		_grad(1.0, 1.9)
+		_hline(16, dm, 0.5)
+		_vline(16, dm, 0.5)
+		for i in [0, 31]:
+			_hline(i, ln, 1.0)
+			_vline(i, ln, 1.0)
+		for i in [1, 30]:
+			_hline(i, ln, 0.5)
+			_vline(i, ln, 0.5)
+		_emit(0, 0, CELL, CELL, 0.0)
+		_end(String(spec[0]))
+		_begin(String(spec[0]) + "_top")
+		_fill((spec[3] as Color).lightened(0.08), 0.0)
+		for i in [0, 31]:
+			_hline(i, ln, 1.0)
+			_vline(i, ln, 1.0)
+		for i in [1, 30]:
+			_hline(i, ln, 0.45)
+			_vline(i, ln, 0.45)
+		_emit(0, 0, CELL, CELL, 0.0)
+		_end(String(spec[0]) + "_top")

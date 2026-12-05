@@ -40,11 +40,11 @@ const DATA := {
 	"vr": {
 		"f1": "vr_floor", "f2": "vr_floor", "f3": "vr_floor", "f4": "vr_floor",
 		"w1": ["vr_wall", "vr_wall", "vr_top"],
-		"w2": ["vr_wall", "vr_wall", "vr_top"],
+		"w2": ["vr_block", "vr_block", "vr_block_top"],
 		"w3": ["vr_wall", "vr_wall", "vr_top"],
 		"tall": ["vr_wall", "vr_wall", "vr_top"], "tall_h": 5.0,
 		"tall2": ["vr_wall", "vr_wall", "vr_top"], "tall2_h": 4.0,
-		"low": ["vr_wall", "vr_top"], "low2": ["vr_wall", "vr_top"],
+		"low": ["vr_cover", "vr_cover_top"], "low2": ["vr_cover", "vr_cover_top"],
 		"ambient": Color(0.62, 0.68, 0.74), "sun": Color(0.0, 0.0, 0.0),
 		"fog": Color("02060a"), "fog_near": 30.0, "fog_far": 70.0,
 		"rain": 0.0, "wet": 0.0, "bg": Color("010305"),

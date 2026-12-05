@@ -148,11 +148,12 @@ LANES = [
     [[47, 27], [56, 27], [54, 25], [47, 25]],                                 # east market block
 ]
 COUNTS = [9, 7, 6, 6, 8, 7, 5, 4]
+CROWD = 10      # the streets are packed: she hides in the press of people
 n = 0
 for li, lane in enumerate(LANES):
-    for k in range(COUNTS[li]):
+    for k in range(COUNTS[li] * CROWD):
         kind = "child" if (n % 8 == 4) else "walker"
-        civs.append({"route": lane, "from": k, "kind": kind})
+        civs.append({"route": lane, "from": k, "kind": kind, "off": round((k * 0.381966) % 1.0, 2)})
         n += 1
 # someone behind most tables
 for k, (x, y, _c) in enumerate(STALLS):

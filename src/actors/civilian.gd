@@ -30,6 +30,9 @@ var _side := 0.0
 var _shadow: MeshInstance3D
 var _bob := 0.0
 var _look_cd := 0.0
+var _anim_dt := 0.0
+var _anim_n := 0
+var _idx := 0
 
 const LOOKS_ADULT := ["civ_suit", "civ_office", "civ_coat", "civ_casual", "civ_elder", "civ_teen", "civ_worker"]
 
@@ -37,6 +40,7 @@ const LOOKS_ADULT := ["civ_suit", "civ_office", "civ_coat", "civ_casual", "civ_e
 func init(s: Node, lv: Level, def: Dictionary, index: int) -> void:
 	stage = s
 	level = lv
+	_idx = index
 	alive = false          # never blocks doors or bodies
 	id = def.get("id", "")
 	kind = def.get("kind", "walker")
@@ -72,6 +76,13 @@ func init(s: Node, lv: Level, def: Dictionary, index: int) -> void:
 	if kind == "mark" and def.get("desk", true):
 		_build_desk(lv, bool(def.get("sit", false)))
 	place(route[_i], deg_to_rad(float(def.get("dir", 90.0))))
+	if def.has("off") and route.size() > 1:
+		# a crowd starts strung out along its lane, not stacked on the corners
+		var nx := route[clampi(_i + _dir, 0, route.size() - 1)]
+		_side = fmod(index * 0.618, 1.0) * 2.0 - 1.0
+		var n := (nx - route[_i]).orthogonal().normalized()
+		pos = route[_i].lerp(nx, float(def["off"])) + n * _side * 0.8 * _dir
+		sync()
 	if route.size() < 2:
 		state = St.WAIT
 		_wait = INF
@@ -170,6 +181,7 @@ func tick(dt: float) -> void:
 					var away := pos - p.pos
 					if away.length() < 0.9 and away.length() > 0.01:
 						v += away.normalized() * 1.2
+					v += _crowd_push()
 					var np := level.move_circle(pos, v * dt, radius, false)
 					moved = np.distance_to(pos)
 					pos = np
@@ -202,9 +214,23 @@ func tick(dt: float) -> void:
 		_witness(p)
 	model.move = moved / maxf(dt, 0.0001) / Player.RUN_SPEED * 1.1
 	model.phase += moved * (4.4 if state != St.PANIC else 3.4)
-	model.animate(dt)
 	sync()
-	update_material(dt)
+	# a street full of people: only the ones in frame are drawn and animated
+	var f: Vector3 = stage.get("_focus")
+	var zf := float(G.ZOOMS[clampi(int(G.settings.get("zoom", 2)), 0, G.ZOOMS.size() - 1)]) / float(G.debug.get("zoom", 1.0))
+	var seen := absf(pos.x - f.x) < 17.5 / zf and pos.y - f.z < 9.5 / zf and pos.y - f.z > -19.0 / zf
+	if int(stage.get("sandbox")) > 0:
+		seen = true
+	if seen != visible:
+		visible = seen
+	if seen:
+		# walkers in a crowd are animated on alternate frames; nobody can tell
+		_anim_dt += dt
+		_anim_n += 1
+		if kind != "walker" or state == St.PANIC or (_anim_n + _idx) % 2 == 0:
+			model.animate(_anim_dt)
+			update_material(_anim_dt)
+			_anim_dt = 0.0
 
 
 func _next_keep_state() -> void:
@@ -212,6 +238,26 @@ func _next_keep_state() -> void:
 	_next()
 	if s == St.WAIT:
 		state = St.WAIT
+
+
+## Ease away from whoever is shoulder to shoulder with her (visible crowds only).
+func _crowd_push() -> Vector2:
+	var grid: Dictionary = stage.get("crowd_grid")
+	if grid.is_empty():
+		return Vector2.ZERO
+	var push := Vector2.ZERO
+	var cx := floori(pos.x)
+	var cy := floori(pos.y)
+	for oy in range(-1, 2):
+		for ox in range(-1, 2):
+			for o: Civilian in grid.get(Vector2i(cx + ox, cy + oy), []):
+				if o == self:
+					continue
+				var d := pos - o.pos
+				var l := d.length()
+				if l < 0.7 and l > 0.001:
+					push += d / l * (0.7 - l) * 2.4
+	return push.limit_length(1.0)
 
 
 ## Things that frighten a bystander: a weapon held up close by, or a body.
