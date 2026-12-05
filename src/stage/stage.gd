@@ -6,6 +6,12 @@ extends Node3D
 enum Phase { CLEAR, TENSE, SWEEP, CONTACT }
 
 const CAM_PITCH := 1.10
+
+
+## Camera pitch from the options: straight-ish down, or tilted for more depth.
+static func cam_pitch() -> float:
+	return float(G.TILTS[clampi(int(G.settings.get("tilt", 1)), 0, G.TILTS.size() - 1)])
+
 const CAM_DIST := 23.0
 const CAM_FOV := 28.0
 const SWEEP_TIME := 18.0
@@ -20,6 +26,8 @@ var guards: Array = []
 var devices: Array = []
 var civs: Array = []
 var lockers: Array = []
+var crowd_grid := {}
+var _crowd_frame := 0
 var blend := 0.0            # 0..1 how well the crowd is hiding the player
 var npcs: Array = []
 var interactables: Array = []
@@ -35,6 +43,7 @@ var flags := {}
 var fired: Array = []
 var fire_gate := 0.0
 var _ghost_cv: Civilian = null
+var _hack_node: Node = null
 var tp_k := 0.0             # 0 top-down .. 1 over the shoulder
 var _cam_tilted := false
 var mode := "intro"      # intro | play | talk | cine | dead | done | paused
@@ -86,7 +95,7 @@ func _ready() -> void:
 	player = Player.new()
 	add_child(player)
 	player.init(self, level, level._at(data["start"]), deg_to_rad(float(data.get("start_dir", -90))))
-	for k in ["gun", "camo", "dive", "blind"]:
+	for k in ["gun", "camo", "dive", "blind", "dash"]:
 		player.kit[k] = kit.get(k, false)
 	player.ammo = kit.get("ammo", 8)
 	player.gel = kit.get("gel", 1)
@@ -157,7 +166,7 @@ func _ready() -> void:
 	cam.fov = CAM_FOV
 	cam.near = 1.0
 	cam.far = 120.0
-	cam.rotation.x = -CAM_PITCH
+	cam.rotation.x = -cam_pitch()
 	add_child(cam)
 	cam.current = true
 	hud = Hud.new()
@@ -273,15 +282,26 @@ func _process(delta: float) -> void:
 				_fire("start")
 		"play":
 			time += dt
-			if hud.ghost.active and _ghost_cv and is_instance_valid(_ghost_cv):
-				hud.ghost.b_pos = to_screen(_ghost_cv.pos, 1.5)
+			if hud.ghost.active and _hack_node and is_instance_valid(_hack_node):
+				hud.ghost.b_pos = to_screen(_hack_node.pos, 1.5)
+				if _ghost_cv and is_instance_valid(_ghost_cv):
+					_watch_ghost()
 			if G.debug.has("ghost") and _mode_t > 1.5 and not fired.has("dbg_ghost"):
 				fired.append("dbg_ghost")
+				if String(G.debug["ghost"]) == "dev" and not devices.is_empty():
+					var near: Node = devices[0]
+					for d in devices:
+						if d.pos.distance_to(player.pos) < near.pos.distance_to(player.pos):
+							near = d
+					begin_hack(near)
+					return
 				for cv in civs:
 					if cv.hackable:
 						begin_ghost(cv)
 						break
-			_tick_world(dt, _queue_wait <= 0.0)
+			if id == 0:
+				_tick_sandbox(delta)
+			_tick_world(dt, _queue_wait <= 0.0 and sandbox != 2)
 			_tick_timer(dt)
 			_check_near()
 			_check_objectives()
@@ -317,6 +337,7 @@ var _fail_reason := ""
 
 func _tick_world(dt: float, control: bool, frozen_ai := false) -> void:
 	player.tick(dt, control)
+	dt *= player.time_scale()      # time dilation slows everything but her
 	if not frozen_ai:
 		for g in guards.duplicate():
 			g.tick(dt)
@@ -333,10 +354,29 @@ func _tick_world(dt: float, control: bool, frozen_ai := false) -> void:
 		traffic.tick(dt)
 	if not civs.is_empty():
 		var near := 0
+		# who is standing where, to the metre, so a crowd can keep its elbows in
+		crowd_grid.clear()
+		if civs.size() > 80:
+			for cv in civs:
+				if cv.visible and not cv.dead:
+					var key := Vector2i(floori(cv.pos.x), floori(cv.pos.y))
+					if crowd_grid.has(key):
+						crowd_grid[key].append(cv)
+					else:
+						crowd_grid[key] = [cv]
+		_crowd_frame += 1
+		var ci := 0
 		for cv in civs:
+			ci += 1
 			if not frozen_ai:
-				cv.tick(dt)
-			else:
+				# out of frame, a walker only needs to keep roughly to schedule
+				if cv.visible or cv.kind == "mark" or cv.panicked():
+					cv.tick(dt)
+				elif (ci + _crowd_frame) % 10 == 0:
+					cv.tick(dt * 10.0)
+				else:
+					continue
+			elif cv.visible:
 				cv.model.animate(dt)
 				cv.update_material(dt)
 			if not cv.panicked() and cv.pos.distance_to(player.pos) < 2.8:
@@ -629,14 +669,64 @@ func on_civilian_panic(cv: Civilian) -> void:
 func on_civilian_killed(cv: Civilian, from: Vector2) -> void:
 	var tid := String(data.get("target", {}).get("id", "?"))
 	if cv.id == tid:
-		hud.toast("TARGET KILLED. HIS MEMORY IS FADING")
+		hud.toast("TARGET SEDATED. THE MEMORY IS FOGGED")
 	else:
 		stats["civ_dead"] += 1
-		hud.toast("CIVILIAN KILLED")
+		hud.toast("CIVILIAN TRANQUILIZED")
 	for o in civs:
 		if o != cv and o.pos.distance_to(cv.pos) < 14.0:
 			o.scare(from)
 	emit_noise(cv.pos, 8.0, "scuffle", null)
+
+
+## Every hack is the same act: plug in, then key the barrier open on the D-pad.
+## A person is three barriers and their memories; a machine is one.
+func begin_hack(node: Node) -> void:
+	if node is Civilian:
+		begin_ghost(node)
+		return
+	if G.debug.has("bot") or G.debug.has("selftest") or G.debug.has("campaign"):
+		_apply_hack(node)
+		return
+	var nm := "DEVICE"
+	if node is Terminal:
+		nm = String(node.label)
+	elif node is Guard:
+		nm = "OPTIC FEED"
+	elif node is Port:
+		nm = "LOCK PORT"
+	elif node is SecCam:
+		nm = "CAMERA"
+	elif node is Turret:
+		nm = "TURRET"
+	elif node is Drone:
+		nm = "DRONE"
+	elif node is LaserGate:
+		nm = "LASER GRID"
+	hud.ghost.hp0 = player.hp
+	hud.ghost.b_pos = to_screen(node.pos, 1.2)
+	var cb := func(ok: bool) -> void:
+		_hack_node = null
+		if not is_instance_valid(node):
+			return
+		if ok:
+			hud.flash(Color(0.7, 1.0, 0.95, 0.3))
+			_apply_hack(node)
+		else:
+			# the trace found her: whatever she was in knows where she is standing
+			hud.flash(Color(1.0, 0.2, 0.15, 0.4))
+			hud.toast("TRACED - HACK FAILED")
+			emit_noise(node.pos, 9.0, "scuffle", null)
+	hud.ghost.start(nm, "", [], false, cb, 1)
+	_hack_node = node
+	_ghost_cv = null
+
+
+func _apply_hack(node: Node) -> void:
+	if node is Terminal:
+		node.activate(player)
+	else:
+		node.on_dive(player)
 
 
 ## Diving a person opens the hack overlay. The world keeps moving, so pick the moment.
@@ -659,6 +749,20 @@ func begin_ghost(cv: Civilian) -> void:
 			cv.scare(player.pos)
 			emit_noise(cv.pos, 9.0, "scuffle", null))
 	_ghost_cv = cv
+	_hack_node = cv
+
+
+## A ghost-hack in plain view of a guard is an alarm: it has to be done unseen.
+func _watch_ghost() -> void:
+	for g in guards:
+		if g.is_down() or g.held or g._blind_t > 0.0:
+			continue
+		var to: Vector2 = _ghost_cv.pos - g.pos
+		if to.length() < 10.0 and absf(angle_difference(g.ang, to.angle())) < deg_to_rad(55.0) and level.los(g.pos, _ghost_cv.pos):
+			hud.ghost.abort()
+			hud.toast("HACK WITNESSED - ALARM")
+			raise_alert(player.pos)
+			return
 
 
 func on_mark_hacked(cv: Civilian) -> void:
@@ -697,10 +801,10 @@ func find_dive_target(p: Player) -> Node:
 			continue
 		var to: Vector2 = c.pos - p.pos
 		var d := to.length()
-		if d > Player.DIVE_RANGE or d < 0.3:
+		if d > Player.PLUG_RANGE or d < 0.2:
 			continue
 		var a := absf(angle_difference(facing, to.angle()))
-		if a > deg_to_rad(80.0):
+		if a > deg_to_rad(100.0):
 			continue
 		if not level.los(p.pos, c.pos):
 			continue
@@ -889,7 +993,7 @@ func _do(a: Array) -> bool:
 		"give":
 			player.kit[a[1]] = true
 			if not _silent:
-				hud.toast({"camo": "OPTICAL CAMO ONLINE", "dive": "REMOTE DIVE ONLINE", "blind": "BLINDSPOT ROUTINE ONLINE", "gun": "SIDEARM ACQUIRED"}.get(a[1], "UPGRADE"))
+				hud.toast({"camo": "OPTICAL CAMO ONLINE", "dive": "DIVE JACK ONLINE", "blind": "BLINDSPOT ROUTINE ONLINE", "gun": "SIDEARM ACQUIRED"}.get(a[1], "UPGRADE"))
 				Snd.play("objective", -3.0)
 		"ammo":
 			player.ammo += int(a[1])
@@ -1121,9 +1225,87 @@ func _finish() -> void:
 	hud.show_clear()
 	if id == 0 and not G.debug.has("bot"):
 		# VR deck: nothing is scored, straight back to the menu
-		get_tree().create_timer(1.6).timeout.connect(func() -> void: G.to_title())
+		var story: bool = G.flow.get("story", false)
+		get_tree().create_timer(1.6).timeout.connect(func() -> void:
+			if story:
+				G.to_hub(1)
+			else:
+				G.to_title())
 		return
 	get_tree().create_timer(2.4).timeout.connect(func() -> void: G.to_results())
+
+
+# ---------------------------------------------------------------- sandbox --
+# The VR deck doubles as a bench for the character: look at her from anywhere
+# and change how she moves while she is moving.
+
+const SANDBOX_NAMES := ["OFF", "ORBIT", "FREE"]
+var sandbox := 0            # 0 normal, 1 orbit camera round her, 2 free camera (she stands still)
+var sb_sel := 0             # selected row of the tuning panel
+var sb_yaw := 0.0
+var sb_pitch := 0.55
+var sb_dist := 8.0
+var sb_pos := Vector3.ZERO
+var sb_rep := 0.0
+
+
+func _tick_sandbox(dt: float) -> void:
+	if G.debug.has("sandbox") and not fired.has("dbg_sb"):
+		fired.append("dbg_sb")       # debug: --sandbox=1|2 opens the bench straight away
+		sandbox = int(G.debug["sandbox"])
+		sb_pos = cam.global_position
+		sb_yaw = 0.7
+	if Input.is_action_just_pressed("sandbox"):
+		sandbox = (sandbox + 1) % 3
+		Snd.play("ui_ok", -8.0)
+		if sandbox == 1:
+			sb_yaw = 0.0
+			sb_pitch = 0.55
+			sb_dist = 8.0
+		elif sandbox == 2:
+			sb_pos = cam.global_position
+	if sandbox == 0:
+		return
+	var rows := Player.TUNE.size() + 1
+	if Input.is_action_just_pressed("tune_next"):
+		sb_sel = posmod(sb_sel + 1, rows)
+	if Input.is_action_just_pressed("tune_prev"):
+		sb_sel = posmod(sb_sel - 1, rows)
+	var d := int(Input.is_action_pressed("tune_inc")) - int(Input.is_action_pressed("tune_dec"))
+	var fresh := Input.is_action_just_pressed("tune_inc") or Input.is_action_just_pressed("tune_dec")
+	sb_rep = 0.35 if fresh else sb_rep - dt
+	if d != 0 and (fresh or sb_rep <= 0.0):
+		if not fresh:
+			sb_rep = 0.07
+		if sb_sel == rows - 1:
+			Player.tune_reset()
+		else:
+			Player.tune(Player.TUNE[sb_sel][0], d)
+		Snd.play("ui_move", -12.0)
+
+
+func _sandbox_camera(dt: float) -> void:
+	var rs := Input.get_vector("aim_left", "aim_right", "aim_up", "aim_down")
+	if G.mouse_active and Input.is_mouse_button_pressed(MOUSE_BUTTON_MIDDLE):
+		rs += G.mouse_rel * 0.15
+	var zoom := Input.get_action_strength("aim") - Input.get_action_strength("fire")
+	sb_yaw -= rs.x * 2.4 * dt
+	sb_pitch = clampf(sb_pitch + rs.y * 1.8 * dt, -0.1 if sandbox == 2 else 0.04, 1.5)
+	if sandbox == 1:
+		sb_dist = clampf(sb_dist + zoom * 9.0 * dt, 1.6, 30.0)
+		var c := Vector3(player.pos.x, 1.0, player.pos.y)
+		cam.position = c + Vector3(sin(sb_yaw) * cos(sb_pitch), sin(sb_pitch), cos(sb_yaw) * cos(sb_pitch)) * sb_dist
+		cam.look_at(c)
+	else:
+		var ls := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+		var fwd := Vector3(-sin(sb_yaw), 0, -cos(sb_yaw))
+		var right := Vector3(cos(sb_yaw), 0, -sin(sb_yaw))
+		sb_pos += (right * ls.x - fwd * ls.y) * 9.0 * dt + Vector3.UP * -zoom * 6.0 * dt
+		sb_pos.y = clampf(sb_pos.y, 0.4, 40.0)
+		cam.position = sb_pos
+		cam.rotation = Vector3(-sb_pitch, sb_yaw, 0)
+	cam.near = 0.2
+	_cam_tilted = true
 
 
 # ----------------------------------------------------------------- camera --
@@ -1142,7 +1324,7 @@ func _update_camera(dt: float, snap := false) -> void:
 		elif G.mouse_active and not G.pad:
 			var m := (G.mouse_pos - Vector2(G.SCREEN) * 0.5) / Vector2(G.SCREEN)
 			m = m.clampf(-0.5, 0.5)
-			peek = Vector2(m.x * 8.0, m.y * 7.0) * (1.0 if player.aiming else 0.4)
+			peek = Vector2(m.x * 8.0, m.y * 7.0) * (1.25 if player.aiming else 0.4)   # the closer camera leans further toward the aim
 		want += Vector3(lead.x + peek.x, 0, lead.y + peek.y)
 		if data.has("cam_x") and tp_k < 0.01:
 			# keep the edge of the world out of frame on open-street maps
@@ -1156,7 +1338,7 @@ func _update_camera(dt: float, snap := false) -> void:
 		_focus = want if mode != "intro" else _focus
 	else:
 		_focus = _focus.lerp(want, 1.0 - exp(-dt * rate))
-	var off := Vector3(0, sin(CAM_PITCH) * CAM_DIST, cos(CAM_PITCH) * CAM_DIST) * float(G.debug.get("zoom", 1.0))
+	var off := Vector3(0, sin(cam_pitch()) * CAM_DIST, cos(cam_pitch()) * CAM_DIST) * float(G.debug.get("zoom", 1.0)) / float(G.ZOOMS[clampi(int(G.settings.get("zoom", 2)), 0, G.ZOOMS.size() - 1)])
 	var sh := Vector3.ZERO
 	if _shake > 0.0:
 		_shake = maxf(_shake - dt * 1.6, 0.0)
@@ -1183,7 +1365,11 @@ func _update_camera(dt: float, snap := false) -> void:
 		_cam_tilted = true
 	elif _cam_tilted:
 		_cam_tilted = false
-		cam.rotation = Vector3(-CAM_PITCH, 0, 0)
+		cam.rotation = Vector3(-cam_pitch(), 0, 0)
 		cam.fov = CAM_FOV
 		cam.near = 1.0
+	if sandbox == 0 and tp_k <= 0.001:
+		cam.rotation = Vector3(-cam_pitch(), 0, 0)
+	elif sandbox > 0:
+		_sandbox_camera(dt)
 	level.focus = _focus

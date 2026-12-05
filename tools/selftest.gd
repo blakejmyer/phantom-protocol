@@ -29,7 +29,7 @@ func _tap(action: String, hold := 0.08) -> void:
 func _snap(name: String) -> void:
 	if DisplayServer.get_name() != "headless":
 		await RenderingServer.frame_post_draw
-		get_viewport().get_texture().get_image().save_png("/tmp/snap_%s.png" % name)
+		get_tree().root.get_texture().get_image().save_png("/tmp/snap_%s.png" % name)
 		await get_tree().process_frame
 
 
@@ -90,15 +90,22 @@ func _run_vr() -> void:
 	await _wait(0.2)
 	_check("takedown prompt offers choke only", p.prompt.get("kind", "") == "takedown" and p.prompt.get("text", "") == "CHOKE", str(p.prompt.get("text", "")))
 	await _tap("interact")
+	await _wait(0.5)
 	await _snap("choke")
 	_check("choke hold starts", p.choking == g and g.held, "held %s" % g.held)
 	for i in 12:
 		await _tap("interact", 0.04)
+	await _wait(0.15)
 	_check("mashing finishes the choke", p.choking == null and g.state == Guard.St.DOWN and not g.dead, "state %d choke %.2f" % [g.state, p.choke])
 	await _wait(0.8)
 	_check("carry prompt by a body", p.prompt.get("kind", "") == "carry", str(p.prompt))
 	await _tap("interact")
+	await _wait(0.6)
 	await _snap("carry")
+	Input.action_press("move_right")
+	await _wait(0.5)
+	await _snap("carrywalk")
+	Input.action_release("move_right")
 	_check("body is carried", p.carried == g and g.carried)
 	var lk: Locker = stage.lockers[0]
 	p.pos = lk.pos + Vector2(0, 1.2)
@@ -128,11 +135,45 @@ func _run_vr() -> void:
 	g2._wake_t = 0.5
 	await _wait(3.0)
 	_check("knocked-out guard wakes", g2.state != Guard.St.DOWN, "state %d" % g2.state)
+	# time dilation: hold to mark, release to go through him
+	var dg: Guard = null
+	for c in stage.guards:
+		c.stand_down()
+		if not c.is_down() and c != g and c != g2:
+			dg = c
+	stage.phase = Stage.Phase.CLEAR
+	if dg:
+		_freeze(dg)
+		p.pos = Vector2(14.0, 44.0)
+		dg.pos = p.pos + Vector2(5.0, 0.0)
+		dg.sync()
+		p.ang = 0.0
+		p.aim_ang = 0.0
+		p.energy = 100.0
+		p.busy = 0.0
+		await _wait(0.2)
+		Input.action_press("dash")
+		await _wait(0.5)
+		await _snap("dashmark")
+		_check("holding dash slows time and marks the guard ahead", p.dash_mode and p.dash_marks.has(dg) and p.time_scale() < 0.2, "marks %d" % p.dash_marks.size())
+		Input.action_release("dash")
+		await _wait(0.12)
+		await _snap("dash")
+		await _wait(0.6)
+		_check("releasing dashes through him", dg.is_down() and p.pos.distance_to(dg.pos) < 1.5 and not p.dash_mode, "d %.1f" % p.pos.distance_to(dg.pos))
+		var p0 := p.pos
+		p.energy = 100.0
+		p.ang = PI
+		await _tap("dash", 0.05)
+		await _wait(0.4)
+		_check("a tap blinks forward", p.pos.distance_to(p0) > 2.0, "moved %.1f" % p.pos.distance_to(p0))
 	# suits and casualties
 	p.set_suit(2)
 	_check("suit switches", p.suit == 2 and G.suit == 2)
 	p.set_suit(0)
-	var by: Civilian = stage.civs[0]
+	var by: Civilian = Civilian.new()
+	stage.add_child(by)
+	by.init(stage, stage.level, {"at": [5, 3], "kind": "idle"}, 98)
 	by.on_shot(1, p.pos)
 	await _wait(0.3)
 	_check("a shot civilian dies and is counted", by.dead and stage.stats["civ_dead"] == 1)
@@ -178,6 +219,8 @@ func _run() -> void:
 	_check("standing behind a guard is not seen", g.aware < 0.3 and g.state != Guard.St.COMBAT, "aware %.2f" % g.aware)
 	_check("takedown prompt offered", p.prompt.get("kind", "") == "takedown", "prompt %s d %.2f can %s los %s busy %.2f" % [p.prompt.get("kind", "-"), p.pos.distance_to(g.pos), g.can_takedown(p), stage.level.los(p.pos, g.pos), p.busy])
 	await _tap("interact")
+	for i in 12:
+		await _tap("interact", 0.04)
 	await _wait(0.8)
 	_check("takedown drops the guard", g.state == Guard.St.DOWN)
 	_check("takedown counted", int(stage.stats["takedowns"]) == 1)
@@ -262,14 +305,23 @@ func _run() -> void:
 				gg.on_shot(99, p.pos)
 		await _wait(0.5)
 		p.energy = 100.0
-		p.pos = stage.level.center(stage.level.nearest_open(dev.pos + Vector2(0.0, 3.0)))
+		# from across the room nothing happens: there is no remote dive
+		p.pos = stage.level.center(stage.level.nearest_open(dev.pos + Vector2(0.0, 6.0)))
 		p.ang = (dev.pos - p.pos).angle()
 		await _wait(0.2)
-		var los: bool = stage.level.los(p.pos, dev.pos)
 		Input.action_press("hack")
-		await _wait(1.4)
+		await _wait(1.0)
 		Input.action_release("hack")
-		_check("dive disables a device", not dev.dive_ok() or not los, "los %s energy %.0f" % [los, p.energy])
+		_check("no dive from a distance", dev.dive_ok() or p.pos.distance_to(dev.pos) < Player.PLUG_RANGE, "dist %.1f" % p.pos.distance_to(dev.pos))
+		p.energy = 100.0
+		p.pos = stage.level.center(stage.level.nearest_open(dev.pos + Vector2(0.0, 1.2)))
+		p.ang = (dev.pos - p.pos).angle()
+		await _wait(0.2)
+		var los: bool = stage.level.los(p.pos, dev.pos) and p.pos.distance_to(dev.pos) < Player.PLUG_RANGE
+		Input.action_press("hack")
+		await _wait(1.0)
+		Input.action_release("hack")
+		_check("plugging in disables a device", not dev.dive_ok() or not los, "los %s dist %.1f energy %.0f" % [los, p.pos.distance_to(dev.pos), p.energy])
 
 	# -- roll: crouch button at a run
 	p.god = true
@@ -278,12 +330,29 @@ func _run() -> void:
 	var r0 := p.pos
 	Input.action_press("move_left")
 	await _wait(0.5)
-	await _tap("crouch", 0.05)
+	await _tap("roll", 0.05)
 	var rolled := p.rolling
+	await _wait(0.2)
+	await _snap("roll")
 	await _wait(0.7)
 	Input.action_release("move_left")
 	_check("crouch at a run starts a roll", rolled, "moved %.1f" % p.pos.distance_to(r0))
 	_check("roll ends standing", not p.rolling and not p.crouched)
+	await _wait(0.3)
+
+	# -- the stick alone is a quiet jog; roll held through the roll comes up sprinting
+	Input.action_press("move_right")
+	await _wait(0.6)
+	_check("stick movement is quiet", not p.running and not p.sprinting and p.vel.length() > Player.WALK_SPEED, "speed %.1f" % p.vel.length())
+	Input.action_press("roll")
+	await _wait(Player.ROLL_TIME + 0.5)
+	var spr := p.sprinting and p.running
+	var sv := p.vel.length()
+	Input.action_release("roll")
+	await _wait(0.3)
+	_check("holding roll sprints, loud", spr and sv > Player.RUN_SPEED + 1.0, "sprint %s speed %.1f" % [spr, sv])
+	_check("letting go drops back to the jog", not p.sprinting and not p.running)
+	Input.action_release("move_right")
 	await _wait(0.3)
 
 	# -- silencer is always fitted
@@ -292,19 +361,30 @@ func _run() -> void:
 	# -- wall knock
 	var wall_pos := Vector2.ZERO
 	var found := false
-	for i in 8:
-		var d := Vector2.RIGHT.rotated(TAU * i / 8.0)
+	var wall_act := ""
+	for i in 4:
+		var d := Vector2.RIGHT.rotated(TAU * i / 4.0)
 		var hit: float = stage.level.ray(p.pos, d, 30.0, Level.R_BULLET)
 		if hit < 29.0:
 			var cand: Vector2 = p.pos + d * (hit - 0.6)
 			if stage.level.walk_clear(p.pos, cand):
 				wall_pos = cand
 				found = true
+				wall_act = ["move_right", "move_down", "move_left", "move_up"][i]
 				break
 	if found:
 		p.pos = wall_pos
-		await _wait(0.2)
+		p.vel = Vector2.ZERO
+		Input.action_press("sneak")
+		Input.action_press(wall_act)
+		await _wait(0.9)
+		await _snap("wall")
+		_check("pushing into a wall presses against it", p.wall_press)
 		_check("knock prompt shows at a wall", p.prompt.get("kind", "") == "knock", str(p.prompt.get("kind", "")))
+		Input.action_release(wall_act)
+		Input.action_release("sneak")
+		await _wait(0.7)
+		_check("letting go steps off the wall", not p.wall_press)
 		await _tap("knock")
 		await _wait(0.5)
 

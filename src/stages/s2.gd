@@ -78,13 +78,13 @@ const DATA := {
 		{"from": [21, 9], "to": [22, 9], "on": 2.2, "off": 1.7, "phase": 1.9},
 	],
 	"civilians": [
-		{"at": "tgt", "kind": "mark", "id": "ledger", "look": "civ_office", "dir": 90, "objective": "ledger"},
+		{"at": "tgt", "kind": "mark", "id": "ledger", "look": "civ_office", "dir": 90, "sit": true, "objective": "ledger"},
 	],
 	"terminals": [
 		{"at": "sec_term", "id": "sec", "label": "CAMERA GRID", "hold": 1.6, "do": [["off", "cam", 60.0], ["radio", "s2_cams"]]},
 	],
 	"pickups": [
-		{"at": "locker", "kind": "item", "id": "camo", "label": "REFRACTIVE WEAVE ACQUIRED", "objective": "camo"},
+		{"at": "locker", "kind": "item", "id": "camo", "label": "CHARGE CELL ACQUIRED", "objective": "camo"},
 		{"at": [3, 3], "kind": "key", "id": "key", "label": "EXECUTIVE KEYCARD", "do": [["unlock", "execdoor"], ["radio", "s2_key"]]},
 		{"at": [7, 2], "kind": "shard", "id": "2a"},
 		{"at": [24, 8], "kind": "shard", "id": "2b"},
@@ -93,7 +93,7 @@ const DATA := {
 		{"at": [2, 20], "kind": "gel"},
 	],
 	"objectives": [
-		{"id": "camo", "text": "Collect the prototype weave from the maintenance locker", "at": "locker", "kind": "pickup"},
+		{"id": "camo", "text": "Collect the spare charge cell from the maintenance locker", "at": "locker", "kind": "pickup"},
 		{"id": "ledger", "text": "Find Vice-president Tsukuda in the executive wing and ghost-hack her", "at": "tgt_stand", "kind": "flag", "dive": "tgt"},
 		{"id": "exit", "text": "Lockdown. Get to the roof access stair", "at": "exit", "kind": "exit"},
 	],

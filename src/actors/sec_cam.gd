@@ -1,7 +1,7 @@
 class_name SecCam
 extends Node3D
 ## Wall-mounted security camera. Sweeps a cone; when its meter fills it calls
-## an alert. Can be looped by a terminal or a remote dive, or shot out.
+## an alert. Can be looped by a terminal or a plug-in dive, or shot out.
 
 var stage: Node
 var level: Level

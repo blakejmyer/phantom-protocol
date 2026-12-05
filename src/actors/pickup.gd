@@ -8,6 +8,7 @@ const COLORS := {
 	"gel": Color(0.45, 0.95, 0.70),
 	"shard": Color(0.55, 0.85, 1.0),
 	"item": Color(1.0, 0.72, 0.25),
+	"gear": Color(0.55, 1.0, 0.9),
 	"key": Color(1.0, 0.45, 0.35),
 }
 
@@ -45,6 +46,10 @@ func init(s: Node, lv: Level, def: Dictionary) -> void:
 		"gel":
 			mb.cube(Vector3.ZERO, Vector3(0.08, 0.16, 0.08), Color.WHITE, w)
 			mb.cube(Vector3(0, 0.19, 0), Vector3(0.05, 0.03, 0.05), Color(0.5, 0.5, 0.5), w)
+		"gear":
+			# a sealed kit case
+			mb.cube(Vector3.ZERO, Vector3(0.22, 0.12, 0.15), Color.WHITE, w)
+			mb.cube(Vector3(0, 0.14, 0), Vector3(0.08, 0.02, 0.03), Color(0.5, 0.5, 0.5), w)
 		_:
 			# a flat data wafer standing on edge
 			mb.cube(Vector3.ZERO, Vector3(0.14, 0.18, 0.02), Color.WHITE, w)

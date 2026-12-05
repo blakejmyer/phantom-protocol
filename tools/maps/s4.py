@@ -102,7 +102,7 @@ data = {
         {"from": [31, 11], "to": [31, 13], "on": 2.4, "off": 1.6, "phase": 2.0},
     ],
     "civilians": [
-        {"at": "tgt", "kind": "mark", "id": "registry", "look": "civ_coat", "dir": TGT_DIR, "objective": "registry"},
+        {"at": "tgt", "kind": "mark", "id": "registry", "look": "civ_coat", "dir": TGT_DIR, "sit": True, "objective": "registry"},
     ],
     "terminals": [
         {"at": [19, 9], "id": "power", "label": "WARD POWER", "hold": 1.6, "do": [["off", "turret", 50.0], ["off", "laser", 50.0], ["radio", "s4_power"]]},

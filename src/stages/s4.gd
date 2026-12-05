@@ -84,7 +84,7 @@ const DATA := {
 		{"at": [35, 12], "dir": 180, "sweep": 16, "range": 11.0, "phase": 1.5},
 	],
 	"civilians": [
-		{"at": "tgt", "kind": "mark", "id": "registry", "look": "civ_coat", "dir": 90, "objective": "registry"},
+		{"at": "tgt", "kind": "mark", "id": "registry", "look": "civ_coat", "dir": 90, "sit": true, "objective": "registry"},
 	],
 	"terminals": [
 		{"at": [19, 9], "id": "power", "label": "WARD POWER", "hold": 1.6, "do": [["off", "turret", 50.0], ["off", "laser", 50.0], ["radio", "s4_power"]]},

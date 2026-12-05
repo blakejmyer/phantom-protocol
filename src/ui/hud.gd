@@ -266,6 +266,11 @@ func _draw_hud() -> void:
 		_draw_objective()
 		_draw_prompt(p)
 		_draw_reticle(p)
+		_draw_dash(p)
+		if int(stage.get("sandbox")) > 0:
+			_draw_sandbox(p)
+		elif stage.id == 0 and stage.mode == "play":
+			G.draw_text(c, Vector2(8, 252), "%s SANDBOX" % (("SHARE" if G.ps_pad() else "SELECT") if G.pad else "F1"), G.C_DIM, 0, 12)
 		if p.choking:
 			var cr := Rect2(190, 150, 100, 7)
 			c.draw_rect(cr.grow(1), Color(G.C_BG, 0.85))
@@ -314,9 +319,9 @@ func _draw_vitals(p: Player) -> void:
 	_bar(58, 9, 90, 7, hpf, hc)
 	if cyber:
 		G.draw_text(c, Vector2(8, 18), "CYBER", G.C_DIM)
-		var ec := Color("7fd6c2")
+		var ec := Color("d9d9d9")
 		if p.camo:
-			ec = Color("d7f5e6") if fmod(_t, 0.3) < 0.15 else Color("7fd6c2")
+			ec = Color("ffffff") if fmod(_t, 0.3) < 0.15 else Color("d9d9d9")
 		elif p.energy < Player.CAMO_MIN:
 			ec = G.C_DIM
 		_bar(58, 23, 90, 5, p.energy / 100.0, ec)
@@ -333,7 +338,7 @@ func _draw_weapon(p: Player) -> void:
 	if _ammo_pulse > 0.0:
 		ac = ac.lerp(Color.WHITE, _ammo_pulse)
 	if p.kit["gun"]:
-		G.draw_text(c, Vector2(323, 229), "SILENCED", G.C_TEAL)
+		G.draw_text(c, Vector2(323, 229), "TRANQ", G.C_TEAL)
 		G.draw_text(c, Vector2(466, 229), "%02d" % p.ammo, ac, 2)
 		# pip row
 		for i in mini(p.ammo, 12):
@@ -349,7 +354,7 @@ func _draw_weapon(p: Player) -> void:
 	if p.kit["camo"]:
 		G.draw_text(c, Vector2(384, 245), "HAZE", Color.WHITE if p.camo else (G.C_TEAL if p.energy >= Player.CAMO_MIN else G.C_DIM))
 	if p.kit["dive"]:
-		G.draw_text(c, Vector2(430, 245), "DIVE", G.C_TEAL if p.energy >= Player.DIVE_COST else G.C_DIM)
+		G.draw_text(c, Vector2(424, 245), "DIVE", G.C_TEAL if p.energy >= Player.DIVE_COST else G.C_DIM)
 
 
 func _draw_phase() -> void:
@@ -357,7 +362,7 @@ func _draw_phase() -> void:
 	var y := 6.0
 	if ph != Stage.Phase.CLEAR:
 		var names := ["", "TENSE", "SWEEP", "CONTACT"]
-		var cols := [G.C_TEAL, Color("c9b84a"), G.C_AMBER, G.C_RED]
+		var cols := [G.C_TEAL, Color("c8c8c8"), G.C_AMBER, G.C_RED]
 		var col: Color = cols[ph]
 		var r := Rect2(372, y, 100, 20)
 		var blink := ph == Stage.Phase.CONTACT and fmod(_t, 0.5) < 0.25
@@ -421,21 +426,69 @@ func _draw_reticle(p: Player) -> void:
 	c.draw_rect(Rect2(s, Vector2(1, 1)), col)
 
 
+## Time dilation: the world goes blue and slow while she picks who to go through.
+func _draw_dash(p: Player) -> void:
+	if p.dash_mode:
+		c.draw_rect(Rect2(0, 0, W, H), Color(0.25, 0.7, 1.0, 0.10))
+		var a := stage.to_screen(p.pos, 1.1)
+		var b := stage.to_screen(p.pos + p.dash_dir * Player.DASH_RANGE, 1.1)
+		c.draw_line(a, b, Color(0.55, 0.9, 1.0, 0.55), 1.0)
+		G.draw_text(c, Vector2(240, 40), "TIME DILATION  %d / %d" % [p.dash_marks.size(), p.dash_max()], Color(0.7, 0.95, 1.0), 1, 12)
+	var n := 1
+	var prev := stage.to_screen(p.pos, 1.1)
+	for g in p.dash_marks:
+		if not is_instance_valid(g):
+			continue
+		var sp := stage.to_screen(g.pos, 1.2)
+		c.draw_line(prev, sp, Color(0.55, 0.9, 1.0, 0.8), 1.0)
+		_diamond(sp, 6.0, Color(0.55, 0.9, 1.0), 1.0)
+		G.draw_text(c, sp + Vector2(8, -8), str(n), Color.WHITE, 0, 12)
+		prev = sp
+		n += 1
+
+
+## The VR bench: camera mode, a live readout, and every movement number.
+func _draw_sandbox(p: Player) -> void:
+	var x := 6.0
+	var y := 44.0
+	var w := 150.0
+	var rows: Array = Player.TUNE
+	var lh := 11.0
+	c.draw_rect(Rect2(x, y, w, 40 + (rows.size() + 1) * lh + 30), Color(0, 0, 0, 0.88))
+	G.draw_text(c, Vector2(x + 5, y + 3), "SANDBOX", Color.WHITE, 0, 12)
+	G.draw_text(c, Vector2(x + w - 5, y + 3), "CAM " + String(stage.SANDBOX_NAMES[stage.sandbox]), Color.WHITE, 2, 12)
+	var st := "ROLL" if p.rolling else ("WALL" if p.wall_press else ("CROUCH" if p.crouched else ("SPRINT" if p.running else ("JOG" if p.vel.length() > Player.WALK_SPEED + 0.5 else ("WALK" if p.vel.length() > 0.2 else "IDLE")))))
+	G.draw_text(c, Vector2(x + 5, y + 15), "%s  %.1f m/s" % [st, p.vel.length()], G.C_DIM, 0, 12)
+	c.draw_rect(Rect2(x + 5, y + 29, w - 10, 1), G.C_LINE)
+	var ry := y + 33.0
+	for i in rows.size() + 1:
+		var sel: bool = i == stage.sb_sel
+		if sel:
+			c.draw_rect(Rect2(x + 2, ry, w - 4, lh), Color.WHITE)
+		var col := Color.BLACK if sel else G.C_TEXT
+		if i < rows.size():
+			G.draw_text(c, Vector2(x + 5, ry - 1), String(rows[i][1]), col, 0, 12)
+			G.draw_text(c, Vector2(x + w - 5, ry - 1), "%.2f" % Player.tune_get(rows[i][0]), col, 2, 12)
+		else:
+			G.draw_text(c, Vector2(x + 5, ry - 1), "RESET ALL", col, 0, 12)
+		ry += lh
+	c.draw_rect(Rect2(x + 5, ry + 3, w - 10, 1), G.C_LINE)
+	var keys := "D-PAD TUNE  SHARE CAMERA" if G.pad else "[ ] SELECT  - = TUNE  F1 CAM"
+	G.draw_text(c, Vector2(x + 5, ry + 6), keys, G.C_DIM, 0, 11)
+	var cam := "R-STICK ORBIT  L2/R2 ZOOM" if G.pad else "MIDDLE-DRAG ORBIT"
+	if stage.sandbox == 2:
+		cam = "STICKS FLY  L2/R2 HEIGHT" if G.pad else "WASD FLY  MIDDLE-DRAG LOOK"
+	G.draw_text(c, Vector2(x + 5, ry + 17), cam, G.C_DIM, 0, 11)
+
+
 func _draw_prompt(p: Player) -> void:
 	if stage.mode != "play" or p.prompt.is_empty():
 		return
-	var text: String = "%s  %s" % [G.glyph(p.prompt["action"]), p.prompt["text"]]
+	var label: String = p.prompt["text"]
 	if p.prompt.get("hold", false):
-		text = "HOLD " + text
-	var w := G.text_w(text) + 14
+		label = "HOLD " + label
 	var sp := stage.to_screen(p.pos, 2.2)
-	var x := clampf(sp.x - w * 0.5, 4, W - w - 4)
-	var y := clampf(sp.y - 26, 40, 200)
-	var r := Rect2(roundf(x), roundf(y), w, 18)
-	G.draw_panel(c, r, G.C_PANEL, G.C_AMBER)
-	G.draw_text(c, Vector2(r.position.x + 7, r.position.y + 1), text, G.C_TEXT)
-	if p.hold_kind == "hack":
-		c.draw_rect(Rect2(r.position.x + 1, r.end.y - 3, (w - 2) * p.hold, 2), G.C_AMBER)
+	G.draw_pill(c, Vector2(clampf(sp.x, 50, W - 50), clampf(sp.y - 24, 40, 200)), G.glyph(p.prompt["action"]), label, p.hold if p.hold_kind != "" else -1.0)
 
 
 func _draw_radio() -> void:
@@ -447,10 +500,10 @@ func _draw_radio() -> void:
 	var tx := 14.0
 	if sp.get("look", "") != "":
 		tx = 48.0
-	var lines := G.wrap(full, 320 - tx - 4)
+	var lines := G.wrap(full, 304 - tx - 4)
 	var rows := clampi(lines.size(), 2, 3)
 	var hh := 10.0 + rows * 16.0
-	var r := Rect2(8, 264 - hh, 320, hh)
+	var r := Rect2(8, 264 - hh, 304, hh)
 	G.draw_panel(c, r)
 	if sp.get("look", "") != "":
 		var pr := Rect2(11, r.position.y + 3, 32, 36)
@@ -575,6 +628,26 @@ func _draw_world_markers(p: Player) -> void:
 				G.draw_text(c, Vector2(bx, sp2.y - 32), g.bark, col)
 		elif g.sees or lvl >= 3:
 			_edge_arrow(sp2, col, 4.0 + (2.0 * aware))
+	# the sleeping: z Z Z drifting up off anyone who is out
+	var sleepers: Array = []
+	for g in stage.guards:
+		if g.state == Guard.St.DOWN and not g.dead and not g.hidden:
+			sleepers.append(g)
+	for cv in stage.civs:
+		if cv.dead:
+			sleepers.append(cv)
+	for sl in sleepers:
+		var zp := stage.to_screen(sl.pos, 0.9)
+		if not _on_screen(zp):
+			continue
+		var ph0 := float(sl.get_instance_id() % 97) * 0.1
+		for k in 3:
+			var f := fmod(_t * 0.45 + ph0 + k / 3.0, 1.0)
+			var zq := zp + Vector2(5.0 + f * 12.0 + sin((f + k) * 5.0) * 2.5, -4.0 - f * 24.0)
+			var za := minf(sin(f * PI) * 1.8, 1.0)
+			var zs := 11 + int(f * 12.0)
+			G.draw_text(c, zq + Vector2(1, 1), "z" if f < 0.33 else "Z", Color(0, 0, 0, za * 0.8), 0, zs)
+			G.draw_text(c, zq, "z" if f < 0.33 else "Z", Color(1, 1, 1, za), 0, zs)
 	# dive target reticle
 	if p.dive_target != null and stage.mode == "play":
 		var dt_node: Node = p.dive_target
@@ -669,11 +742,11 @@ func _draw_pause() -> void:
 			y += 16
 		y += 2
 	y = maxf(y + 6, 150)
-	var rows := [["move", "MOVE"], ["sneak", "WALK"], ["crouch", "CROUCH"], ["interact", "USE / TAKEDOWN"], ["knock", "KNOCK"], ["aim", "AIM"], ["fire", "FIRE"]]
+	var rows := [["move", "MOVE"], ["sneak", "WALK"], ["crouch", "CROUCH"], ["roll", "ROLL / HOLD: SPRINT"], ["interact", "USE / TAKEDOWN"], ["knock", "KNOCK"], ["aim", "AIM"], ["fire", "FIRE"]]
 	if stage.player.kit["camo"]:
 		rows.append(["camo", "OPTICAL CAMO"])
 	if stage.player.kit["dive"]:
-		rows.append(["hack", "REMOTE DIVE"])
+		rows.append(["hack", "PLUG IN"])
 	rows.append(["heal", "REPAIR GEL"])
 	for i in rows.size():
 		var cx := x + (i % 2) * 112.0

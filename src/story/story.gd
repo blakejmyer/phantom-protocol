@@ -9,35 +9,38 @@ class_name Story
 ## callsign HAZE, follows a dead courier's wafer all the way down to it.
 
 const SPEAKERS := {
-	"sena": {"name": "SENA / HAZE", "look": "sena", "color": Color("e0a758")},
-	"oyama": {"name": "DIRECTOR OYAMA", "look": "oyama", "color": Color("7fc7bb")},
-	"oyama2": {"name": "DIRECTOR OYAMA", "look": "oyama", "color": Color("8ff0c0")},
-	"moth": {"name": "MOTH", "look": "moth", "color": Color("9bd08a")},
-	"kurobe": {"name": "KUROBE", "look": "kurobe", "color": Color("c9c7b4")},
-	"ishimine": {"name": "DR. ISHIMINE", "look": "ishimine", "color": Color("b9d4c8")},
-	"kagami": {"name": "KAGAMI", "look": "kagami", "color": Color("8ff0c0")},
-	"guard": {"name": "UNKNOWN", "look": "patrol", "color": Color("c9c7b4")},
-	"sys": {"name": "", "look": "", "color": Color("6f8078")},
-	"nar": {"name": "", "look": "", "color": Color("d9dccf")},
+	"sena": {"name": "SENA / HAZE", "look": "sena", "color": Color("ffffff")},
+	"oyama": {"name": "DIRECTOR OYAMA", "look": "oyama", "color": Color("d8d8d8")},
+	"oyama2": {"name": "DIRECTOR OYAMA", "look": "oyama", "color": Color("e6e6e6")},
+	"moth": {"name": "MOTH", "look": "moth", "color": Color("d8d8d8")},
+	"kurobe": {"name": "KUROBE", "look": "kurobe", "color": Color("c4c4c4")},
+	"ishimine": {"name": "DR. ISHIMINE", "look": "ishimine", "color": Color("d0d0d0")},
+	"kagami": {"name": "KAGAMI", "look": "kagami", "color": Color("e6e6e6")},
+	"guard": {"name": "UNKNOWN", "look": "patrol", "color": Color("c4c4c4")},
+	"sys": {"name": "", "look": "", "color": Color("8c8c8c")},
+	"nar": {"name": "", "look": "", "color": Color("dcdcdc")},
 }
 
 const HINTS := {
 	"vr": "Tap [interact] next to a guard to choke him out. [interact] by a body carries it.",
+	"vr_move": "[move] moves quietly. [roll] rolls: keep it held to sprint, fast and loud. [crouch] crouches.",
+	"vr_dash": "Tap [dash] to blink. Hold it to slow time, sweep the aim over targets, release.",
+	"vr_wall": "Push into a wall to put your back to it. [knock] there draws a guard over.",
 	"street": "Cross on green, or between the vans.",
 	"crowd": "Walk with the crowd and guards will not pick you out.",
 	"ghost": "Hold [hack] on the target to read his mind.",
-	"move": "[move] to move. Hold [sneak] to walk quietly.",
+	"move": "[move] moves quietly. Hold [roll] after a roll to sprint. Guards hear a sprint.",
 	"carry": "[interact] by a body picks it up. Lockers hide it.",
-	"gun": "Hold [aim] for the laser, [fire] to shoot. Silenced, not silent.",
+	"gun": "Hold [aim] for the laser, [fire] to shoot. Tranquilizer rounds: they sleep, they do not die.",
 	"cones": "Stay out of the lit wedge. [crouch] to crouch.",
 	"takedown": "Tap [interact] next to a guard to choke him out.",
 	"camo": "[camo] toggles optical camo. It drains CYBER.",
 	"cameras": "Stay out of a camera's wedge, or shoot the lens.",
-	"dive": "Face a device and hold [hack] to dive it.",
+	"dive": "Plug in: stand at a device, hold [hack], then key the code on the D-pad.",
 	"lights": "Searchlights raise the alarm at a touch.",
 	"heavy": "Heavy troopers only go down from behind.",
 	"vents": "Crouch to crawl through floor vents.",
-	"turrets": "Turrets fire on sight. Dive them or keep to cover.",
+	"turrets": "Turrets fire on sight. Get behind one and plug in, or keep to cover.",
 	"blind": "Hold [hack] on a guard to blind him for a moment.",
 	"seats": "Crouch between the seats and let patrols pass.",
 	"boss": "Blind Kurobe with [hack], then strike from behind.",
@@ -47,20 +50,28 @@ const HINTS := {
 }
 
 const RADIO := {
-	"s1_start": [["moth", "New body, Sena. We calibrate it on the job. Start by walking."]],
-	"s1_cross": [["moth", "Balance reads clean. Now cross with the crowd. Nobody looks at a crowd."]],
+	"vr_start": [["moth", "You are on the bench in the van with a cable in your neck. None of this is real. New body, Sena. Walk it around."]],
+	"vr_dash": [["moth", "Experimental. Your clock runs faster than theirs for a moment. Not cleared for the field yet, so break it in here."]],
+	"vr_cqc": [["oyama", "Balance reads clean. Next room, one sentry. Use the wall, bring him to you, put him to sleep."]],
+	"vr_body": [["oyama", "Good grip. A body left out gets found. Lockers hide them."]],
+	"vr_dive": [["moth", "The dive. Walk up to that lock and plug in. Then it is you against its barrier: key the code clean."]],
+	"vr_door": [["moth", "Same trick works on cameras, turrets, anything with an address."]],
+	"vr_ghost": [["moth", "Last system. A dive on a person. Nobody can be watching, or the whole building knows."]],
+	"vr_camo": [["moth", "Calibration passes. Unlocking your optical camo. It eats charge, so pick your moments."], ["oyama", "Walk past the last one and wake up. We have a job."]],
+	"s1_start": [["moth", "Same body as the simulation, Sena. Real pavement this time. Walk with the crowd."]],
+	"s1_drop": [["moth", "Balance reads clean. Cross with the crowd to the west alley."]],
 	"s1_alley": [["moth", "Guard ahead. Your knees are silent now. Get low and stay out of his eyes."]],
 	"s1_hands": [["oyama", "Those arms will put a man to sleep. Come up behind him."]],
 	"s1_carry": [["oyama", "Good grip. Now carry him somewhere dark."]],
-	"s1_dive": [["moth", "Switching on your dive. That lock is on the network. Reach for it."]],
-	"s1_door": [["moth", "You are in. Optical camo is live too. It eats charge, so pick your moments."]],
-	"s1_gun": [["oyama", "Sidearm is on your hip, silenced. Bodies still get found. Last resort."]],
+	"s1_dive": [["moth", "That lock has a port. Walk up, plug in and key it open, like the simulation."]],
+	"s1_door": [["moth", "You are in. Service lift is halfway along that corridor."]],
+	"s1_gun": [["oyama", "Sidearm is on your hip. Tranquilizer rounds. Nobody dies tonight, but sleepers still get found."]],
 	"s1_top": [["oyama", "Forty-fourth floor. The Director is in the glass office, east end."]],
-	"s1_glass": [["moth", "That is him. Last system: a dive on a person. It goes through glass."]],
+	"s1_glass": [["moth", "That is him. Last system: a dive on a person. You have to be close enough to touch him."]],
 	"s1_out": [["oyama", "They know someone was in his head. The lift is locked down."], ["sena", "I saw a terrace."], ["moth", "It is forty-four floors, Sena."], ["sena", "I know how many it is."]],
 
-	"s2_start": [["moth", "Welcome to the sixty-first floor. I left you a present in the maintenance locker."]],
-	"s2_weave": [["moth", "Refractive weave, mark two. It bends light, it does not bend people. Do not bump into anyone."]],
+	"s2_start": [["moth", "Welcome to the sixty-first floor. I left a spare charge cell for your camo in the maintenance locker."]],
+	"s2_weave": [["moth", "Fresh cell. The camo bends light, it does not bend people. Do not bump into anyone."]],
 	"s2_office": [["oyama", "The executive wing is east, past the main hall. Three ways in. Pick the one you like."]],
 	"s2_hall": [["moth", "Keycard door, beam passage, or the vent off the south gallery. Your call, Lieutenant."]],
 	"s2_key": [["sena", "Executive keycard. Front door it is."]],
@@ -301,17 +312,17 @@ const BRIEFINGS := {
 	2: {
 		"lines": [
 			["oyama", "What you took from Hoshikawa is a client ledger. Thousands of names, each with a service code. It is locked, and the keys are kept on the executive floor of Shirogane Tower."],
-			["moth", "Level sixty-one. Cameras, beam gates, a night shift of nine. Good news: I got a courier to leave a mark-two weave in the maintenance locker where you come in. Same cloak, a full charge."],
+			["moth", "Level sixty-one. Cameras, beam gates, a night shift of nine. Good news: I got a courier to leave a fresh charge cell for your camo in the maintenance locker where you come in."],
 			["oyama", "Copy the keys from the archive terminal in the corner office. Shirogane's head of security is a man named Kurobe. You know him."],
 			["sena", "He trained me."],
 			["oyama", "Then you know what he will do when he realises you are in his building. Be gone before that."],
 		],
-		"intel": ["Collect the refractive weave", "Copy the ledger keys from the archive", "Cameras can be looped from security", "Three routes into the executive wing"],
+		"intel": ["Collect the spare charge cell", "Copy the ledger keys from the archive", "Cameras can be looped from security", "Three routes into the executive wing"],
 	},
 	3: {
 		"lines": [
 			["oyama", "The ledger is open. Sixty thousand clients have had memories revised by Shirogane. And one line item nobody can explain: 'Choir, 4,112 units', shipped in batches through Pier Nine."],
-			["moth", "The pier is a floodlit maze. Searchlights, two drones, heavy troopers on the cargo itself. I have hardened your dive routine for military kit: point yourself at a drone or a searchlight, think hard, and it goes to sleep."],
+			["moth", "The pier is a floodlit maze. Searchlights, two drones, heavy troopers on the cargo itself. I have hardened your dive routine for military kit: get a hand on a drone or a searchlight housing, plug in, and it goes to sleep."],
 			["oyama", "Find the manifest in the harbour office. Find their container. Open it. I want to know what a unit of Choir is."],
 			["sena", "And if it is what it sounds like?"],
 			["oyama", "Then we will have a great deal more work to do."],
@@ -506,6 +517,6 @@ static func hint(key: String) -> String:
 
 static func glyphs(text: String) -> String:
 	var out := text
-	for a in ["move", "sneak", "crouch", "interact", "knock", "camo", "hack", "heal", "aim", "fire", "pause", "intel"]:
+	for a in ["move", "sneak", "crouch", "roll", "dash", "interact", "knock", "camo", "hack", "heal", "aim", "fire", "pause", "intel"]:
 		out = out.replace("[" + a + "]", G.glyph(a))
 	return out

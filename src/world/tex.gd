@@ -1418,3 +1418,75 @@ static func _paint_all() -> void:
 			_mix(16 + s * i, y - i / 2, K_SHADOW, 0.85)
 			_mix(16 + s * i, y - i / 2 - 1, K_GREEN_L, 0.2)
 	_end("stone_tree")
+
+	# ---- VR space: black volumes drawn in light. Lines glow; faces stay dark.
+	var vr_line := Color("7fe6ff")
+	var vr_dim := Color("1d6f8c")
+	_begin("vr_floor")
+	_fill(Color("04090d"), 0.0)
+	_hline(16, vr_dim, 0.4)
+	_vline(16, vr_dim, 0.4)
+	_hline(0, vr_line, 0.75)
+	_vline(0, vr_line, 0.75)
+	_hline(31, vr_dim, 0.5)
+	_vline(31, vr_dim, 0.5)
+	_emit(0, 0, CELL, CELL, 0.10)
+	_end("vr_floor")
+
+	_begin("vr_wall")
+	_fill(Color("050c11"), 0.0)
+	_grad(1.0, 1.6)
+	for i in [15, 16]:
+		_hline(i, vr_dim, 0.35)
+		_vline(i, vr_dim, 0.35)
+	for i in [0, 31]:
+		_hline(i, vr_line, 1.0)
+		_vline(i, vr_line, 1.0)
+	_hline(1, vr_line, 0.5)
+	_hline(30, vr_line, 0.5)
+	_vline(1, vr_line, 0.5)
+	_vline(30, vr_line, 0.5)
+	_hline(2, vr_dim, 0.5)
+	_hline(29, vr_dim, 0.5)
+	_emit(0, 0, CELL, CELL, 0.12)
+	_end("vr_wall")
+
+	_begin("vr_top")
+	_fill(Color("03070a"), 0.0)
+	for i in [0, 31]:
+		_hline(i, vr_line, 1.0)
+		_vline(i, vr_line, 1.0)
+	_hline(1, vr_line, 0.45)
+	_hline(30, vr_line, 0.45)
+	_vline(1, vr_line, 0.45)
+	_vline(30, vr_line, 0.45)
+	_emit(0, 0, CELL, CELL, 0.12)
+	_end("vr_top")
+
+	# coloured volumes: amber for low cover, magenta for walls to press against
+	for spec in [["vr_cover", Color("ffb347"), Color("9a5a12"), Color("2a1703")], ["vr_block", Color("ff5fd2"), Color("8a2a78"), Color("21061c")]]:
+		var ln: Color = spec[1]
+		var dm: Color = spec[2]
+		_begin(String(spec[0]))
+		_fill(spec[3], 0.0)
+		_grad(1.0, 1.9)
+		_hline(16, dm, 0.5)
+		_vline(16, dm, 0.5)
+		for i in [0, 31]:
+			_hline(i, ln, 1.0)
+			_vline(i, ln, 1.0)
+		for i in [1, 30]:
+			_hline(i, ln, 0.5)
+			_vline(i, ln, 0.5)
+		_emit(0, 0, CELL, CELL, 0.0)
+		_end(String(spec[0]))
+		_begin(String(spec[0]) + "_top")
+		_fill((spec[3] as Color).lightened(0.08), 0.0)
+		for i in [0, 31]:
+			_hline(i, ln, 1.0)
+			_vline(i, ln, 1.0)
+		for i in [1, 30]:
+			_hline(i, ln, 0.45)
+			_vline(i, ln, 0.45)
+		_emit(0, 0, CELL, CELL, 0.0)
+		_end(String(spec[0]) + "_top")

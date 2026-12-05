@@ -90,7 +90,7 @@ const DATA := {
 		{"at": [15, 2], "dir": 90, "sweep": 45, "range": 8.0, "phase": 0.0},
 	],
 	"civilians": [
-		{"at": "tgt", "kind": "mark", "id": "root", "look": "ceo", "dir": 90, "objective": "root"},
+		{"at": "tgt", "kind": "mark", "id": "root", "look": "ceo", "dir": 90, "sit": true, "objective": "root"},
 	],
 	"terminals": [
 		{"at": "term_w", "id": "aw", "label": "CLEARANCE: OFFICE OF RECORD", "hold": 2.4, "do": [["flag", "aw"], ["checkpoint"], ["if", "ae", [["flag", "auth"]]]]},

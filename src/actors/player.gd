@@ -1,25 +1,39 @@
 class_name Player
 extends Actor
 ## Lt. Sena Kirishima, callsign HAZE. Movement, stances, takedowns, the
-## sidearm, optical camouflage and the remote "dive" hack.
+## sidearm, optical camouflage and the plug-in "dive" hack.
 
-const RUN_SPEED := 5.2
-const WALK_SPEED := 2.4
-const CROUCH_SPEED := 2.1
-const AIM_SPEED := 1.8
-const ACCEL := 46.0
+# Movement feel. These are variables, not constants, so the VR sandbox can tune
+# them live; TUNE lists what the panel shows: [name, label, min, max, step].
+static var RUN_SPEED := 3.9       # full stick: a quiet jog that nobody hears
+static var SPRINT_SPEED := 7.4    # roll held after the roll: fast and loud
+static var WALK_SPEED := 2.4
+static var CROUCH_SPEED := 2.1
+static var AIM_SPEED := 1.8
+static var ACCEL := 46.0
+static var TURN_RATE := 15.0
+static var ROLL_TIME := 0.62
+static var ROLL_DIST := 3.7
+static var ROLL_COOLDOWN := 0.25
+static var WALL_SPEED := 1.6
+const TUNE := [
+	["RUN_SPEED", "JOG SPEED", 2.0, 9.0, 0.1], ["SPRINT_SPEED", "SPRINT SPEED", 4.0, 12.0, 0.1], ["WALK_SPEED", "WALK SPEED", 1.0, 5.0, 0.1],
+	["CROUCH_SPEED", "CROUCH SPEED", 0.8, 4.0, 0.1], ["AIM_SPEED", "AIM SPEED", 0.5, 4.0, 0.1],
+	["ACCEL", "ACCELERATION", 6.0, 80.0, 2.0], ["TURN_RATE", "TURN RATE", 4.0, 30.0, 1.0],
+	["ROLL_TIME", "ROLL TIME", 0.3, 1.2, 0.02], ["ROLL_DIST", "ROLL DISTANCE", 1.5, 6.0, 0.1],
+	["ROLL_COOLDOWN", "ROLL COOLDOWN", 0.0, 1.0, 0.05], ["WALL_SPEED", "WALL SIDLE SPEED", 0.5, 3.0, 0.1],
+]
+static var _tune_base := {}
 const TONE_DARK := 0.45
 const TONE_BRIGHT := 0.85
 const TAKEDOWN_RANGE := 1.85
-const DIVE_RANGE := 13.0
+const PLUG_RANGE := 2.6     # she has to be close enough to jack in: there is no hacking from across a room
+const PLUG_TIME := 0.4      # the moment it takes to plug in before the breach opens
 const DIVE_COST := 34.0
-const DIVE_TIME := 0.75
 const CAMO_MIN := 15.0
 const CAMO_DRAIN := 9.5
 const ENERGY_REGEN := 8.0
 const HEAL_AMOUNT := 50.0
-const ROLL_TIME := 0.46
-const ROLL_SPEED := 9.0
 const SHOCK_COST := 22.0
 const CARRY_SPEED := 2.3
 
@@ -33,10 +47,12 @@ var energy := 100.0
 var camo := false
 var ammo := 8
 var gel := 1
-var kit := {"gun": true, "camo": false, "dive": false, "blind": false}
+var kit := {"gun": true, "camo": false, "dive": false, "blind": false, "dash": false}
 var busy := 0.0
 var dead := false
-var running := false
+var running := false          # sprinting: the only loud way to move
+var sprinting := false
+const ANIM_REF := 5.2
 var prompt := {}
 var hold := 0.0
 var hold_kind := ""
@@ -65,9 +81,34 @@ var _roll_t := 0.0
 var _roll_cd := 0.0
 var _roll_dir := Vector2.ZERO
 var _roll_was_crouched := false
+var _roll_f := 0.0
+# ---- time dilation
+const DASH_COST := 16.0
+const DASH_DIST := 6.0
+const DASH_RANGE := 13.0
+const DASH_SPEED := 45.0
+var dash_mode := false          # holding the button: time is slow and targets are being marked
+var dash_marks: Array = []      # guards, in the order she will go through them
+var dash_dir := Vector2.RIGHT
+var _dash_hold := -1.0
+var _dash_q: Array = []         # {"to": Vector2, "g": Guard or null}
+var _dash_t := -1.0
+var _dash_len := 0.1
+var _dash_from := Vector2.ZERO
+var _dash_to := Vector2.ZERO
+var _dash_g: Guard = null
+var _dash_gap := 0.0
+var _dash_k := 0.0
+var _ghost_cd := 0.0
+var wall_press := false     # back to a wall, sidling
+var _wall_dir := Vector2.ZERO
+var _wall_t := 0.0
+var _wall_off := 0.0
 var choking: Guard = null
 var choke := 0.0            # 0..1 progress of a choke hold
 var _choke_t := 0.0
+var _choke_was_crouched := false
+const CHOKE_GAP := 0.42      # how far in front of her the guard is held
 var suit := 0
 var suit_k := 1.0           # how fast guards make her out, from the suit against the ground
 
@@ -129,25 +170,42 @@ func tick(dt: float, control: bool) -> void:
 	if rolling:
 		_tick_roll(dt)
 		return
+	if _dash_t >= 0.0 or not _dash_q.is_empty():
+		_tick_dash(dt)
+		return
+	if control and kit.get("dash", false) and not choking and carried == null and _tick_dash_input(dt):
+		return
+	_dash_k = move_toward(_dash_k, 0.0, dt * 6.0)
+	mat.set_shader_parameter("dash", _dash_k)
 	if choking:
 		_tick_choke(dt, control)
 		return
 
-	# ---- stance: the crouch button rolls when pressed at a run
-	if control and Input.is_action_just_pressed("crouch"):
-		if running and not crouched and _roll_cd <= 0.0 and vel.length() > WALK_SPEED and carried == null:
+	# ---- stance: crouch is a toggle; the roll has its own button and keeps her stance
+	if control and Input.is_action_just_pressed("roll") and _roll_cd <= 0.0 and carried == null:
+		var rd := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+		if rd.length() > 0.3 or vel.length() > 1.0:
+			if rd.length() > 0.3:
+				vel = rd.normalized() * maxf(vel.length(), 1.0)
 			_start_roll()
 			_tick_roll(dt)
 			return
+	if control and Input.is_action_just_pressed("crouch"):
 		_toggle_crouch()
 
 	# ---- aim direction
 	var mv := Vector2.ZERO
 	if control:
 		mv = Input.get_vector("move_left", "move_right", "move_up", "move_down")
+		var dp := G.dpad()
+		var sb := int(stage.get("sandbox"))
+		if dp != Vector2.ZERO and sb == 0:
+			mv = dp.normalized() * 0.55     # the D-pad is always a walk
+		if sb == 1:
+			mv = mv.rotated(-float(stage.get("sb_yaw")))     # the orbit camera turns the stick with it
 	var mag := minf(mv.length(), 1.0)
 	var was_aiming := aiming
-	aiming = control and kit["gun"] and Input.is_action_pressed("aim") and carried == null
+	aiming = control and kit["gun"] and Input.is_action_pressed("aim") and carried == null and int(stage.get("sandbox")) == 0
 	tp_aim = false   # levels are always seen from above; the shoulder view belongs to the van pursuit
 	var want: Vector2
 	if tp_aim:
@@ -176,13 +234,23 @@ func tick(dt: float, control: bool) -> void:
 			aim_ang = ang
 	G.mouse_rel = Vector2.ZERO
 
-	# ---- hold actions (terminal hack / remote dive) slow or stop movement
+	# ---- wall press: push into a wall and she puts her back to it and sidles
+	_tick_wall(dt, mv, control and not aiming and carried == null)
+	if wall_press:
+		var tang := Vector2(-_wall_dir.y, _wall_dir.x)
+		mv = tang * mv.dot(tang)
+		mag = minf(mv.length(), 1.0)
+
+	# ---- hold actions (plugging in to a terminal, device or person) slow or stop movement
 	_update_holds(dt, control)
 	if hold_kind == "hack":
 		mag = 0.0
 
 	# ---- movement
-	var top := RUN_SPEED
+	# sprint: only out of a roll, and only while the roll button stays down
+	if sprinting and (not control or not Input.is_action_pressed("roll") or mag < 0.3 or carried or aiming or crouched or wall_press or hold_kind != ""):
+		sprinting = false
+	var top := SPRINT_SPEED if sprinting else RUN_SPEED
 	if carried:
 		top = CARRY_SPEED
 	elif aiming or hold_kind == "dive":
@@ -191,6 +259,8 @@ func tick(dt: float, control: bool) -> void:
 		top = CROUCH_SPEED
 	elif Input.is_action_pressed("sneak") or mag < 0.62:
 		top = WALK_SPEED
+	if wall_press:
+		top = minf(top, WALL_SPEED)
 	var wish := Vector2.ZERO
 	if mag > 0.05:
 		wish = mv / maxf(mv.length(), 0.001) * top * (1.0 if mag > 0.62 or crouched or aiming else maxf(mag / 0.62, 0.45))
@@ -201,13 +271,15 @@ func tick(dt: float, control: bool) -> void:
 		pos = stage.separate(self, pos)
 	var moved := pos.distance_to(before)
 	var real_speed := moved / maxf(dt, 0.0001)
-	running = real_speed > WALK_SPEED + 0.6 and not crouched
+	running = sprinting and real_speed > RUN_SPEED * 0.75
 	if aiming or _aim_hold > 0.0:
 		ang = aim_ang
+	elif wall_press:
+		turn_toward((-_wall_dir).angle(), 14.0, dt)
 	elif hold_kind == "hack" and prompt.has("node"):
 		turn_toward((prompt["node"].pos - pos).angle(), 14.0, dt)
 	elif vel.length() > 0.4:
-		turn_toward(vel.angle(), 15.0, dt)
+		turn_toward(vel.angle(), TURN_RATE, dt)
 
 	# ---- footsteps and the noise they make
 	_step += moved
@@ -232,8 +304,8 @@ func tick(dt: float, control: bool) -> void:
 			_heal()
 		if Input.is_action_just_pressed("fire"):
 			_fire(want)
-		if prompt.is_empty() and _knock_cd <= 0.0 and not aiming and not _wall_near().is_empty():
-			prompt = {"kind": "knock", "text": "KNOCK ON WALL", "action": "knock"}
+		if prompt.is_empty() and _knock_cd <= 0.0 and wall_press:
+			prompt = {"kind": "knock", "text": "KNOCK", "action": "knock"}
 	else:
 		prompt = {}
 
@@ -260,9 +332,10 @@ func tick(dt: float, control: bool) -> void:
 			set_camo(false)
 
 	# ---- presentation
-	model.move = real_speed / RUN_SPEED * (1.6 if crouched else 1.1)
+	model.move = real_speed / ANIM_REF * (1.6 if crouched else 1.1)
 	model.phase += moved * (4.6 if crouched or real_speed < WALK_SPEED + 0.5 else 3.4)
 	model.crouch = 1.0 if crouched else 0.0
+	model.set("wall", wall_press)
 	model.aim = 1.0 if (aiming or _aim_hold > 0.0) else 0.0
 	(model as SenaRig).carrying = carried != null
 	model.animate(dt)
@@ -345,17 +418,19 @@ func _footstep() -> void:
 	match kind:
 		Level.N_GRATE:
 			snd = "step_metal"
-			r = 8.0 if running else (0.0 if crouched else 4.5)
+			r = 11.0 if running else (0.0 if crouched else 4.5)
 			vol = -5.0
 		Level.N_PUDDLE:
 			snd = "step_water"
-			r = 7.0 if running else (0.0 if crouched else 3.5)
+			r = 10.0 if running else (0.0 if crouched else 3.5)
 			vol = -6.0
 		_:
-			r = 5.0 if running else 0.0
+			r = 8.0 if running else 0.0
 	if crouched:
 		vol -= 9.0
-	elif not running:
+	elif running:
+		vol += 3.0
+	else:
 		vol -= 4.0
 	# left and right feet land a little differently
 	_foot = not _foot
@@ -394,7 +469,11 @@ func _find_prompt() -> void:
 		return
 	var it: Node = stage.nearest_interactable(self)
 	if it:
-		prompt = {"kind": "use", "node": it, "text": it.prompt_text(), "action": "interact", "hold": it.hold_time > 0.0}
+		# anything that is a hack (a held use) is on the hack button, like a dive
+		var held: bool = it.hold_time > 0.0
+		prompt = {"kind": "use", "node": it, "text": it.prompt_text(), "action": "hack" if held else "interact", "hold": held}
+	elif kit["dive"] and dive_target and energy >= DIVE_COST:
+		prompt = {"kind": "dive", "node": dive_target, "text": "PLUG IN", "action": "hack", "hold": true}
 
 
 func _interact() -> void:
@@ -439,18 +518,18 @@ func _update_holds(dt: float, control: bool) -> void:
 	var rate := 0.0
 	dive_target = null
 	if control:
-		if Input.is_action_pressed("interact") and prompt.get("kind", "") == "use" and prompt.get("hold", false):
+		if Input.is_action_pressed("hack") and prompt.get("kind", "") == "use" and prompt.get("hold", false):
 			kind = "hack"
-			rate = 1.0 / maxf(prompt["node"].hold_time, 0.05)
+			rate = 1.0 / PLUG_TIME
 		elif Input.is_action_pressed("hack") and kit["dive"]:
 			dive_target = stage.find_dive_target(self)
 			if dive_target and energy >= DIVE_COST:
 				kind = "dive"
-				rate = 1.0 / DIVE_TIME
+				rate = 1.0 / PLUG_TIME
 			elif Input.is_action_just_pressed("hack"):
 				Snd.play("deny", -8.0)
 		elif kit["dive"]:
-			# passive highlight of what a dive would hit
+			# passive highlight of what she could plug in to
 			dive_target = stage.find_dive_target(self)
 	if kind == "" or (hold_kind != "" and kind != hold_kind):
 		hold = 0.0
@@ -470,18 +549,16 @@ func _update_holds(dt: float, control: bool) -> void:
 	if hold >= 1.0:
 		hold = 0.0
 		_hold_done = true
+		# plugged in: every hack is the same directional breach from here
 		if kind == "hack":
-			prompt["node"].activate(self)
+			stage.begin_hack(prompt["node"])
 		else:
 			energy -= DIVE_COST
 			_regen_wait = 1.5
 			stage.stats["dives"] += 1
 			stage.spawn_dive_fx(pos, dive_target.pos)
 			Snd.play("dive", -3.0)
-			if dive_target is Civilian:
-				stage.begin_ghost(dive_target)
-			else:
-				dive_target.on_dive(self)
+			stage.begin_hack(dive_target)
 		hold_kind = ""
 		model.play("")
 
@@ -526,8 +603,12 @@ func _start_choke(g: Guard) -> void:
 	ang = (g.pos - pos).angle()
 	g.grab()
 	g.ang = ang
-	g.pos = pos + dir() * 0.55
-	model.pose = "hack"
+	g.pos = pos + dir() * CHOKE_GAP
+	# the hold is done standing, whatever stance she came in with
+	_choke_was_crouched = crouched
+	crouched = false
+	model.crouch = 0.0
+	model.pose = "choke"
 	Snd.play("cloth", -3.0, 0.8)
 	if camo:
 		set_camo(false)
@@ -545,6 +626,7 @@ func _tick_choke(dt: float, control: bool) -> void:
 	var let_go := control and Input.get_vector("move_left", "move_right", "move_up", "move_down").length() > 0.8 and _choke_t > 0.4
 	if choke >= 1.0:
 		choking = null
+		crouched = _choke_was_crouched
 		model.pose = ""
 		g.take_down(self, "choke")
 		stage.stats["takedowns"] += 1
@@ -552,6 +634,7 @@ func _tick_choke(dt: float, control: bool) -> void:
 		_act_cd = 0.7   # stray taps must not pick the body straight up
 	elif broke or let_go:
 		choking = null
+		crouched = _choke_was_crouched
 		model.pose = ""
 		if g.state != Guard.St.DOWN:
 			g.release()
@@ -563,6 +646,251 @@ func _tick_choke(dt: float, control: bool) -> void:
 	model.animate(dt)
 	sync()
 	update_material(dt)
+
+
+# ----------------------------------------------------------- time dilation --
+
+func time_scale() -> float:
+	if dash_mode:
+		return 0.08
+	if _dash_t >= 0.0 or not _dash_q.is_empty():
+		return 0.15
+	return 1.0
+
+
+func dash_max() -> int:
+	return mini(5, int(energy / DASH_COST))
+
+
+## Tap: one blink, onto a guard if one is ahead. Hold: time slows and every guard
+## the aim sweeps across is marked; let go and she goes through them in order.
+## Returns true while it owns the frame.
+func _tick_dash_input(dt: float) -> bool:
+	if Input.is_action_just_pressed("dash"):
+		_dash_hold = 0.0
+		dash_marks.clear()
+	if G.debug.has("dash") and stage.time > 1.0 and _dash_hold < 0.0 and stage.fired.find("dbg_dash") < 0:
+		stage.fired.append("dbg_dash")     # debug: chain through everyone in reach
+		for g in stage.guards:
+			if not g.is_down() and g.pos.distance_to(pos) < 30.0:
+				_dash_q.append({"g": g})
+		_tick_dash(dt)
+		return true
+	if _dash_hold < 0.0:
+		return false
+	var mv := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	var rs := Input.get_vector("aim_left", "aim_right", "aim_up", "aim_down")
+	dash_dir = _wanted_aim_dir(true)
+	if rs.length() < 0.35 and mv.length() > 0.4 and (G.pad or not G.mouse_active):
+		dash_dir = mv.normalized()
+	if Input.is_action_pressed("dash"):
+		_dash_hold += dt
+		if _dash_hold > 0.18 and not dash_mode:
+			dash_mode = true
+			wall_press = false
+			Snd.play("camo_on", -5.0, 1.6)
+		if not dash_mode:
+			return false
+		# marking: sweep the aim across them
+		vel = Vector2.ZERO
+		turn_toward(dash_dir.angle(), 18.0, dt)
+		if dash_marks.size() < dash_max():
+			for g in stage.guards:
+				if g.is_down() or dash_marks.has(g):
+					continue
+				var to: Vector2 = g.pos - pos
+				if to.length() < DASH_RANGE and absf(angle_difference(dash_dir.angle(), to.angle())) < deg_to_rad(9.0) and level.los(pos, g.pos):
+					dash_marks.append(g)
+					Snd.play("ui_move", -6.0, 1.0 + dash_marks.size() * 0.12)
+					G.rumble(0.2, 0.0, 0.05)
+					break
+		_dash_k = move_toward(_dash_k, 0.6, dt * 6.0)
+		_dash_present(dt)
+		return true
+	# released
+	_dash_hold = -1.0
+	if dash_mode:
+		dash_mode = false
+		for g in dash_marks:
+			_dash_q.append({"g": g})
+		dash_marks.clear()
+	if _dash_q.is_empty():
+		if energy < DASH_COST:
+			Snd.play("deny", -8.0)
+			return false
+		# a single blink: onto whoever is ahead, or just forward
+		var best: Guard = null
+		var best_a := deg_to_rad(28.0)
+		for g in stage.guards:
+			var to: Vector2 = g.pos - pos
+			var a := absf(angle_difference(dash_dir.angle(), to.angle()))
+			if not g.is_down() and to.length() < 9.0 and a < best_a and level.los(pos, g.pos):
+				best = g
+				best_a = a
+		if best:
+			_dash_q.append({"g": best})
+		else:
+			var d := DASH_DIST
+			while d > 0.6 and not level.walk_clear(pos, pos + dash_dir * d):
+				d -= 0.4
+			if d <= 0.6:
+				return false
+			_dash_q.append({"to": pos + dash_dir * d})
+	_tick_dash(dt)
+	return true
+
+
+func _tick_dash(dt: float) -> void:
+	_dash_k = 1.0
+	if _dash_t < 0.0:
+		_dash_gap -= dt
+		if _dash_gap > 0.0:
+			_dash_present(dt)
+			return
+		# next leg
+		var leg: Dictionary = {}
+		while not _dash_q.is_empty() and leg.is_empty():
+			var cand: Dictionary = _dash_q.pop_front()
+			var g: Guard = cand.get("g")
+			if g == null:
+				leg = cand
+			elif is_instance_valid(g) and not g.is_down() and energy >= DASH_COST and level.los(pos, g.pos):
+				# arrive behind him if there is room, otherwise on the near side
+				var to := g.pos - g.dir() * 0.75
+				if not level.walk_clear(g.pos, to):
+					to = g.pos - (g.pos - pos).normalized() * 0.75
+				leg = {"to": to, "g": g}
+		if leg.is_empty():
+			busy = 0.12
+			_dash_present(dt)
+			return
+		energy = maxf(energy - DASH_COST, 0.0)
+		_regen_wait = 1.5
+		_dash_from = pos
+		_dash_to = leg["to"]
+		_dash_g = leg.get("g")
+		_dash_len = clampf(_dash_from.distance_to(_dash_to) / DASH_SPEED, 0.06, 0.2)
+		_dash_t = 0.0
+		_ghost_cd = 0.0
+		ang = (_dash_to - _dash_from).angle()
+		rolling = false
+		crouched = false
+		wall_press = false
+		if camo:
+			set_camo(false)
+		Snd.play("camo_off", -3.0, 1.9)
+		stage.fx.tracer(_dash_from, _dash_to, Color(0.5, 0.9, 1.0, 0.9), 1.0)
+	_dash_t += dt
+	var k := clampf(_dash_t / _dash_len, 0.0, 1.0)
+	pos = _dash_from.lerp(_dash_to, k * k * (3.0 - 2.0 * k))
+	_ghost_cd -= dt
+	if _ghost_cd <= 0.0:
+		_ghost_cd = 0.022
+		_afterimage()
+	if k >= 1.0:
+		_dash_t = -1.0
+		_dash_gap = 0.13
+		vel = Vector2.ZERO
+		if _dash_g and is_instance_valid(_dash_g) and not _dash_g.is_down():
+			ang = (_dash_g.pos - pos).angle()
+			model.play("strike")
+			_dash_g.take_down(self, "strike")
+			stage.stats["takedowns"] += 1
+			stage.fx.ring(_dash_g.pos, 1.6, Color(0.5, 0.9, 1.0, 0.8))
+			level.add_dyn(Vector3(pos.x, 1.2, pos.y), Color(0.5, 0.85, 1.0), 6.0, 0.4)
+			stage.shake(0.25)
+			G.rumble(0.3, 0.7, 0.12)
+			Snd.play("hit", -4.0, 1.3)
+		_dash_g = null
+	_dash_present(dt)
+
+
+## A frozen copy of her, left hanging in the air where she was.
+func _afterimage() -> void:
+	var rig := model as SenaRig
+	if rig == null or rig.mesh == null:
+		return
+	var baked: ArrayMesh = rig.mesh.bake_mesh_from_current_skeleton_pose()
+	if baked == null:
+		return
+	var mi := MeshInstance3D.new()
+	mi.mesh = baked
+	stage.fx._add(mi, 0.55, "fade", Color(0.35, 0.8, 1.0, 0.55))
+	mi.global_transform = rig.mesh.global_transform
+
+
+func _dash_present(dt: float) -> void:
+	prompt = {}
+	dive_target = null
+	running = false
+	model.move = 0.0 if _dash_t < 0.0 else 1.0
+	model.crouch = 0.0
+	model.aim = 0.0
+	model.animate(dt)
+	mat.set_shader_parameter("dash", _dash_k)
+	mat.set_shader_parameter("camo", _camo_k)
+	sync()
+	update_material(dt)
+
+
+## Pushing into a wall for a moment puts her back to it; letting go, or pulling
+## away, steps her off again.
+func _tick_wall(dt: float, mv: Vector2, ok: bool) -> void:
+	if not ok or hold_kind != "" or G.debug.has("bot"):
+		wall_press = false
+		_wall_t = 0.0
+		return
+	if wall_press:
+		var wt2 := level.tile(pos + _wall_dir * 1.1)
+		var gone := level.ray(pos, _wall_dir, 1.0, Level.R_BULLET) > 0.8 or not (level.cls_at(wt2.x, wt2.y) in [Level.C_WALL, Level.C_LOW])
+		if mv.length() < 0.25 or mv.normalized().dot(_wall_dir) < -0.1:
+			_wall_off += dt
+		else:
+			_wall_off = 0.0
+		if gone or _wall_off > (0.45 if mv.length() < 0.25 else 0.08):
+			wall_press = false
+			_wall_t = 0.0
+		return
+	var found := Vector2.ZERO
+	if mv.length() > 0.5 and not running:
+		var d := mv.normalized()
+		for c in [Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT, Vector2.UP]:
+			if d.dot(c) > 0.8 and level.ray(pos, c, 1.0, Level.R_BULLET) < 0.62:
+				# only real walls and cover: never a door, a vent or glass she may want through
+				var wt := level.tile(pos + c * 1.1)
+				if level.cls_at(wt.x, wt.y) in [Level.C_WALL, Level.C_LOW]:
+					found = c
+	if found == Vector2.ZERO:
+		_wall_t = 0.0
+		return
+	_wall_t += dt
+	if _wall_t > 0.2:
+		wall_press = true
+		_wall_dir = found
+		_wall_off = 0.0
+		vel = Vector2.ZERO
+
+
+## The VR sandbox: nudge one tunable, or put them all back.
+static func tune_get(name: String) -> float:
+	var sc: Script = Player
+	return float(sc.get(name))
+
+
+static func tune(name: String, steps: int) -> void:
+	var sc: Script = Player
+	for row in TUNE:
+		if row[0] == name:
+			if not _tune_base.has(name):
+				_tune_base[name] = sc.get(name)
+			sc.set(name, clampf(snappedf(float(sc.get(name)) + steps * float(row[4]), 0.01), float(row[2]), float(row[3])))
+
+
+static func tune_reset() -> void:
+	var sc: Script = Player
+	for k in _tune_base:
+		sc.set(k, _tune_base[k])
+	_tune_base.clear()
 
 
 ## The closest wall within arm's reach: {"dir": unit vector, "at": point}.
@@ -605,6 +933,8 @@ func _start_roll() -> void:
 	_roll_dir = vel.normalized()
 	_roll_was_crouched = crouched
 	crouched = true            # low profile for sight lines while tumbling
+	wall_press = false
+	_roll_f = 0.0
 	ang = _roll_dir.angle()
 	hold = 0.0
 	hold_kind = ""
@@ -618,8 +948,11 @@ func _start_roll() -> void:
 
 func _tick_roll(dt: float) -> void:
 	_roll_t += dt
-	var k := _roll_t / ROLL_TIME
-	var spd := lerpf(ROLL_SPEED, RUN_SPEED * 0.8, k * k)
+	var k := minf(_roll_t / ROLL_TIME, 1.0)
+	# the ground she covers follows the clip's own root motion, so feet and floor agree
+	var f := SenaRig.roll_frac(k)
+	var spd := (f - _roll_f) * ROLL_DIST / maxf(dt, 0.0001)
+	_roll_f = f
 	vel = _roll_dir * spd
 	var before := pos
 	pos = level.move_circle(pos, vel * dt, radius, true)
@@ -633,11 +966,16 @@ func _tick_roll(dt: float) -> void:
 	if k >= 1.0:
 		rolling = false
 		crouched = _roll_was_crouched
-		_roll_cd = 0.35
+		_roll_cd = ROLL_COOLDOWN
 		model.roll_k = 0.0
 		model.pose = ""
-		vel = _roll_dir * RUN_SPEED * 0.8
-	elif moved < spd * dt * 0.2 and k > 0.15:
+		# still holding roll with the stick over: she comes up out of it sprinting
+		if Input.is_action_pressed("roll") and Input.get_vector("move_left", "move_right", "move_up", "move_down").length() > 0.3 and carried == null:
+			if crouched:
+				_toggle_crouch()
+			sprinting = not crouched
+		vel = _roll_dir * (CROUCH_SPEED if crouched else (SPRINT_SPEED * 0.8 if sprinting else RUN_SPEED * 0.8))
+	elif spd > 1.0 and moved < spd * dt * 0.2 and k > 0.15:
 		# hit a wall: stop short
 		_roll_t = ROLL_TIME
 	model.animate(dt)

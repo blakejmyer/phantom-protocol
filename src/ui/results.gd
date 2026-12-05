@@ -68,12 +68,12 @@ func _draw() -> void:
 	if tg == "alive":
 		_row(1, tname, "READ ALIVE  +800", G.C_TEAL)
 	elif tg == "dead":
-		_row(1, tname, "READ DEAD  -1500", G.C_RED)
+		_row(1, tname, "READ SEDATED  -1500", G.C_RED)
 	else:
 		_row(1, "TARGET", "-", G.C_DIM)
 	_row(2, "ALERTS", str(int(_r.get("alerts", 0))), G.C_TEXT if int(_r.get("alerts", 0)) == 0 else G.C_RED)
-	var kills := int(_r.get("kills", 0))
-	_row(3, "TAKEDOWNS / KILLS", "%d / %d" % [int(_r.get("takedowns", 0)), kills], G.C_TEXT if kills == 0 else G.C_AMBER)
+	var darted := int(_r.get("shot_down", 0))
+	_row(3, "TAKEDOWNS / DARTED", "%d / %d" % [int(_r.get("takedowns", 0)), darted], G.C_TEXT if darted == 0 else G.C_AMBER)
 	_row(4, "SHOTS FIRED", str(int(_r.get("shots", 0))))
 	_row(5, "DAMAGE TAKEN", str(int(_r.get("damage", 0.0))))
 	_row(6, "RETRIES", str(int(_r.get("deaths", 0))))

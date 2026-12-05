@@ -70,6 +70,9 @@ func update(delta: float) -> void:
 		on_back.call()
 
 
+var font_size := 16
+
+
 func draw(ci: CanvasItem, pos: Vector2, width: float, line_h := 18.0, max_rows := 12) -> void:
 	var y := pos.y
 	if title != "":
@@ -87,13 +90,13 @@ func draw(ci: CanvasItem, pos: Vector2, width: float, line_h := 18.0, max_rows :
 			col = G.C_AMBER
 			ci.draw_rect(Rect2(pos.x - 4, y, width + 8, line_h - 1), Color(G.C_LINE, 0.28))
 			var bx := pos.x - 10 + sin(t * 6.0) * 1.5
-			ci.draw_rect(Rect2(bx, y + 6, 4, 4), G.C_AMBER)
-		G.draw_text(ci, Vector2(pos.x, y), it["label"], col)
+			ci.draw_rect(Rect2(bx, y + line_h * 0.5 - 2.5, 3, 3), G.C_AMBER)
+		G.draw_text(ci, Vector2(pos.x, y), it["label"], col, 0, font_size)
 		if it["value"].is_valid():
 			var v: String = it["value"].call()
 			if i == sel and it["adjust"].is_valid():
 				v = "< " + v + " >"
-			G.draw_text(ci, Vector2(pos.x + width, y), v, col, 2)
+			G.draw_text(ci, Vector2(pos.x + width, y), v, col, 2, font_size)
 		y += line_h
 	if first > 0:
 		G.draw_text(ci, Vector2(pos.x + width * 0.5, pos.y + (24 if title != "" else 0) - 12), "^", G.C_DIM, 1)

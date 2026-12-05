@@ -9,15 +9,16 @@ const VERSION := "0.1.0"
 const STAGE_COUNT := 8
 
 # Palette shared by UI code.
-const C_BG := Color("0a1110")
-const C_PANEL := Color("0f1b19")
-const C_LINE := Color("4f837c")
-const C_TEXT := Color("f0eee0")
-const C_DIM := Color("9fb1a9")
-const C_TEAL := Color("6fd0c0")
-const C_AMBER := Color("f0a93c")
-const C_RED := Color("e2553f")
-const C_GREEN := Color("93cc7c")
+# Minimal technical readout: white on black, greys for rank, red only for danger.
+const C_BG := Color("000000")
+const C_PANEL := Color("000000")
+const C_LINE := Color("5c5c5c")
+const C_TEXT := Color("dcdcdc")
+const C_DIM := Color("8c8c8c")
+const C_TEAL := Color("f2f2f2")
+const C_AMBER := Color("ffffff")
+const C_RED := Color("ff4a3d")
+const C_GREEN := Color("c8c8c8")
 
 var main: Node = null
 var font: FontFile = null       # bitmap face, for signs in the 3D world
@@ -40,6 +41,8 @@ var settings := {
 	"vibration": true,
 	"difficulty": 1,      # 0 easy, 1 normal, 2 hard
 	"hints": true,
+	"zoom": 2,            # camera closeness in levels: index into ZOOMS
+	"tilt": 1,            # camera pitch in levels: index into TILTS
 	"aim_view": 0,        # 0 top-down, 1 over the shoulder while aiming
 	"binds": {},          # action -> {"key": keycode, "pad": button}
 }
@@ -60,6 +63,9 @@ var ambushed := {}          # stages whose pursuit has already been played this 
 var last_result := {}
 var play_intro := false     # the next hub opens with the opening crawl
 
+const ZOOMS := [1.0, 1.15, 1.3, 1.5, 1.75]
+const TILTS := [1.10, 0.92, 0.78]
+const TILT_NAMES := ["TOP-DOWN", "TILTED", "LOW"]
 const DIFF_NAMES := ["RECRUIT", "OPERATIVE", "PHANTOM"]
 
 
@@ -75,8 +81,8 @@ func _ready() -> void:
 	font.fixed_size_scale_mode = TextServer.FIXED_SIZE_SCALE_INTEGER_ONLY
 	# interface text: an outline face, rasterised at the window's resolution
 	var jp: FontFile = load("res://assets/fonts/DotGothic16-Regular.ttf")
-	ui_font = _face("res://assets/fonts/ChakraPetch-Medium.ttf", jp)
-	ui_bold = _face("res://assets/fonts/ChakraPetch-SemiBold.ttf", jp)
+	ui_font = _face("res://assets/fonts/IBMPlexMono-Regular.ttf", jp)
+	ui_bold = _face("res://assets/fonts/IBMPlexMono-Medium.ttf", jp)
 
 
 func _face(path: String, fallback: FontFile) -> FontVariation:
@@ -93,7 +99,7 @@ func _face(path: String, fallback: FontFile) -> FontVariation:
 ## Interface text is set a little smaller than its nominal size so the
 ## outline face keeps the line widths the layouts were built around.
 func _fs(size: int) -> int:
-	return int(round(size * 0.875))
+	return int(round(size * 0.72))
 
 
 func _parse_args() -> void:
@@ -112,12 +118,14 @@ func _parse_args() -> void:
 const ACTIONS := {
 	# name: [label, default key, default pad button (or -1)]
 	"interact": ["Interact / Takedown", KEY_E, JOY_BUTTON_A],
-	"crouch": ["Crouch / Roll (while running)", KEY_C, JOY_BUTTON_B],
+	"crouch": ["Crouch", KEY_C, JOY_BUTTON_RIGHT_STICK],
+	"roll": ["Roll / hold to sprint", KEY_V, JOY_BUTTON_B],
 	"knock": ["Knock on wall (lure)", KEY_Q, JOY_BUTTON_X],
 	"camo": ["Optical camo", KEY_SPACE, JOY_BUTTON_Y],
-	"hack": ["Remote dive (hack)", KEY_F, JOY_BUTTON_RIGHT_SHOULDER],
-	"heal": ["Repair gel", KEY_R, JOY_BUTTON_LEFT_SHOULDER],
-	"sneak": ["Walk (hold)", KEY_SHIFT, JOY_BUTTON_LEFT_STICK],
+	"hack": ["Plug in / hack", KEY_F, JOY_BUTTON_RIGHT_SHOULDER],
+	"heal": ["Repair gel", KEY_R, JOY_BUTTON_LEFT_STICK],
+	"dash": ["Time dash (hold to mark)", KEY_X, JOY_BUTTON_LEFT_SHOULDER],
+	"sneak": ["Walk (hold)", KEY_SHIFT, -1],
 	"pause": ["Pause", KEY_ESCAPE, JOY_BUTTON_START],
 	"intel": ["Objectives", KEY_TAB, JOY_BUTTON_BACK],
 }
@@ -168,7 +176,7 @@ func _setup_input() -> void:
 	_act("aim", [_mouse(MOUSE_BUTTON_RIGHT), _key(KEY_K), _axis(JOY_AXIS_TRIGGER_LEFT, 1.0)], 0.4)
 	_act("fire", [_mouse(MOUSE_BUTTON_LEFT), _key(KEY_J), _axis(JOY_AXIS_TRIGGER_RIGHT, 1.0)], 0.4)
 	for a in ACTIONS:
-		_act(a, [_key(ACTIONS[a][1]), _btn(ACTIONS[a][2])])
+		_act(a, [_key(ACTIONS[a][1])] + ([_btn(ACTIONS[a][2])] if int(ACTIONS[a][2]) >= 0 else []))
 	InputMap.action_add_event("crouch", _key(KEY_CTRL))
 	_act("menu_up", [_key(KEY_W), _key(KEY_UP), _axis(JOY_AXIS_LEFT_Y, -1.0), _btn(JOY_BUTTON_DPAD_UP)], 0.5)
 	_act("menu_down", [_key(KEY_S), _key(KEY_DOWN), _axis(JOY_AXIS_LEFT_Y, 1.0), _btn(JOY_BUTTON_DPAD_DOWN)], 0.5)
@@ -177,6 +185,12 @@ func _setup_input() -> void:
 	_act("menu_ok", [_key(KEY_ENTER), _key(KEY_KP_ENTER), _key(KEY_SPACE), _key(KEY_E), _btn(JOY_BUTTON_A)])
 	_act("menu_back", [_key(KEY_ESCAPE), _key(KEY_BACKSPACE), _btn(JOY_BUTTON_B)])
 	_act("menu_alt", [_key(KEY_TAB), _btn(JOY_BUTTON_Y)])
+	# VR sandbox: camera mode and the movement tuning panel
+	_act("sandbox", [_key(KEY_F1), _btn(JOY_BUTTON_BACK)])
+	_act("tune_prev", [_key(KEY_BRACKETLEFT), _btn(JOY_BUTTON_DPAD_UP)])
+	_act("tune_next", [_key(KEY_BRACKETRIGHT), _btn(JOY_BUTTON_DPAD_DOWN)])
+	_act("tune_dec", [_key(KEY_MINUS), _btn(JOY_BUTTON_DPAD_LEFT)])
+	_act("tune_inc", [_key(KEY_EQUAL), _btn(JOY_BUTTON_DPAD_RIGHT)])
 
 
 func _apply_binds() -> void:
@@ -187,7 +201,8 @@ func _apply_binds() -> void:
 		var b: Dictionary = binds[a]
 		var evs: Array = []
 		evs.append(_key(int(b.get("key", ACTIONS[a][1]))))
-		evs.append(_btn(int(b.get("pad", ACTIONS[a][2]))))
+		if int(b.get("pad", ACTIONS[a][2])) >= 0:
+			evs.append(_btn(int(b.get("pad", ACTIONS[a][2]))))
 		_act(a, evs)
 		if a == "crouch" and int(b.get("key", KEY_C)) == KEY_C:
 			InputMap.action_add_event("crouch", _key(KEY_CTRL))
@@ -280,6 +295,15 @@ func key_name(code: int) -> String:
 	return s
 
 
+## The D-pad as a direction, from any connected pad.
+func dpad() -> Vector2:
+	var v := Vector2.ZERO
+	for id in Input.get_connected_joypads():
+		v.x += float(Input.is_joy_button_pressed(id, JOY_BUTTON_DPAD_RIGHT)) - float(Input.is_joy_button_pressed(id, JOY_BUTTON_DPAD_LEFT))
+		v.y += float(Input.is_joy_button_pressed(id, JOY_BUTTON_DPAD_DOWN)) - float(Input.is_joy_button_pressed(id, JOY_BUTTON_DPAD_UP))
+	return v
+
+
 func rumble(weak: float, strong: float, time: float) -> void:
 	if settings["vibration"] and pad:
 		for id in Input.get_connected_joypads():
@@ -359,7 +383,7 @@ func to_title() -> void:
 
 
 func new_game(city: Node = null) -> void:
-	flow = {"stage": 1, "story": true}
+	flow = {"stage": 1, "story": true, "vr": true}
 	save["seen_intro"] = true
 	save_all()
 	play_intro = true
@@ -442,7 +466,7 @@ func draw_text(ci: CanvasItem, pos: Vector2, text: String, col := C_TEXT, align 
 		x -= w * 0.5
 	elif align == 2:
 		x -= w
-	var y := pos.y + 13.0 * (size / 16.0)
+	var y := pos.y + 12.0 * (size / 16.0)
 	# a soft dark edge keeps text readable over bright daytime scenes
 	ci.draw_string_outline(f, Vector2(x, y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, maxi(2, size / 8), Color(0.0, 0.01, 0.02, 0.55 * col.a))
 	ci.draw_string(f, Vector2(x, y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
@@ -463,6 +487,37 @@ func draw_panel(ci: CanvasItem, r: Rect2, col := C_PANEL, line := C_LINE, alpha 
 	ci.draw_rect(Rect2(p.x, p.y, 1, 3), C_TEXT)
 	ci.draw_rect(Rect2(e.x - 3, e.y - 1, 3, 1), C_TEXT)
 	ci.draw_rect(Rect2(e.x - 1, e.y - 3, 1, 3), C_TEXT)
+
+
+## A button cue: black, fully rounded, white key icon and white label with equal
+## gaps all round. `at` is the centre-top. `fill` 0..1 shows a hold filling up.
+var _pill_box: StyleBoxFlat = null
+func draw_pill(ci: CanvasItem, at: Vector2, key: String, label: String, fill := -1.0, size := 14) -> Rect2:
+	if _pill_box == null:
+		_pill_box = StyleBoxFlat.new()
+		_pill_box.anti_aliasing = true
+	var pad := 5.0
+	var h := 16.0
+	var kw := maxf(text_w(key, size) + 6.0, h - 6.0)
+	var w := pad + kw + pad + text_w(label, size) + pad + 2.0
+	var r := Rect2(roundf(at.x - w * 0.5), roundf(at.y), w, h)
+	_pill_box.bg_color = Color(0, 0, 0, 0.92)
+	_pill_box.set_corner_radius_all(int(h * 0.5))
+	_pill_box.set_border_width_all(0)
+	ci.draw_style_box(_pill_box, r)
+	if fill >= 0.0:
+		_pill_box.bg_color = Color(1, 1, 1, 0.28)
+		ci.draw_style_box(_pill_box, Rect2(r.position, Vector2(maxf(h, w * clampf(fill, 0.0, 1.0)), h)))
+	# the key sits in its own white-outlined capsule
+	var kr := Rect2(r.position.x + pad, r.position.y + 3.0, kw, h - 6.0)
+	_pill_box.bg_color = Color(0, 0, 0, 0)
+	_pill_box.set_corner_radius_all(int(kr.size.y * 0.5))
+	_pill_box.set_border_width_all(1)
+	_pill_box.border_color = Color.WHITE
+	ci.draw_style_box(_pill_box, kr)
+	draw_text(ci, Vector2(kr.position.x + kw * 0.5, r.position.y + 2.0), key, Color.WHITE, 1, size - 2)
+	draw_text(ci, Vector2(kr.end.x + pad, r.position.y + 1.0), label, Color.WHITE, 0, size)
+	return r
 
 
 ## Word-wrap text to a pixel width. Returns lines.

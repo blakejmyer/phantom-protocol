@@ -25,7 +25,7 @@ var boss_name := ""
 var _strike_cd := 0.0
 var temp := false
 var found := false
-var dead := false          # killed (knife, bullets) rather than knocked out
+var dead := false          # never set now: darts and chokes both only put him to sleep
 var hidden := false        # stowed in a locker
 var carried := false
 var held := false          # in a choke hold
@@ -687,7 +687,7 @@ func take_down(_by: Player, how := "choke") -> void:
 	_down_delay = 0.16
 	sees = false
 	aware = 0.0
-	dead = false   # takedowns never kill; only bullets do
+	dead = false   # nothing she does kills
 	_wake_t = [75.0, 55.0, 40.0][G.difficulty()]
 	if how == "shock":
 		_zap_t = 1.2
@@ -713,8 +713,9 @@ func on_shot(dmg: int, from: Vector2) -> void:
 	hp -= d
 	Snd.play_at("hit", pos, 26.0, -3.0)
 	if hp <= 0:
-		dead = true
-		stage.stats["kills"] += 1
+		# tranquilizer rounds: he is asleep, the same as a choke, and will come round
+		dead = false
+		_wake_t = [75.0, 55.0, 40.0][G.difficulty()]
 		_go_down()
 		stage.stats["shot_down"] += 1
 	else:

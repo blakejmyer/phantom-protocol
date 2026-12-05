@@ -119,6 +119,7 @@ P = m.pt
 P("start", 3, 34)
 P("alley_mouth", 15, 26)
 P("first_cross", 7, 34)
+P("drop", 20, 38)
 P("alley_in", 16, 23)
 P("port", 18, 17)
 P("port_stand", 16, 17)
@@ -147,11 +148,12 @@ LANES = [
     [[47, 27], [56, 27], [54, 25], [47, 25]],                                 # east market block
 ]
 COUNTS = [9, 7, 6, 6, 8, 7, 5, 4]
+CROWD = 10      # the streets are packed: she hides in the press of people
 n = 0
 for li, lane in enumerate(LANES):
-    for k in range(COUNTS[li]):
+    for k in range(COUNTS[li] * CROWD):
         kind = "child" if (n % 8 == 4) else "walker"
-        civs.append({"route": lane, "from": k, "kind": kind})
+        civs.append({"route": lane, "from": k, "kind": kind, "off": round((k * 0.381966) % 1.0, 2)})
         n += 1
 # someone behind most tables
 for k, (x, y, _c) in enumerate(STALLS):
@@ -169,7 +171,7 @@ civs += [
     {"at": [41, 27], "kind": "idle", "look": "civ_worker", "dir": 0},           # driver unloading
     {"route": [[12, 4], [20, 4], [20, 6], [12, 6]], "kind": "walker", "look": "civ_suit", "speed": 1.1},
     {"at": [17, 3], "kind": "idle", "look": "civ_office", "dir": -90},
-    {"at": [41, 3], "kind": "mark", "id": "ceo", "look": "ceo", "dir": 90, "objective": "ghost"},
+    {"at": [41, 3], "kind": "mark", "id": "ceo", "look": "ceo", "dir": 90, "sit": True, "objective": "ghost"},
 ]
 
 data = {
@@ -177,12 +179,12 @@ data = {
     "id": 1,
     "code": "OPEN AIR",
     "place": "KABUTO WARD - HOSHIKAWA CONTINUITY",
-    "time": "12:40",
+    "time": "19:40",
     "theme": "tokyo_day",
     "music": "infil_a",
     "ambience": {"city": 0.9},
     "par": 480.0,
-    "kit": {"gun": True, "camo": False, "dive": False, "blind": False, "ammo": 6, "gel": 1},   # the rest comes online as the new body is calibrated
+    "kit": {"gun": True, "camo": True, "dive": True, "blind": False, "ammo": 6, "gel": 1},   # calibrated in the VR run before the job
     "start": "start", "start_dir": 0,
     "public": [[1, 29, 56, 38], [1, 25, 12, 28], [46, 25, 56, 28]],
     "dropoff": {"at": [5, 33], "dir": 180},
@@ -248,6 +250,12 @@ data = {
     ],
     "reinforce": {"at": [[29, 23], [39, 16]], "waves": 1},
     "lights": [
+        # night market: warm pools under the stalls, cool light at the crossings
+        [[8, 36], "warm", 7.0, 0.55], [[20, 36], "warm", 7.0, 0.55], [[33, 36], "warm", 7.0, 0.55], [[46, 36], "warm", 7.0, 0.55],
+        [[14, 38], "warm", 6.0, 0.45], [[40, 38], "warm", 6.0, 0.45],
+        [[6, 31], "cool", 8.0, 0.5], [[28, 31], "cool", 9.0, 0.5], [[45, 31], "cool", 8.0, 0.35],
+        [[6, 27], "warm", 7.0, 0.5], [[51, 27], "warm", 7.0, 0.5], [[16, 24], "cool", 7.0, 0.4],
+        [[3, 34], "warm", 6.0, 0.45],
         [[29, 21], "warm", 9.0, 0.5],
         [[29, 15], "cool", 8.0, 0.4],
         [[39, 4], "warm", 8.0, 0.5],
@@ -279,12 +287,12 @@ data = {
     "events": [
         # the mission doubles as the calibration run for her new body: one system at a time
         {"on": "start", "do": [["radio", "s1_start"], ["hint", "move"]]},
-        {"on": "obj:walk", "do": [["radio", "s1_cross"], ["hint", "street"]]},
+        {"on": "obj:walk", "do": [["radio", "s1_drop"], ["hint", "street"]]},
         {"on": "obj:plaza", "do": [["radio", "s1_alley"], ["hint", "cones"], ["checkpoint"]]},
         {"on": "near:alley_in:3.5", "do": [["radio", "s1_hands"], ["hint", "takedown"]]},
         {"on": "guard_down", "do": [["radio", "s1_carry"], ["hint", "carry"]]},
         {"on": "near:port_stand:3", "do": [["give", "dive"], ["radio", "s1_dive"], ["hint", "dive"]]},
-        {"on": "obj:door", "do": [["give", "camo"], ["hint", "camo"], ["checkpoint"]]},
+        {"on": "obj:door", "do": [["checkpoint"]]},
         {"on": "near:lift_stand:5", "do": [["radio", "s1_gun"], ["hint", "gun"]]},
         {"on": "near:glass:6", "do": [["radio", "s1_glass"], ["hint", "ghost"]]},
         {"on": "obj:ghost", "do": [["link", "s1_ghost"], ["give", "blind"], ["unlock", "terrace"], ["tense", 30.0], ["radio", "s1_out"],

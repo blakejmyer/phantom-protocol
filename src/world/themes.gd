@@ -30,23 +30,24 @@ const DATA := {
 		"tall2": [["bru_lo_wall", "bru_lo_shutter", "bru_lo_shop"], ["bru_grid", "bru_ribbon", "bru_loggia", "bru_wall", "bru_ribbon", "bru_slit"], "roof_conc"], "tall2_h": 7.0,
 		"storey": 2.5, "tall_vary": true, "street_dress": true,
 		"low": ["crate", "crate_top"], "low2": ["crate_metal", "crate_metal_top"],
-		"ambient": Color(0.63, 0.65, 0.66), "sun": Color(0.48, 0.46, 0.42),
-		"fog": Color("a3aaad"), "fog_near": 26.0, "fog_far": 60.0,
-		"rain": 0.0, "wet": 0.0, "bg": Color("a3aaad"), "outdoor": true,
+		# after dark now: blue-violet dusk, the market lit by its own lamps
+		"ambient": Color(0.47, 0.47, 0.56), "sun": Color(0.33, 0.31, 0.38),
+		"fog": Color("32323f"), "fog_near": 22.0, "fog_far": 50.0,
+		"rain": 0.0, "wet": 0.0, "bg": Color("262631"), "outdoor": true,
 		"guard": "corp",
 	},
 	# VR training space: bare panels and grid light, nothing dressed.
 	"vr": {
-		"f1": "metal_floor", "f2": "marble_dark", "f3": "concrete", "f4": "carpet",
-		"w1": ["wall_server", "up_conc", "roof_b"],
-		"w2": ["wall_metal", "up_metal", "roof"],
-		"w3": ["wall_glass", "up_glass", "roof"],
-		"tall": ["wall_metal", "up_metal", "roof"], "tall_h": 5.0,
-		"tall2": ["wall_server", "up_conc", "roof_b"], "tall2_h": 4.0,
-		"low": ["crate_metal", "crate_metal_top"], "low2": ["crate", "crate_top"],
-		"ambient": Color(0.30, 0.40, 0.42), "sun": Color(0.0, 0.0, 0.0),
-		"fog": Color("061012"), "fog_near": 24.0, "fog_far": 50.0,
-		"rain": 0.0, "wet": 0.0, "bg": Color("030708"),
+		"f1": "vr_floor", "f2": "vr_floor", "f3": "vr_floor", "f4": "vr_floor",
+		"w1": ["vr_wall", "vr_wall", "vr_top"],
+		"w2": ["vr_block", "vr_block", "vr_block_top"],
+		"w3": ["vr_wall", "vr_wall", "vr_top"],
+		"tall": ["vr_wall", "vr_wall", "vr_top"], "tall_h": 5.0,
+		"tall2": ["vr_wall", "vr_wall", "vr_top"], "tall2_h": 4.0,
+		"low": ["vr_cover", "vr_cover_top"], "low2": ["vr_cover", "vr_cover_top"],
+		"ambient": Color(0.62, 0.68, 0.74), "sun": Color(0.0, 0.0, 0.0),
+		"fog": Color("02060a"), "fog_near": 30.0, "fog_far": 70.0,
+		"rain": 0.0, "wet": 0.0, "bg": Color("010305"),
 		"guard": "lab",
 	},
 	"tower": {
@@ -152,6 +153,7 @@ const LIGHT_COLORS := {
 	"red": Color(1.0, 0.25, 0.18),
 	"blue": Color(0.40, 0.56, 1.0),
 	"amber": Color(1.0, 0.70, 0.25),
+	"violet": Color(0.62, 0.50, 1.0),
 }
 
 

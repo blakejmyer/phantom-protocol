@@ -135,6 +135,6 @@ data = {
 
 m.emit(3, """
 Stage 3 - PIER NINE. A container terminal on the bay, rain and floodlights.
-Introduces: remote dive, searchlights, drones, the heavy trooper.
+Introduces: the dive on machines, searchlights, drones, the heavy trooper.
 Compact cut: the container yard and the quay are the two lanes to the office;\nthe short warehouse and its vent are a third way along the north wall.
 """, data)

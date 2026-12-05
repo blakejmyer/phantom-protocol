@@ -11,7 +11,8 @@ uniform float fog_near = 20.0;
 uniform float fog_far = 46.0;
 uniform float flash = 0.0;
 uniform float camo = 0.0;     // 0 visible .. 1 cloaked
-uniform float shimmer = 0.0;  // iridescent burst while the cloak engages
+uniform float shimmer = 0.0;
+uniform float dash = 0.0;     // time-dilation dash: pixelled neon blue  // iridescent burst while the cloak engages
 uniform float fade = 1.0;
 uniform float wobble_scale = 1.0;  // 0 for far scenery, where vertex snap reads as flicker     // screen-door opacity
 
@@ -61,6 +62,12 @@ void fragment() {
 		vec3 ghost = mix(vec3(0.25, 0.55, 0.52), ir, 0.35 + 0.65 * shimmer) * (0.5 + 0.5 * line + shimmer);
 		c = mix(c, ghost, camo);
 		vis *= mix(1.0, 0.10 + 0.34 * v_rim * v_rim + 0.75 * shimmer, camo);
+	}
+	if (dash > 0.0) {
+		float cell = mod(floor(FRAGCOORD.x * 0.5) + floor(FRAGCOORD.y * 0.5), 2.0);
+		float scan = step(0.5, fract(v_wpos.y * 9.0 - TIME * 7.0));
+		c = mix(c, vec3(0.42, 0.86, 1.0) * (0.8 + 0.5 * scan), dash);
+		vis *= mix(1.0, 0.5 + 0.5 * cell, dash * 0.85);
 	}
 	if (b > vis) {
 		discard;

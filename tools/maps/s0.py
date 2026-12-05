@@ -5,102 +5,123 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from build import Stage  # noqa: E402
 
-m = Stage(40, 26)
-m.rect(0, 0, 39, 25, "#")
-m.rect(1, 1, 38, 24, ".")
-# bay walls: four test bays around a central floor
-m.rect(13, 1, 13, 9, "W")
-m.rect(26, 1, 26, 9, "W")
-m.rect(13, 16, 13, 24, "W")
-m.rect(26, 16, 26, 24, "W")
-m.cells([(13, 5), (26, 5), (13, 20), (26, 20)], "D")
-m.rect(1, 12, 6, 13, ",")
-# cover blocks
-m.cells([(17, 11), (18, 11), (21, 14), (22, 14)], "=")
-m.cells([(5, 4), (6, 4), (8, 7)], "=")
-m.cells([(31, 4), (32, 4), (34, 7)], "x")
-m.rect(18, 19, 21, 19, "G")
-m.set(36, 21, "L")
-m.rect(36, 16, 38, 20, "W")
-m.rect(37, 22, 38, 24, ":")
-m.rect(36, 22, 36, 24, "W")
-m.set(36, 23, "L")
+m = Stage(53, 29)
+m.rect(0, 0, 52, 28, "#")
+# the dash hall, south of the first rooms: open floor and people to go through
+m.rect(1, 17, 20, 27, ".")
+m.set(5, 16, "D")
+m.cells([(7, 21), (13, 24), (14, 24), (17, 20)], "=")
+# five rooms in a row, each one adding a system
+for x0, x1 in ((1, 9), (11, 20), (22, 30), (32, 41), (43, 51)):
+    m.rect(x0, 1, x1, 15, ".")
+for x in (10, 21, 42):
+    m.set(x, 8, "D")
+m.set(31, 8, "L")
+
+# room 1: movement. Blocks to run round, roll past and crouch behind.
+m.cells([(4, 4), (4, 5), (6, 11), (7, 11)], "=")
+m.rect(3, 13, 7, 13, "W")
+# room 2: close quarters. A screen wall to press against and knock on.
+m.rect(14, 5, 14, 11, "W")
+m.set(14, 8, ".")
+m.cells([(17, 4), (18, 12)], "=")
+# room 3: devices. A camera over the locked door, cover to dive from.
+m.cells([(25, 6), (25, 7), (25, 9), (25, 10)], "=")
+m.rect(27, 2, 27, 4, "W")
+m.rect(27, 12, 27, 14, "W")
+# room 4: the mark at his desk behind a screen, one guard walking the south half
+m.rect(34, 9, 39, 9, "W")
+m.cells([(33, 12), (37, 13)], "=")
+# room 5: the way out, watched
+m.cells([(46, 6), (46, 7), (46, 9), (46, 10)], "=")
 
 P = m.pt
-P("start", 3, 12)
-P("exit", 19, 12)
-P("vdoor", 36, 23)
-P("vport", 36, 22)
+P("start", 3, 8)
+P("first", 8, 8)
+P("screen", 13, 7)
+P("port", 29, 0)
+P("port_stand", 29, 1)
+P("vdoor", 31, 8)
+P("mark", 40, 4)
+P("mark_stand", 37, 4)
+P("exit", 50, 8)
+P("dash_in", 5, 18)
 
 data = {
-    "target": {"id": "dummy", "name": "Training dummy", "role": "Practice target"},
+    "target": {"id": "dummy", "name": "Calibration construct", "role": "A stand-in with nothing in its head but test patterns"},
     "id": 0,
     "code": "VR TRAINING",
-    "place": "OFFICE SEVEN - SIMULATION DECK",
+    "place": "SECTION VAN - SIMULATION LINK",
     "time": "--:--",
     "theme": "vr",
     "music": "briefing",
-    "ambience": {"room": 0.6},
+    "ambience": {"room": 0.5},
     "par": 9999.0,
-    "kit": {"gun": True, "camo": True, "dive": True, "blind": True, "ammo": 30, "gel": 3},
+    "kit": {"gun": True, "camo": False, "dive": True, "blind": True, "dash": True, "ammo": 30, "gel": 3},
     "start": "start", "start_dir": 0,
     "guards": [
-        # bay 1 (north-west): one patrol, for chokes, shocks and the knife
-        {"route": [[3, 3], [11, 3], [11, 8], [3, 8]], "pause": 1.5},
-        {"route": [[8, 5]], "dir": 90, "scan": [90, 0, 180]},
-        # bay 2 (north): a pair, for carrying and hiding bodies
-        {"route": [[15, 3], [24, 3]], "pause": 2.0},
-        {"route": [[24, 8], [15, 8]], "pause": 2.0},
-        # bay 3 (north-east): a heavy and a seeker
-        {"route": [[29, 3], [36, 8]], "pause": 2.0, "type": "heavy"},
-        {"route": [[36, 3], [29, 8]], "pause": 2.0, "type": "seeker"},
+        {"route": [[17, 8]], "dir": 0, "scan": [0, 20, 0, -20]},
+        {"route": [[34, 12], [40, 12]], "pause": 2.5},
+        {"route": [[48, 8]], "dir": 180, "scan": [180, 150, 180, 210]},
+        # dash hall: five to chain through. They get back up after a while.
+        {"route": [[4, 23]], "dir": 90, "scan": [90, 60, 120]},
+        {"route": [[9, 26]], "dir": 0, "scan": [0, 40, -40]},
+        {"route": [[11, 20]], "dir": 90, "scan": [90, 130, 50]},
+        {"route": [[16, 25]], "dir": 180, "scan": [180, 140, 220]},
+        {"route": [[19, 21]], "dir": 180, "scan": [180, 210, 150]},
     ],
     "cameras": [
-        {"at": [19, 25], "dir": -90, "sweep": 40, "range": 7.0, "phase": 0.0},
-    ],
-    "turrets": [
-        {"at": [32, 25], "dir": -90, "sweep": 35, "range": 7.0},
+        {"at": [31, 5], "dir": 180, "sweep": 30, "range": 6.0, "phase": 0.0},
     ],
     "ports": [
-        {"at": "vport", "id": "vdoor", "do": [["unlock", "vdoor"]]},
+        {"at": "port", "id": "vdoor", "objective": "door", "do": [["unlock", "vdoor"], ["radio", "vr_door"]]},
     ],
     "lockers": [
-        {"at": [3, 0]}, {"at": [9, 0]}, {"at": [17, 0]}, {"at": [22, 0]}, {"at": [0, 18]}, {"at": [39, 12]},
+        {"at": [16, 0]}, {"at": [19, 16]},
     ],
     "civilians": [
-        {"route": [[3, 18], [11, 18], [11, 23], [3, 23]], "kind": "walker"},
-        {"route": [[11, 23], [3, 23], [3, 18], [11, 18]], "kind": "walker", "from": 1},
-        {"route": [[4, 19], [10, 19], [10, 23], [4, 23]], "kind": "walker", "from": 2},
-        {"route": [[10, 23], [4, 23], [4, 19], [10, 19]], "kind": "child", "from": 3},
-        {"at": [7, 17], "kind": "vendor", "dir": 90},
-        {"at": [7, 21], "kind": "mark", "id": "dummy", "look": "ceo", "dir": -90},
+        {"at": "mark", "kind": "mark", "id": "dummy", "look": "ceo", "dir": 180, "sit": True, "objective": "ghost"},
     ],
     "pickups": [
-        {"at": [16, 13], "kind": "ammo"}, {"at": [23, 12], "kind": "ammo"}, {"at": [2, 14], "kind": "gel"},
+        {"at": [24, 3], "kind": "ammo"}, {"at": [2, 14], "kind": "gel"},
     ],
     "objectives": [
-        {"id": "exit", "text": "Free practice. Step on the centre pad to leave", "at": "exit", "kind": "exit", "r": 0.9},
+        {"id": "move", "text": "Move to the first door. Try a roll and a crouch on the way", "at": "first", "kind": "reach", "r": 1.6},
+        {"id": "cqc", "text": "Put the sentry to sleep from behind", "at": [17, 8], "kind": "flag"},
+        {"id": "door", "text": "Walk up to the lock and plug in", "at": "port_stand", "kind": "flag", "dive": "port"},
+        {"id": "ghost", "text": "Ghost-hack the construct at the desk without being seen", "at": "mark_stand", "kind": "flag", "dive": "mark"},
+        {"id": "exit", "text": "Optical camo is yours. Walk past the last sentry to the pad", "at": "exit", "kind": "exit", "r": 1.0},
     ],
     "lights": [
-        [[7, 5], "teal", 10.0, 0.6], [[19, 5], "teal", 10.0, 0.6], [[32, 5], "teal", 10.0, 0.6],
-        [[7, 20], "cool", 10.0, 0.6], [[19, 21], "cool", 10.0, 0.6], [[32, 20], "cool", 10.0, 0.6],
-        [[19, 12], "white", 12.0, 0.6],
+        [[5, 8], "cool", 12.0, 0.7], [[16, 8], "cool", 12.0, 0.7], [[26, 8], "cool", 12.0, 0.7],
+        [[6, 22], "cool", 12.0, 0.7], [[15, 22], "cool", 12.0, 0.7],
+        [[37, 5], "cool", 12.0, 0.7], [[37, 12], "cool", 10.0, 0.5], [[47, 8], "cool", 12.0, 0.7],
     ],
     "props": [
         ["exit", "exit"],
-        [[7, 0], "sign", "CQC", "teal"],
-        [[19, 0], "sign", "BODIES", "teal"],
-        [[32, 0], "sign", "ARMOUR", "amber"],
-        [[7, 25], "sign", "CROWD", "green"],
-        [[23, 25], "sign", "DEVICES", "blue"],
+        [[5, 0], "sign", "MOVE", "blue"],
+        [[16, 0], "sign", "CQC", "blue"],
+        [[26, 0], "sign", "DIVE", "blue"],
+        [[37, 0], "sign", "GHOST", "blue"],
+        [[47, 0], "sign", "CAMO", "blue"],
+        [[7, 16], "sign", "DASH", "blue"],
     ],
     "events": [
-        {"on": "start", "do": [["banner", "VR TRAINING"], ["hint", "vr"]]},
+        {"on": "start", "do": [["radio", "vr_start"], ["hint", "vr_move"]]},
+        {"on": "near:dash_in:2.5", "do": [["radio", "vr_dash"], ["hint", "vr_dash"]]},
+        {"on": "obj:move", "do": [["radio", "vr_cqc"], ["hint", "vr_wall"]]},
+        {"on": "near:screen:2.5", "do": [["hint", "takedown"]]},
+        {"on": "guard_down", "do": [["flag", "cqc"], ["radio", "vr_body"], ["hint", "carry"]]},
+        {"on": "near:port_stand:5", "do": [["radio", "vr_dive"], ["hint", "dive"]]},
+        {"on": "obj:door", "do": [["hint", "gun"]]},
+        {"on": "near:mark_stand:6", "do": [["radio", "vr_ghost"], ["hint", "ghost"]]},
+        {"on": "obj:ghost", "do": [["give", "camo"], ["radio", "vr_camo"], ["hint", "camo"]]},
     ],
 }
 
 m.emit(0, """
-Stage 0 - VR TRAINING. A bare test deck reached from the title menu.
-Bays: CQC (choke, shock, knife), bodies and lockers, armoured units,
-a small crowd with a hackable mark, and devices. Nothing here is scored.
+Stage 0 - VR TRAINING. The body calibration Sena runs from the van before
+her first job, and the VR deck on the title menu. Five rooms, one system
+each: movement, close quarters, the dive, the ghost-hack, and the
+optical camo she earns at the end. Nothing here is scored.
 """, data)
