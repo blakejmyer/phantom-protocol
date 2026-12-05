@@ -734,14 +734,15 @@ def pixel_face(im, c8, skin, skin_sh, hair_sh):
         put(i, 5, skin_sh)                         # shade under the fringe
         put(i, 6, skin_sh if i % 3 else skin)
     for sx, e0 in ((-1, 11), (1, 18)):
-        # brow, then the eye as a dark notch with one grey texel of iris
+        # brow, then the eye: three texels under it
         for i in range(e0, e0 + 3):
             put(i, 9, deep)
             put(i, 10, ink)
             put(i, 11, skin_sh)
-        put(e0 + 1, 10, (0.36, 0.42, 0.52))
+        # pupil in the middle, iris either side, so she looks straight ahead
+        put(e0, 10, (0.38, 0.46, 0.58))
+        put(e0 + 2, 10, (0.38, 0.46, 0.58))
         put(e0 + (2 if sx < 0 else 0), 9, skin_sh)
-        put(e0 + (0 if sx < 0 else 2), 10, (0.30, 0.25, 0.27))
     # nose: a lit bridge with shade down one side and under the tip
     for j in (10, 11, 12, 13):
         put(15, j, hi)
