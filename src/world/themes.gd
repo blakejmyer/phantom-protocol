@@ -16,15 +16,18 @@ const DATA := {
 		"rain": 1.0, "wet": 1.0, "bg": Color("070d0e"),
 		"guard": "patrol",
 	},
-	# Daytime Tokyo: flat white haze, concrete and glass, no rain. Colour comes
-	# from awnings, signage and people, not from the light.
+	# Daytime Tokyo at street level: flat white haze and no rain. The buildings
+	# are old tenements at true scale (a storey is 2.5 m, three or four storeys),
+	# never towers. Colour comes from signs, awnings and people, not the light.
+	# A wall entry may list several textures; storeys and bays pick among them.
 	"tokyo_day": {
 		"f1": "concrete", "f2": "sidewalk", "f3": "marble", "f4": "carpet",
 		"w1": ["wall_conc", "up_conc", "roof"],
 		"w2": ["wall_brick", "up_window_dark", "roof_b"],
 		"w3": ["wall_office", "up_office", "roof"],
-		"tall": ["wall_glass", "tower_win_b", "roof"], "tall_h": 11.0,
-		"tall2": ["wall_conc_b", "tower_win", "roof_b"], "tall2_h": 7.0,
+		"tall": [["ten_lo_a", "ten_lo_b", "shutter", "ten_lo_b"], ["ten_up_a", "ten_up_b", "ten_up_d", "ten_up_c", "ten_up_a", "ten_up_d"], "roof"], "tall_h": 9.5,
+		"tall2": [["ten_lo_b", "shutter", "ten_lo_b"], ["ten_up_d", "ten_up_b", "ten_up_c", "ten_up_a"], "roof"], "tall2_h": 7.0,
+		"storey": 2.5, "tall_vary": true, "street_dress": true,
 		"low": ["crate", "crate_top"], "low2": ["crate_metal", "crate_metal_top"],
 		"ambient": Color(0.64, 0.68, 0.66), "sun": Color(0.50, 0.47, 0.40),
 		"fog": Color("93a5a0"), "fog_near": 26.0, "fog_far": 60.0,

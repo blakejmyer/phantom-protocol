@@ -236,6 +236,52 @@ static func _window(x: int, y: int, w: int, h: int, lit: bool, warm := false) ->
 	_vline(x + w / 2, K_BLACK, 0.8, y, y + h)
 
 
+const T_CREAM := Color("a59d87")
+const T_CREAM_D := Color("7b7465")
+const T_MAUVE := Color("77656a")
+const T_MAUVE_D := Color("51444a")
+const T_BROWN := Color("6a5446")
+
+
+## A person-sized window: dark glass, pale frame, one mullion.
+static func _ten_window(x: int, y: int, w: int, h: int, lit: bool) -> void:
+	_rect(x, y, w, h, K_BONE.darkened(0.2))
+	_rect(x + 1, y + 1, w - 2, h - 2, K_BLACK)
+	_rect(x + 1, y + 1, w - 2, h - 2, Color("9aa68a") if lit else K_TEAL_D, 0.1)
+	_vline(x + w / 2, K_BONE.darkened(0.3), 1.0, y, y + h)
+	_hline(y + h / 3, K_BONE.darkened(0.3), 1.0, x, x + w)
+	if not lit:
+		_mix(x + 2, y + 2, K_TEAL_L, 0.4)
+		_mix(x + 3, y + 3, K_TEAL_L, 0.25)
+	_hline(y + h, K_SHADOW, 0.5, x, x + w)
+
+
+static func _ten_ac(x: int, y: int) -> void:
+	_rect(x, y, 9, 6, K_BONE.darkened(0.22), 0.05)
+	_frame(x, y, 9, 6, K_SHADOW)
+	_rect(x + 5, y + 1, 3, 4, K_STEEL_D)
+	_hline(y + 2, K_SHADOW, 0.5, x + 1, x + 4)
+	_hline(y + 4, K_SHADOW, 0.5, x + 1, x + 4)
+	for j in 5:
+		_mix(x + 3, y + 6 + j, K_RUST_D, 0.5 - j * 0.08)
+
+
+## One invented character: a few bars and a box inside a square.
+static func _glyph(x: int, y: int, sz: int, c: Color) -> void:
+	var e := sz - 1
+	for k in _rng.randi_range(2, 3):
+		var yy := y + _rng.randi_range(0, e)
+		_hline(yy, c, 1.0, x + _rng.randi_range(0, 1), x + sz - _rng.randi_range(0, 1))
+	for k in _rng.randi_range(1, 2):
+		var xx := x + _rng.randi_range(0, e)
+		_vline(xx, c, 1.0, y + _rng.randi_range(0, 2), y + sz)
+	if _rng.randf() < 0.5:
+		_frame(x + _rng.randi_range(0, 2), y + _rng.randi_range(0, 2), sz / 2 + 1, sz / 2 + 1, c)
+	else:
+		_px(x + e, y + e, c)
+		_px(x, y + e, c)
+
+
 # The atlas ----------------------------------------------------------------
 
 static func _paint_all() -> void:
@@ -1214,6 +1260,155 @@ static func _paint_all() -> void:
 	_rect(13, 13, 6, 6, Color("d8ffe6"))
 	_emit(0, 0, CELL, CELL, 0.25)
 	_end("core")
+
+	# ---- daytime tenements: one storey to a cell, so a window is the size of
+	# a person. Weathered cream and mauve concrete, caged balconies, tin
+	# lean-tos, air conditioners and rust. Signs carry the loud colour.
+	_begin("ten_up_a")
+	_fill(T_CREAM, 0.05)
+	_blotch(T_CREAM_D, 5, 3, 9, 0.35)
+	_rect(0, 0, CELL, 2, T_CREAM_D)
+	_hline(2, K_SHADOW, 0.35)
+	_ten_window(3, 7, 12, 14, false)
+	# caged balcony
+	_rect(18, 6, 12, 12, K_BLACK)
+	_rect(19, 7, 5, 11, K_TEAL_D, 0.1)
+	_rect(17, 18, 14, 9, T_MAUVE_D)
+	for x in range(17, 31, 2):
+		_vline(x, K_RUST, 0.8, 12, 27)
+	_hline(12, K_RUST, 0.9, 17, 31)
+	_hline(26, K_RUST_D, 1.0, 17, 31)
+	_ten_ac(4, 23)
+	_streaks(K_SHADOW, 6, 0.35)
+	_streaks(K_RUST_D, 4, 0.4, 5, 12, 20)
+	_grad(1.06, 0.86)
+	_end("ten_up_a")
+
+	_begin("ten_up_b")
+	_fill(T_MAUVE, 0.05)
+	_blotch(T_MAUVE_D, 6, 3, 9, 0.35)
+	_rect(0, 0, CELL, 2, T_MAUVE_D)
+	_ten_window(2, 8, 11, 13, true)
+	_ten_window(18, 8, 11, 13, false)
+	# tin lids over the windows
+	_rect(1, 5, 13, 3, K_GREEN)
+	_hline(7, K_SHADOW, 0.6, 1, 14)
+	_rect(17, 5, 13, 3, K_RUST)
+	_hline(7, K_SHADOW, 0.6, 17, 30)
+	# washing on a pole
+	_hline(24, K_SHADOW, 0.8, 1, 31)
+	for i in 6:
+		_rect(2 + i * 5, 25, 3, _rng.randi_range(3, 5), [K_BONE, K_BLUE, K_RED, K_BONE, K_OCHRE, K_TEAL_L][i], 0.06)
+	_streaks(K_SHADOW, 7, 0.4)
+	_grad(1.05, 0.84)
+	_end("ten_up_b")
+
+	_begin("ten_up_c")
+	# a tin room bolted on where a balcony used to be
+	_fill(T_BROWN, 0.05)
+	_rect(0, 0, CELL, 2, T_MAUVE_D)
+	for x in range(0, CELL, 3):
+		_vline(x, K_SHADOW, 0.4, 3, 30)
+		_vline(x + 1, T_CREAM, 0.12, 3, 30)
+	_blotch(K_RUST, 5, 3, 8, 0.45)
+	_blotch(K_RUST_D, 3, 3, 7, 0.4)
+	_ten_window(9, 9, 10, 9, false)
+	for x in range(10, 19, 2):
+		_vline(x, K_STEEL_L, 0.7, 9, 18)
+	_ten_ac(22, 20)
+	_vline(5, K_STEEL_D, 1.0, 0, CELL)
+	_vline(6, K_STEEL_L, 0.5, 0, CELL)
+	_hline(30, K_SHADOW, 0.7)
+	_streaks(K_SHADOW, 6, 0.45)
+	_grad(1.04, 0.82)
+	_end("ten_up_c")
+
+	_begin("ten_up_d")
+	_fill(T_CREAM.lerp(K_CONC, 0.5), 0.05)
+	_blotch(K_CONC_D, 5, 3, 9, 0.3)
+	_rect(0, 0, CELL, 2, K_CONC_D)
+	_ten_window(4, 7, 10, 15, false)
+	_ten_window(18, 7, 10, 15, false)
+	_rect(3, 22, 12, 1, K_CONC_L)
+	_rect(17, 22, 12, 1, K_CONC_L)
+	_ten_ac(19, 24)
+	_vline(15, K_RUST_D, 0.9, 0, CELL)
+	_vline(16, K_RUST, 0.6, 0, CELL)
+	_streaks(K_SHADOW, 8, 0.4)
+	_streaks(K_RUST_D, 3, 0.4, 4, 9, 23)
+	_grad(1.05, 0.85)
+	_end("ten_up_d")
+
+	_begin("ten_lo_a")
+	# shop front: a dark opening under a painted fascia
+	_fill(T_MAUVE_D, 0.05)
+	_rect(0, 0, CELL, 7, K_RED.darkened(0.1), 0.05)
+	for i in 4:
+		_glyph(3 + i * 7, 1, 5, K_BONE)
+	_hline(7, K_BLACK, 0.9)
+	_rect(2, 9, 28, 23, K_BLACK)
+	_rect(3, 10, 26, 9, K_STEEL, 0.05)
+	for y in range(10, 19, 2):
+		_hline(y, K_STEEL_D, 0.8, 3, 29)
+	_rect(4, 22, 9, 10, K_RUST_D, 0.1)
+	_rect(15, 24, 12, 8, K_TEAL_D, 0.12)
+	_speck(K_AMBER, 6, 0.5)
+	_grad(1.05, 0.8)
+	_end("ten_lo_a")
+
+	_begin("ten_lo_b")
+	# back-street wall: tile dado, meter boxes, conduit, a steel door
+	_fill(T_CREAM_D, 0.05)
+	_blotch(T_MAUVE_D, 4, 3, 8, 0.3)
+	_rect(0, 20, CELL, 12, K_TEAL.lerp(K_CONC, 0.55), 0.05)
+	for x in range(0, CELL, 4):
+		_vline(x, K_SHADOW, 0.3, 20, 32)
+	_hline(20, K_SHADOW, 0.6)
+	_hline(26, K_SHADOW, 0.3)
+	_rect(19, 8, 10, 24, K_STEEL_D, 0.05)
+	_frame(19, 8, 10, 24, K_SHADOW)
+	_px(27, 20, K_BONE)
+	_rect(4, 9, 6, 8, K_STEEL_L, 0.05)
+	_frame(4, 9, 6, 8, K_SHADOW)
+	_rect(11, 11, 5, 6, K_STEEL, 0.05)
+	_frame(11, 11, 5, 6, K_SHADOW)
+	_vline(7, K_STEEL_D, 1.0, 0, 9)
+	_vline(13, K_STEEL_D, 1.0, 0, 11)
+	_streaks(K_SHADOW, 6, 0.4)
+	_streaks(K_RUST_D, 4, 0.4, 4, 10, 2)
+	_grad(1.05, 0.78)
+	_end("ten_lo_b")
+
+	# ---- shop signs. Each cell holds two: "sign_v*" side by side (tall),
+	# "sign_h*" stacked (wide). The lettering is invented strokes.
+	var sign_cols := [[K_BONE, K_RED], [K_RED, K_BONE], [K_AMBER, K_BLACK], [Color("2f6b4a"), K_BONE], [K_BONE, K_BLUE], [K_BLACK, K_AMBER], [K_RED.darkened(0.2), K_AMBER], [K_BONE, K_BLACK]]
+	for k in 4:
+		_begin("sign_v%d" % k)
+		for half in 2:
+			var sc: Array = sign_cols[(k * 2 + half) % sign_cols.size()]
+			_rect(half * 16, 0, 16, CELL, sc[0], 0.04)
+			_frame(half * 16, 0, 16, CELL, K_SHADOW)
+			for g in 3:
+				_glyph(half * 16 + 4, 3 + g * 9, 8, sc[1])
+		_streaks(K_RUST_D, 3, 0.25)
+		_end("sign_v%d" % k)
+		_begin("sign_h%d" % k)
+		for half in 2:
+			var sc: Array = sign_cols[(k * 2 + half + 3) % sign_cols.size()]
+			_rect(0, half * 16, CELL, 16, sc[0], 0.04)
+			_frame(0, half * 16, CELL, 16, K_SHADOW)
+			for g in 3:
+				_glyph(3 + g * 9, half * 16 + 4, 8, sc[1])
+		_streaks(K_RUST_D, 3, 0.2)
+		_end("sign_h%d" % k)
+
+	_begin("awning")
+	_fill(K_BONE, 0.04)
+	for x in range(0, CELL, 8):
+		_rect(x, 0, 4, CELL, K_RED.lerp(K_BONE, 0.15), 0.05)
+	_blotch(K_CONC_D, 4, 3, 8, 0.25)
+	_streaks(K_SHADOW, 4, 0.25)
+	_end("awning")
 
 	_begin("stone_tree")
 	# a carved wall relief: branching channels, used in the final hall

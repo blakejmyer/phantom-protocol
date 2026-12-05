@@ -5,7 +5,7 @@ extends Node3D
 ## aerial shots follow it and cut every few seconds, like the opening of a
 ## film. Used behind the title menu and the hub.
 
-const HAZE := Color(0.70, 0.79, 0.86)
+const HAZE := Color(0.79, 0.85, 0.83)
 const EXTENT := 330.0
 const CELL := 26.0
 
@@ -61,7 +61,7 @@ func _ready() -> void:
 	cam.far = 1200.0
 	add_child(cam)
 	cam.current = true
-	_mat = VanRide.mat(Vector3(1.12, 1.10, 1.04), 260.0, 900.0)
+	_mat = VanRide.mat(Vector3(1.04, 1.08, 1.10), 240.0, 860.0)
 	_mat.set_shader_parameter("fog_color", HAZE)
 	_car_mat = VanRide.mat(Vector3(1.15, 1.13, 1.08), 260.0, 900.0)
 	_car_mat.set_shader_parameter("fog_color", HAZE)
@@ -174,13 +174,64 @@ func _c(c: Color) -> Color:
 	return Color(c.r * 0.5, c.g * 0.5, c.b * 0.5)
 
 
+## Art direction for the far city. Hazy daylight: towers are painted in two
+## cool families (teal-grey and blue-violet) with dark crowns, and their feet
+## dissolve into pale mist. Low-rise fill is dark and cluttered, so the big
+## shapes read as huge. Warm colour is rationed: a few ochre blocks, red roof
+## beacons and small signs.
+const MIST := Color(0.74, 0.84, 0.80)
+const PAL_TEAL := [Color(0.26, 0.44, 0.47), Color(0.34, 0.52, 0.54), Color(0.20, 0.36, 0.42), Color(0.40, 0.58, 0.58)]
+const PAL_VIOLET := [Color(0.28, 0.31, 0.62), Color(0.36, 0.40, 0.72), Color(0.22, 0.25, 0.50), Color(0.32, 0.40, 0.66)]
+const PAL_MID := [Color(0.40, 0.52, 0.56), Color(0.48, 0.60, 0.62), Color(0.58, 0.68, 0.68), Color(0.34, 0.46, 0.50), Color(0.44, 0.48, 0.62), Color(0.52, 0.56, 0.60)]
+const PAL_LOW := [Color(0.23, 0.29, 0.31), Color(0.29, 0.33, 0.35), Color(0.33, 0.30, 0.31), Color(0.26, 0.34, 0.36), Color(0.36, 0.38, 0.38)]
+const OCHRE := Color(0.76, 0.67, 0.25)
+const BEACON := Color(0.95, 0.26, 0.16)
+## Cluster centres [x, z, radius]: megatowers gather here.
+const DISTRICTS := [[-70.0, -30.0, 170.0], [150.0, -120.0, 130.0], [-150.0, 140.0, 120.0], [95.0, 160.0, 110.0]]
+## Fixed camera positions; buildings beside them stay low.
+const CAM_SPOTS := [Vector2(-250, 250), Vector2(270, -230), Vector2(40, 330)]
+
+
+func _district(c: Vector2) -> float:
+	var k := 0.0
+	for d in DISTRICTS:
+		k = maxf(k, 1.0 - c.distance_to(Vector2(d[0], d[1])) / float(d[2]))
+	return k
+
+
+## Box whose sides run from `lo` at the foot to `hi` at the top.
+func _gbox(mb: MeshBuf, mn: Vector3, mx: Vector3, lo: Color, hi: Color, top_c: Color) -> void:
+	var l := _c(lo)
+	for d in 4:
+		var base := mb.v.size()
+		mb.face(mn, mx, d, _w, _c(hi))
+		mb.col[base + 2] = Color(l.r, l.g, l.b, 0.0)
+		mb.col[base + 3] = Color(l.r, l.g, l.b, 0.0)
+	mb.top(mn, mx, _w, _c(top_c))
+
+
+## A flat panel standing just proud of one face of a box. a..b are -1..1
+## across the face, y0..y1 its height.
+func _panel(mb: MeshBuf, mid: Vector3, half: Vector3, d: int, a: float, b: float, y0: float, y1: float, col: Color) -> void:
+	var e := 0.12
+	var mn := Vector3(mid.x - half.x - e, y0, mid.z - half.z - e)
+	var mx := Vector3(mid.x + half.x + e, y1, mid.z + half.z + e)
+	if d == 0 or d == 2:
+		mn.x = mid.x + half.x * a
+		mx.x = mid.x + half.x * b
+	else:
+		mn.z = mid.z + half.z * a
+		mx.z = mid.z + half.z * b
+	mb.face(mn, mx, d, _w, _c(col))
+
+
 func _build_city() -> void:
 	var mb := MeshBuf.new()
 	var e := EXTENT + 260.0
-	mb.top(Vector3(-e, -0.2, -e), Vector3(e, 0.0, e), _w, _c(Color(0.46, 0.48, 0.48)))
+	mb.top(Vector3(-e, -0.2, -e), Vector3(e, 0.0, e), _w, _c(Color(0.36, 0.42, 0.43)))
 	# surface streets on the block grid, with a centre line and crossings
-	var road := _c(Color(0.30, 0.32, 0.34))
-	var paint := _c(Color(0.88, 0.88, 0.84))
+	var road := _c(Color(0.22, 0.26, 0.29))
+	var paint := _c(Color(0.84, 0.88, 0.84))
 	var gx := -EXTENT
 	while gx <= EXTENT:
 		mb.top(Vector3(gx - 4.0, 0.0, -EXTENT), Vector3(gx + 4.0, 0.30, EXTENT), _w, road)
@@ -194,77 +245,211 @@ func _build_city() -> void:
 				mb.top(Vector3(s + 4.4, 0.0, gx - 3.4 + k * 1.5), Vector3(s + 6.0, 0.75, gx - 2.7 + k * 1.5), _w, paint)
 			s += CELL
 		gx += CELL
-	# buildings: one or two to a block, wherever no expressway passes
-	var walls := [Color(0.80, 0.80, 0.76), Color(0.70, 0.72, 0.72), Color(0.86, 0.84, 0.78), Color(0.62, 0.66, 0.68),
-		Color(0.76, 0.70, 0.64), Color(0.90, 0.90, 0.88), Color(0.58, 0.60, 0.60), Color(0.72, 0.62, 0.56), Color(0.66, 0.74, 0.76)]
-	var x := -EXTENT - 130.0
-	while x < EXTENT + 130.0:
-		var z := -EXTENT - 130.0
-		while z < EXTENT + 130.0:
+	# every block is a knot of low-rise or one or two mid-rises; the megatowers
+	# are placed first and take four blocks each, streets and all
+	var taken := {}
+	var n := int((2.0 * EXTENT + 260.0) / CELL)
+	for ix in n:
+		for iz in n:
+			var x0 := -EXTENT - 130.0 + ix * CELL
+			var z0 := -EXTENT - 130.0 + iz * CELL
+			var c2 := Vector2(x0 + CELL, z0 + CELL)
+			var inner2 := absf(c2.x) < EXTENT and absf(c2.y) < EXTENT
+			var free := not _near_road(c2, 62.0)
+			for k in [Vector2i(ix, iz), Vector2i(ix + 1, iz), Vector2i(ix, iz + 1), Vector2i(ix + 1, iz + 1), Vector2i(ix - 1, iz), Vector2i(ix, iz - 1), Vector2i(ix - 1, iz - 1), Vector2i(ix + 1, iz - 1), Vector2i(ix - 1, iz + 1)]:
+				if taken.has(k):
+					free = false
+			for spot in CAM_SPOTS:
+				if c2.distance_to(spot) < 170.0:
+					free = false
+			for i in range(1, SITES.size()):
+				if c2.distance_to(Vector2(SITES[i].x, SITES[i].z)) < 44.0:
+					free = false
+			var kd := _district(c2) if inner2 else 0.3
+			if free and _rng.randf() < 0.12 + 0.6 * kd:
+				for k in [Vector2i(ix, iz), Vector2i(ix + 1, iz), Vector2i(ix, iz + 1), Vector2i(ix + 1, iz + 1)]:
+					taken[k] = true
+				_mega(mb, Vector3(x0 + 6.0, 0, z0 + 6.0), Vector3(x0 + 2.0 * CELL - 6.0, 0, z0 + 2.0 * CELL - 6.0), _rng.randf_range(120.0, 165.0) + 55.0 * kd * _rng.randf(), inner2)
+	for ix in n:
+		for iz in n:
+			if taken.has(Vector2i(ix, iz)):
+				continue
+			var x := -EXTENT - 130.0 + ix * CELL
+			var z := -EXTENT - 130.0 + iz * CELL
 			var c := Vector2(x + CELL * 0.5, z + CELL * 0.5)
 			var inner := absf(c.x) < EXTENT and absf(c.y) < EXTENT
+			var mn := Vector3(x + 5.0, 0, z + 5.0)
+			var mx := Vector3(x + CELL - 5.0, 0, z + CELL - 5.0)
 			if _near_road(c, 13.5):
-				pass    # the expressway has this block
-			elif _rng.randf() < 0.07 and inner:
+				# under the expressway: sheds and yards wherever a pier is not
+				_lowrise(mb, mn, mx, inner, 6.0)
+			elif _rng.randf() < 0.05 and inner:
 				_trees(mb, c)
-			else:
-				var wall: Color = walls[_rng.randi() % walls.size()]
-				if _rng.randf() < 0.45:
+			elif _near_road(c, 46.0):
+				# keep sight lines to the expressways open
+				if _rng.randf() < 0.3:
+					_midrise(mb, mn, mx, _rng.randf_range(20.0, 32.0), inner)
+				else:
+					_lowrise(mb, mn, mx, inner)
+			elif _rng.randf() < 0.68:
+				if _rng.randf() < 0.4:
 					# two slimmer buildings share the block
 					var split := _rng.randf_range(-3.0, 3.0)
-					_tower(mb, Vector3(x + 5.0, 0, z + 5.0), Vector3(c.x + split - 0.6, 0, z + CELL - 5.0), wall, inner)
-					_tower(mb, Vector3(c.x + split + 0.6, 0, z + 5.0), Vector3(x + CELL - 5.0, 0, z + CELL - 5.0), walls[_rng.randi() % walls.size()], inner)
+					_midrise(mb, mn, Vector3(c.x + split - 0.6, 0, mx.z), _rng.randf_range(30.0, 76.0), inner)
+					_midrise(mb, Vector3(c.x + split + 0.6, 0, mn.z), mx, _rng.randf_range(30.0, 76.0), inner)
 				else:
-					_tower(mb, Vector3(x + 5.0, 0, z + 5.0), Vector3(x + CELL - 5.0, 0, z + CELL - 5.0), wall, inner)
-			z += CELL
-		x += CELL
+					_midrise(mb, mn, mx, _rng.randf_range(34.0, 84.0), inner)
+			else:
+				_lowrise(mb, mn, mx, inner)
 	add_child(mb.instance(_mat))
 
 
-func _tower(mb: MeshBuf, mn: Vector3, mx: Vector3, wall: Color, detail: bool) -> void:
-	var h := _rng.randf_range(14.0, 38.0)
-	var r := _rng.randf()
-	if r < 0.16:
-		h = _rng.randf_range(60.0, 118.0)
-	elif r < 0.4:
-		h = _rng.randf_range(36.0, 62.0)
-	if _near_road(Vector2((mn.x + mx.x) * 0.5, (mn.z + mx.z) * 0.5), 46.0):
-		h = minf(h, _rng.randf_range(16.0, 30.0))    # keep sight lines to the expressways open
-	h = minf(h, 96.0)
-	var glassy := _rng.randf() < 0.22
-	if glassy:
-		wall = [Color(0.36, 0.50, 0.58), Color(0.30, 0.44, 0.50), Color(0.44, 0.56, 0.60)][_rng.randi() % 3]
-	mx.y = h
-	mb.cube((mn + mx) * 0.5, (mx - mn) * 0.5, _c(wall), _w, _c(wall.darkened(0.22)))
+## The giants: a core with shafts of different heights clamped to its sides,
+## so the outline steps and no two read alike. Vertical lines only.
+func _mega(mb: MeshBuf, mn: Vector3, mx: Vector3, h: float, detail: bool) -> void:
+	var fam: Array = PAL_VIOLET if _rng.randf() < 0.42 else PAL_TEAL
+	var wall: Color = fam[_rng.randi() % fam.size()]
+	var mid := (mn + mx) * 0.5
+	var half := (mx - mn) * 0.5
+	var core := Vector3(half.x * _rng.randf_range(0.56, 0.72), 0, half.z * _rng.randf_range(0.56, 0.72))
+	_shaft(mb, mid, core, h, wall, detail, true)
+	var first := _rng.randi() % 4
+	for i in _rng.randi_range(2, 4):
+		var d := (first + i) % 4
+		var sh := h * _rng.randf_range(0.46, 0.9)
+		var tone: Color = fam[_rng.randi() % fam.size()]
+		var c := mid
+		var hs := Vector3.ZERO
+		var slide := _rng.randf_range(-0.3, 0.3)
+		var wide := _rng.randf_range(0.35, 0.8)
+		if d == 0 or d == 2:
+			var out := (half.z - core.z) * 0.5
+			hs = Vector3(core.x * wide, 0, out)
+			c += Vector3(core.x * slide, 0, (core.z + out) * (-1.0 if d == 0 else 1.0))
+		else:
+			var out := (half.x - core.x) * 0.5
+			hs = Vector3(out, 0, core.z * wide)
+			c += Vector3((core.x + out) * (1.0 if d == 1 else -1.0), 0, core.z * slide)
+		_shaft(mb, c, hs, sh, tone, detail, false)
+	# podium that ties the foot together, already half lost in the mist
+	_gbox(mb, Vector3(mn.x - 3.0, 0, mn.z - 3.0), Vector3(mx.x + 3.0, _rng.randf_range(9.0, 16.0), mx.z + 3.0), wall.lerp(MIST, 0.6), wall.lerp(MIST, 0.4), wall.lerp(MIST, 0.5))
+
+
+func _shaft(mb: MeshBuf, mid: Vector3, half: Vector3, h: float, wall: Color, detail: bool, crown: bool) -> void:
+	var mn := Vector3(mid.x - half.x, 0, mid.z - half.z)
+	var mx := Vector3(mid.x + half.x, h, mid.z + half.z)
+	var dark := wall.darkened(0.42)
+	_gbox(mb, mn, mx, wall.lerp(MIST, 0.72), wall.darkened(0.1), dark)
+	# the dark crown that every tall building wears
+	var ch := h * _rng.randf_range(0.05, 0.11)
+	_gbox(mb, Vector3(mn.x - 0.15, h - ch, mn.z - 0.15), Vector3(mx.x + 0.15, h + 0.4, mx.z + 0.15), dark.lightened(0.1), dark, dark.darkened(0.2))
 	if detail:
-		# window bands: a dark ribbon round every floor
-		var glass := _c(Color(0.22, 0.30, 0.36) if not glassy else wall.lightened(0.25))
-		var step := 3.4 if h < 60.0 else 4.6
-		var y := 3.2
-		var half := (mx - mn) * 0.5 + Vector3(0.06, 0, 0.06)
-		var mid := (mn + mx) * 0.5
-		while y < h - 2.0:
-			var band := Vector3(half.x, 0.8 if not glassy else 0.12, half.z)
+		for d in 4:
+			var r := _rng.randf()
+			if r < 0.6:
+				# a recessed grid of dark glass with a few lit floors
+				var a := _rng.randf_range(-0.85, -0.5)
+				var b := _rng.randf_range(0.3, 0.85)
+				var y0 := h * _rng.randf_range(0.35, 0.55)
+				var y1 := h * _rng.randf_range(0.78, 0.88)
+				_panel(mb, mid, half, d, a, b, y0, y1, wall.darkened(0.5))
+				for i in 7:
+					var fy := _rng.randf_range(y0 + 2.0, y1 - 2.0)
+					var fa := _rng.randf_range(a, b - 0.3)
+					_panel(mb, mid, half + Vector3(0.05, 0, 0.05), d, fa, minf(fa + _rng.randf_range(0.15, 0.5), b), fy, fy + 0.7, wall.lerp(Color(0.78, 0.92, 0.95), 0.75))
+			elif r < 0.85:
+				# a pale service ladder the full height
+				var a2 := _rng.randf_range(-0.7, 0.5)
+				_panel(mb, mid, half, d, a2, a2 + 0.10, h * 0.08, h - ch, wall.lightened(0.28))
+				_panel(mb, mid, half, d, a2 + 0.14, a2 + 0.17, h * 0.2, h - ch, wall.darkened(0.3))
+	if not crown:
+		return
+	# roof plant, masts and warning lights
+	var top := Vector3(mid.x, h + 0.4, mid.z)
+	mb.cube(top + Vector3(-half.x * 0.3, 2.0, half.z * 0.2), Vector3(half.x * 0.4, 2.0, half.z * 0.45), _c(dark.lightened(0.12)), _w)
+	mb.cube(top + Vector3(half.x * 0.45, 1.2, -half.z * 0.4), Vector3(half.x * 0.25, 1.2, half.z * 0.25), _c(dark.lightened(0.2)), _w)
+	for i in _rng.randi_range(1, 3):
+		var p := top + Vector3(half.x * _rng.randf_range(-0.8, 0.8), 0, half.z * _rng.randf_range(-0.8, 0.8))
+		var mh := _rng.randf_range(9.0, 26.0)
+		mb.cube(p + Vector3(0, mh * 0.5, 0), Vector3(0.3, mh * 0.5, 0.3), _c(dark), _w)
+		mb.cube(p + Vector3(0, mh + 0.7, 0), Vector3(0.7, 0.7, 0.7), _c(BEACON), _w)
+
+
+## Ordinary office and housing blocks: horizontal window ribbons, a setback
+## near the top, and now and then one painted ochre.
+func _midrise(mb: MeshBuf, mn: Vector3, mx: Vector3, h: float, detail: bool) -> void:
+	var wall: Color = PAL_MID[_rng.randi() % PAL_MID.size()]
+	var accent := _rng.randf() < 0.07
+	if accent:
+		wall = OCHRE
+	var mid := (mn + mx) * 0.5
+	var half := (mx - mn) * 0.5
+	var set_h := h * _rng.randf_range(0.68, 0.86)
+	_gbox(mb, mn, Vector3(mx.x, set_h, mx.z), wall.lerp(MIST, 0.45), wall, wall.darkened(0.3))
+	var up := Vector3(half.x * _rng.randf_range(0.5, 0.8), 0, half.z * _rng.randf_range(0.5, 0.8))
+	var um := mid + Vector3((half.x - up.x) * _rng.randf_range(-1.0, 1.0), 0, (half.z - up.z) * _rng.randf_range(-1.0, 1.0))
+	_gbox(mb, Vector3(um.x - up.x, set_h, um.z - up.z), Vector3(um.x + up.x, h, um.z + up.z), wall, wall.darkened(0.12), wall.darkened(0.38))
+	if detail:
+		var glass := Color(0.17, 0.25, 0.31) if not accent else Color(0.30, 0.38, 0.40)
+		var y := 4.0
+		while y < set_h - 2.0:
 			for d in 4:
-				mb.face(Vector3(mid.x - band.x, y, mid.z - band.z), Vector3(mid.x + band.x, y + band.y * 2.0, mid.z + band.z), d, _w, glass)
-			y += step
-		# vertical piers break long faces up
-		if not glassy and _rng.randf() < 0.5:
-			var px := mn.x + (mx.x - mn.x) * 0.5
-			mb.cube(Vector3(px, h * 0.5, mid.z), Vector3(0.5, h * 0.5, half.z + 0.1), _c(wall.lightened(0.08)), _w)
-	# roof: plant, water tank, sometimes a billboard on a frame
-	var top := Vector3((mn.x + mx.x) * 0.5, h, (mn.z + mx.z) * 0.5)
-	var rw := (mx.x - mn.x) * 0.5
-	var rd := (mx.z - mn.z) * 0.5
-	mb.cube(top + Vector3(-rw * 0.35, 1.2, rd * 0.2), Vector3(rw * 0.35, 1.2, rd * 0.4), _c(wall.darkened(0.18)), _w)
+				_panel(mb, mid, half, d, -1.0, 1.0, y, y + 1.5, glass.lerp(MIST, 0.35 * (1.0 - y / set_h)))
+			y += 4.2
+		if _rng.randf() < 0.5:
+			for d in 4:
+				_panel(mb, mid, half + Vector3(0.1, 0, 0.1), d, -0.08, 0.08, 0.0, set_h, wall.lightened(0.12))
+	var top := Vector3(um.x, h, um.z)
+	mb.cube(top + Vector3(0, 1.0, 0), Vector3(up.x * 0.4, 1.0, up.z * 0.4), _c(wall.darkened(0.45)), _w)
 	if _rng.randf() < 0.5:
-		mb.prism(top + Vector3(rw * 0.45, 1.6, -rd * 0.4), Vector2(1.3, 1.3), Vector2(1.3, 1.3), 1.6, _c(Color(0.66, 0.68, 0.66)), _w, 8)
-	if detail and _rng.randf() < 0.24:
-		var ad: Color = [Color(0.16, 0.36, 0.72), Color(0.82, 0.22, 0.18), Color(0.92, 0.90, 0.84), Color(0.12, 0.52, 0.42), Color(0.92, 0.66, 0.16)][_rng.randi() % 5]
-		var bw := rw * 0.85
-		mb.cube(top + Vector3(0, 2.2, rd * 0.8), Vector3(0.12, 2.2, 0.12), _c(Color(0.3, 0.32, 0.32)), _w)
-		mb.cube(top + Vector3(0, 6.2, rd * 0.8), Vector3(bw, 2.0, 0.18), _c(ad), _w)
-		mb.cube(top + Vector3(0, 6.2, rd * 0.8 + 0.2), Vector3(bw * 0.62, 0.5, 0.03), _c(Color(0.96, 0.96, 0.92) if ad.v < 0.8 else Color(0.14, 0.18, 0.24)), _w)
+		mb.prism(Vector3(mid.x - half.x * 0.5, set_h + 1.5, mid.z + half.z * 0.5), Vector2(1.3, 1.3), Vector2(1.3, 1.3), 1.5, _c(Color(0.56, 0.62, 0.62)), _w, 8)
+	if _rng.randf() < 0.3:
+		var mh := _rng.randf_range(5.0, 11.0)
+		mb.cube(top + Vector3(up.x * 0.5, mh * 0.5, up.z * 0.5), Vector3(0.18, mh * 0.5, 0.18), _c(wall.darkened(0.5)), _w)
+		mb.cube(top + Vector3(up.x * 0.5, mh + 0.4, up.z * 0.5), Vector3(0.4, 0.4, 0.4), _c(BEACON), _w)
+	if detail and _rng.randf() < 0.16:
+		_billboard(mb, Vector3(mid.x, set_h, mid.z + half.z * 0.8), half.x * 0.8)
+
+
+## The old city between the giants: four small dark buildings to a block,
+## roofs crowded with tanks, sheds and signs.
+func _lowrise(mb: MeshBuf, mn: Vector3, mx: Vector3, detail: bool, max_h := 17.0) -> void:
+	var mid := (mn + mx) * 0.5
+	var sx := mid.x + _rng.randf_range(-2.5, 2.5)
+	var sz := mid.z + _rng.randf_range(-2.5, 2.5)
+	var lots := [[mn.x, mn.z, sx - 0.4, sz - 0.4], [sx + 0.4, mn.z, mx.x, sz - 0.4], [mn.x, sz + 0.4, sx - 0.4, mx.z], [sx + 0.4, sz + 0.4, mx.x, mx.z]]
+	for lot in lots:
+		var a := Vector3(lot[0], 0, lot[1])
+		var b := Vector3(lot[2], _rng.randf_range(minf(5.0, max_h * 0.5), max_h), lot[3])
+		var wall: Color = PAL_LOW[_rng.randi() % PAL_LOW.size()]
+		_gbox(mb, a, b, wall.lerp(MIST, 0.12), wall, wall.lightened(0.22))
+		if not detail:
+			continue
+		var lm := (a + b) * 0.5
+		var lh := (b - a) * 0.5
+		var y := 2.6
+		while y < b.y - 1.6:
+			for d in 4:
+				_panel(mb, Vector3(lm.x, 0, lm.z), lh, d, -0.85, 0.85, y, y + 0.9, Color(0.11, 0.15, 0.18))
+			y += 3.0
+		var top := Vector3(lm.x, b.y, lm.z)
+		var r := _rng.randf()
+		if r < 0.35:
+			mb.cube(top + Vector3(lh.x * 0.3, 0.9, -lh.z * 0.3), Vector3(lh.x * 0.4, 0.9, lh.z * 0.4), _c(wall.darkened(0.25)), _w)
+		elif r < 0.6:
+			mb.prism(top + Vector3(-lh.x * 0.3, 1.3, lh.z * 0.2), Vector2(1.1, 1.1), Vector2(1.1, 1.1), 1.3, _c(Color(0.48, 0.53, 0.52)), _w, 6)
+		elif r < 0.72:
+			# a small rooftop sign, the only loud colour down here
+			var ad: Color = [Color(0.80, 0.20, 0.16), Color(0.90, 0.88, 0.80), OCHRE, Color(0.12, 0.50, 0.44)][_rng.randi() % 4]
+			mb.cube(top + Vector3(0, 1.6, lh.z * 0.8), Vector3(lh.x * 0.8, 1.1, 0.12), _c(ad), _w)
+			mb.cube(top + Vector3(0, 0.3, lh.z * 0.8), Vector3(0.1, 0.3, 0.1), _c(Color(0.2, 0.22, 0.22)), _w)
+
+
+func _billboard(mb: MeshBuf, at: Vector3, bw: float) -> void:
+	var ad: Color = [Color(0.16, 0.36, 0.72), Color(0.82, 0.22, 0.18), Color(0.92, 0.90, 0.84), Color(0.12, 0.52, 0.42), OCHRE][_rng.randi() % 5]
+	mb.cube(at + Vector3(0, 2.2, 0), Vector3(0.12, 2.2, 0.12), _c(Color(0.3, 0.32, 0.32)), _w)
+	mb.cube(at + Vector3(0, 6.2, 0), Vector3(bw, 2.0, 0.18), _c(ad), _w)
+	mb.cube(at + Vector3(0, 6.2, 0.2), Vector3(bw * 0.62, 0.5, 0.03), _c(Color(0.96, 0.96, 0.92) if ad.v < 0.8 else Color(0.14, 0.18, 0.24)), _w)
 
 
 func _trees(mb: MeshBuf, c: Vector2) -> void:
@@ -287,9 +472,9 @@ func _quad(mb: MeshBuf, a: Vector3, b: Vector3, c: Vector3, d: Vector3, nrm: Vec
 
 func _build_roads() -> void:
 	var mb := MeshBuf.new()
-	var deck := _c(Color(0.34, 0.36, 0.38))
-	var under := _c(Color(0.40, 0.41, 0.40))
-	var wall := _c(Color(0.80, 0.80, 0.76))
+	var deck := _c(Color(0.27, 0.31, 0.35))
+	var under := _c(Color(0.38, 0.43, 0.44))
+	var wall := _c(Color(0.84, 0.87, 0.82))
 	var paint := _c(Color(0.95, 0.95, 0.90))
 	var up := Vector3.UP
 	for path in _paths:
