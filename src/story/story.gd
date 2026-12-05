@@ -72,7 +72,7 @@ const RADIO := {
 	"s3_start": [["moth", "Patching a dive routine into your lattice now. Hold still. Or do not, it works either way."]],
 	"s3_yard": [["oyama", "The manifest is in the harbour office, north side. It will tell us which box is theirs."]],
 	"s3_office": [["moth", "One lens over the office door. Good practice for the new toy."]],
-	"s3_manifest": [["sena", "K-77. Refrigerated, medical, no customs seal."], ["oyama", "North-east yard. Go and look."]],
+	"s3_manifest": [["sena", "K-77. Refrigerated, medical, no customs seal."], ["oyama", "East yard. Go and look."]],
 	"s3_heavy": [["moth", "That one is in plate. Do not try him from the front."]],
 	"s3_run": [["oyama", "Launch at the east pier. We will send someone for the container. Move."]],
 
