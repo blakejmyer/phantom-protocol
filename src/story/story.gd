@@ -331,7 +331,7 @@ const BRIEFINGS := {
 	5: {
 		"lines": [
 			["oyama", "Kurobe took Ishimine out of the clinic eleven minutes ahead of you. She is on the northbound maglev, service seven, in the lead car."],
-			["moth", "You board from a maintenance gantry onto the rear cargo car. Seven cars, one aisle, eight minutes until the train reaches a yard full of his people."],
+			["moth", "You board from a maintenance gantry onto the rear cargo car. Six cars, one aisle, eight minutes until the train reaches a yard full of his people."],
 			["sena", "He will be between me and her."],
 			["oyama", "Yes. He was the best we had. I need you to be better for about four minutes."],
 			["moth", "The registry entry, Sena. Your name. Do you want to talk about"],
