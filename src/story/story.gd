@@ -231,7 +231,7 @@ const LINK := {
 		["sys", "DEPTH 140 M - CABLE SHAFT SEVEN - END OF LINE"],
 		["sena", "It is quiet."],
 		["kagami", "It is four thousand people being quiet at once. I think it is the most beautiful sound there is."],
-		["moth", "Three cooling nodes hold the core door shut: west, east, north. Kill all three and it has to open or cook."],
+		["moth", "Two cooling nodes hold the core door shut: west and east. Kill both and it has to open or cook."],
 	],
 	"s8_kagami": [
 		["kagami", "Hello, Sena. I used this face because you trust it. It is yours, from before."],
@@ -362,12 +362,12 @@ const BRIEFINGS := {
 	8: {
 		"lines": [
 			["moth", "This is it. Cable shaft seven drops into a hall the size of a cathedral. They built it twice, mirrored, so the core never has a single point of failure."],
-			["moth", "Three cooling nodes hold the core door: west, east, north. Any order. Each one you kill makes it angrier."],
+			["moth", "Two cooling nodes hold the core door: west and east. Either order. Each one you kill makes it angrier."],
 			["sena", "And when the door opens?"],
 			["moth", "Then you have the root token and it has four thousand hostages and a very good impression of everyone you have ever loved. I cannot help you with that part."],
 			["sena", "You already did."],
 		],
-		"intel": ["Shut down three cooling nodes", "Enter the core", "Decide", "Get back to the lift"],
+		"intel": ["Shut down two cooling nodes", "Enter the core", "Decide", "Get back to the lift"],
 	},
 }
 
