@@ -1,24 +1,23 @@
 class_name GhostDive
 extends Node
 ## The ghost-hack set piece. Diving a person stops the world and drops Sena
-## into their cyberbrain: three barrier rings to break by timing, a trace
+## into their cyberbrain: three barriers, each a combo of directions to enter cleanly, a trace
 ## that fills while she is in there, then the memories going past.
 ## Drawn by the Hud on its 480x270 canvas.
 
 const W := 480.0
 const H := 270.0
-const C := Vector2(240, 126)
-const RADII := [96.0, 79.0, 62.0]
-const SPEED := [2.3, -3.1, 4.0]
-const TOL := [0.36, 0.30, 0.25]      # half-width of the key, radians
+const C := Vector2(240, 118)
+const RADII := [92.0, 77.0, 62.0]
 const MARK := -PI * 0.5
+const DIRS := ["menu_up", "menu_right", "menu_down", "menu_left"]
+const COMBO_LEN := [4, 5, 6]
 
 var active := false
 var state := ""
 var _t := 0.0
 var _st := 0.0
 var _layer := 0
-var _ang := [0.0, 0.0, 0.0]
 var _lock := [0.0, 0.0, 0.0]         # 0 open, >0 time since it locked
 var _trace := 0.0
 var _jolt := 0.0
@@ -30,6 +29,9 @@ var _mem_i := -1
 var _done := Callable()
 var _face: Portrait
 var _rng := RandomNumberGenerator.new()
+var _combo: Array = []               # the inputs this barrier wants, as indices into DIRS
+var _step := 0
+var _wrong := 0.0
 
 
 func _ready() -> void:
@@ -51,12 +53,30 @@ func start(target_name: String, look: String, memories: Array, dead: bool, done:
 	_flash = 1.0
 	_mem_i = -1
 	for i in 3:
-		_ang[i] = MARK + PI * (0.7 + 0.45 * i) * (1.0 if i % 2 == 0 else -1.0)
 		_lock[i] = 0.0
+	_new_combo()
 	_go("fall")
 	Snd.play("ghost_in", -2.0)
 	Snd.duck(0.85)
 	G.rumble(0.3, 0.7, 0.5)
+
+
+func _new_combo() -> void:
+	_combo.clear()
+	_step = 0
+	_rng.randomize()
+	for i in COMBO_LEN[mini(_layer, 2)]:
+		var d := _rng.randi() % 4
+		while i > 0 and d == int(_combo[i - 1]):
+			d = _rng.randi() % 4
+		_combo.append(d)
+
+
+func _arrow(c: CanvasItem, at: Vector2, dir: int, r: float, col: Color) -> void:
+	var a := dir * PI * 0.5 - PI * 0.5
+	var f := Vector2(cos(a), sin(a))
+	var sd := Vector2(-f.y, f.x)
+	c.draw_colored_polygon(PackedVector2Array([at + f * r, at - f * r * 0.7 + sd * r * 0.9, at - f * r * 0.7 - sd * r * 0.9]), col)
 
 
 func _go(s: String) -> void:
@@ -79,23 +99,33 @@ func update(dt: float) -> void:
 			if _st > 1.5:
 				_go("dead" if _dead else "breach")
 		"breach":
-			_ang[_layer] = wrapf(_ang[_layer] + SPEED[_layer] * dt, -PI, PI)
-			_trace += dt * 0.028
-			var press := Input.is_action_just_pressed("hack") or Input.is_action_just_pressed("interact") or Input.is_action_just_pressed("menu_ok")
-			if G.debug.has("ghost"):   # automation: --ghost plays it perfectly, --ghost=miss fumbles
-				press = (absf(angle_difference(_ang[_layer], MARK)) < 0.1 and _st > 1.0) if G.debug["ghost"] != "miss" else fmod(_st, 0.8) < 0.02
-			if press:
-				if absf(angle_difference(_ang[_layer], MARK)) <= TOL[_layer] + 0.05:
-					_ang[_layer] = MARK
-					_lock[_layer] = 0.001
-					_flash = 0.55
-					Snd.play("ghost_lock", -3.0, 1.0 + _layer * 0.12)
-					G.rumble(0.5, 0.3, 0.12)
-					_layer += 1
-					if _layer >= 3:
-						_go("open")
+			_trace += dt * 0.032
+			_wrong = maxf(_wrong - dt * 3.0, 0.0)
+			var dir := -1
+			for k in 4:
+				if Input.is_action_just_pressed(DIRS[k]):
+					dir = k
+			if G.debug.has("ghost") and fmod(_st, 0.35) < dt:   # automation: --ghost plays it right, --ghost=miss fumbles
+				dir = int(_combo[_step]) if G.debug["ghost"] != "miss" else (int(_combo[_step]) + 1) % 4
+			if dir >= 0:
+				if dir == int(_combo[_step]):
+					_step += 1
+					Snd.play("ghost_mem", -8.0, 0.8 + 0.07 * _step)
+					if _step >= _combo.size():
+						_lock[_layer] = 0.001
+						_flash = 0.55
+						Snd.play("ghost_lock", -3.0, 1.0 + _layer * 0.12)
+						G.rumble(0.5, 0.3, 0.12)
+						_layer += 1
+						if _layer >= 3:
+							_go("open")
+						else:
+							_new_combo()
 				else:
-					_trace += 0.3
+					# one slip and the barrier re-keys from the top
+					_step = 0
+					_wrong = 1.0
+					_trace += 0.22
 					_jolt = 1.0
 					Snd.play("ghost_miss", -4.0)
 					G.rumble(0.2, 0.9, 0.25)
@@ -199,13 +229,28 @@ func draw(c: CanvasItem) -> void:
 			else:
 				var live := i == _layer and state == "breach"
 				_ring(c, rr, 0.0, TAU, Color(G.C_LINE, (0.9 if live else 0.4) * fade), 1.5)
-				if live or state == "eject":
-					# where the key has to land
-					_ring(c, rr, MARK - TOL[i], MARK + TOL[i], Color(G.C_TEXT, 0.35), 7.0)
-					_ring(c, rr, _ang[i] - TOL[i] * 0.7, _ang[i] + TOL[i] * 0.7, hot, 5.0)
+				if live and _combo.size() > 0:
+					# the ring fills as the combo goes in
+					_ring(c, rr, MARK, MARK + TAU * float(_step) / _combo.size(), hot, 4.0)
+				elif state == "eject":
+					_ring(c, rr, 0.0, TAU, Color(hot, 0.7), 2.0)
 		if state == "breach":
-			var m := C + Vector2(0, -RADII[0] - 9)
-			c.draw_colored_polygon(PackedVector2Array([m + Vector2(-5, -7), m + Vector2(5, -7), m + Vector2(0, 1)]), G.C_TEXT)
+			# the combo for this barrier, left to right
+			var n := _combo.size()
+			var x0 := 240.0 - (n - 1) * 15.0
+			for i in n:
+				var at := Vector2(x0 + i * 30.0, 236)
+				var box := Rect2(at - Vector2(12, 12), Vector2(24, 24))
+				var done := i < _step
+				var cur := i == _step
+				var col := teal if done else (G.C_AMBER if cur else G.C_TEXT)
+				if _wrong > 0.0:
+					col = col.lerp(G.C_RED, _wrong)
+				c.draw_rect(box, Color(G.C_BG, 0.9))
+				if done:
+					c.draw_rect(box, Color(teal, 0.25))
+				c.draw_rect(box, Color(col, 1.0 if cur or done else 0.5), false, 2.0 if cur else 1.0)
+				_arrow(c, at, int(_combo[i]), 7.0 + (1.5 * sin(_t * 10.0) if cur else 0.0), col)
 	if _flash > 0.0:
 		c.draw_rect(Rect2(-8, -8, W + 16, H + 16), Color(0.8, 1.0, 0.95, _flash * 0.5))
 	# words
@@ -218,8 +263,8 @@ func draw(c: CanvasItem) -> void:
 			G.draw_text(c, Vector2(464, 10), "TRACE", G.C_DIM, 2)
 			c.draw_rect(Rect2(363, 30, 102, 7), Color(0, 0, 0, 0.6))
 			c.draw_rect(Rect2(364, 31, 100.0 * clampf(_trace, 0.0, 1.0), 5), G.C_RED if _trace > 0.6 else G.C_AMBER)
-			G.draw_text(c, Vector2(240, 232), "BARRIER %d / 3" % mini(_layer + 1, 3), teal, 1)
-			G.draw_text(c, Vector2(240, 247), "%s  when the key meets the mark" % G.glyph("hack"), G.C_TEXT, 1)
+			G.draw_text(c, Vector2(240, 4), "BARRIER %d / 3" % mini(_layer + 1, 3), teal, 1)
+			G.draw_text(c, Vector2(240, 252), "Enter the combo. A slip resets it.", G.C_DIM, 1)
 		"read":
 			# what was in there, one memory at a time
 			for i in range(maxi(_mem_i - 2, 0), _mem_i + 1):
