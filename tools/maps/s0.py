@@ -40,7 +40,7 @@ P("start", 3, 8)
 P("first", 8, 8)
 P("screen", 13, 7)
 P("port", 29, 0)
-P("port_stand", 29, 5)
+P("port_stand", 29, 1)
 P("vdoor", 31, 8)
 P("mark", 40, 4)
 P("mark_stand", 37, 4)
@@ -88,7 +88,7 @@ data = {
     "objectives": [
         {"id": "move", "text": "Move to the first door. Try a roll and a crouch on the way", "at": "first", "kind": "reach", "r": 1.6},
         {"id": "cqc", "text": "Put the sentry to sleep from behind", "at": [16, 8], "kind": "flag"},
-        {"id": "door", "text": "Remote dive the lock from across the room", "at": "port_stand", "kind": "flag", "dive": "port"},
+        {"id": "door", "text": "Walk up to the lock and plug in", "at": "port_stand", "kind": "flag", "dive": "port"},
         {"id": "ghost", "text": "Ghost-hack the construct at the desk without being seen", "at": "mark_stand", "kind": "flag", "dive": "mark"},
         {"id": "exit", "text": "Optical camo is yours. Walk past the last sentry to the pad", "at": "exit", "kind": "exit", "r": 1.0},
     ],
@@ -122,6 +122,6 @@ data = {
 m.emit(0, """
 Stage 0 - VR TRAINING. The body calibration Sena runs from the van before
 her first job, and the VR deck on the title menu. Five rooms, one system
-each: movement, close quarters, the remote dive, the ghost-hack, and the
+each: movement, close quarters, the dive, the ghost-hack, and the
 optical camo she earns at the end. Nothing here is scored.
 """, data)

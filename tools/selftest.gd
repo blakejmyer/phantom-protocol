@@ -305,14 +305,23 @@ func _run() -> void:
 				gg.on_shot(99, p.pos)
 		await _wait(0.5)
 		p.energy = 100.0
-		p.pos = stage.level.center(stage.level.nearest_open(dev.pos + Vector2(0.0, 3.0)))
+		# from across the room nothing happens: there is no remote dive
+		p.pos = stage.level.center(stage.level.nearest_open(dev.pos + Vector2(0.0, 6.0)))
 		p.ang = (dev.pos - p.pos).angle()
 		await _wait(0.2)
-		var los: bool = stage.level.los(p.pos, dev.pos)
 		Input.action_press("hack")
-		await _wait(1.4)
+		await _wait(1.0)
 		Input.action_release("hack")
-		_check("dive disables a device", not dev.dive_ok() or not los, "los %s energy %.0f" % [los, p.energy])
+		_check("no dive from a distance", dev.dive_ok() or p.pos.distance_to(dev.pos) < Player.PLUG_RANGE, "dist %.1f" % p.pos.distance_to(dev.pos))
+		p.energy = 100.0
+		p.pos = stage.level.center(stage.level.nearest_open(dev.pos + Vector2(0.0, 1.2)))
+		p.ang = (dev.pos - p.pos).angle()
+		await _wait(0.2)
+		var los: bool = stage.level.los(p.pos, dev.pos) and p.pos.distance_to(dev.pos) < Player.PLUG_RANGE
+		Input.action_press("hack")
+		await _wait(1.0)
+		Input.action_release("hack")
+		_check("plugging in disables a device", not dev.dive_ok() or not los, "los %s dist %.1f energy %.0f" % [los, p.pos.distance_to(dev.pos), p.energy])
 
 	# -- roll: crouch button at a run
 	p.god = true

@@ -14,6 +14,8 @@ var _last := Vector2.ZERO
 var _t := 0.0
 var _tap := 0.0
 var _done := false
+var _plug_for := ""
+var _plug_at := Vector2.ZERO
 var _last_obj := ""
 var _obj_t := 0.0
 var _boss_t := 0.0
@@ -79,6 +81,41 @@ func _process(dt: float) -> void:
 	var goal: Vector2 = gp
 	var p: Vector2 = stage.player.pos
 	var lv: Level = stage.level
+	if o.has("dive"):
+		# plug-in range only: walk to the floor beside the thing itself
+		var dv: Vector2 = lv._at(o["dive"])
+		var cands: Array = stage.devices.duplicate()
+		cands.append_array(stage.civs)
+		var nd := 2.5
+		for c0 in cands:
+			if c0.pos.distance_to(lv._at(o["dive"])) < nd:
+				nd = c0.pos.distance_to(lv._at(o["dive"]))
+				dv = c0.pos
+		if p.distance_to(dv) < 2.2 and lv.los(p, dv):
+			stage.player.ang = (dv - p).angle()
+			stage.player.energy = 100.0
+			Input.action_press("hack")
+			return
+		if _plug_for != String(o["id"]):
+			_plug_for = String(o["id"])
+			_plug_at = goal
+			var bl := INF
+			var t0: Vector2i = lv.tile(lv._at(o["dive"]))
+			for off in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				var t: Vector2i = t0 + off
+				if not lv.walkable(t.x, t.y):
+					continue
+				var c: Vector2 = lv.center(t)
+				if off != Vector2i(0, 0) and not lv.los(c, dv):
+					continue
+				if lv.player_path(p, c).is_empty():
+					continue
+				var l: float = lv.path_len(p, c)
+				if l < bl:
+					bl = l
+					_plug_at = c
+			print("BOT plug spot %s for %s" % [_plug_at, _plug_for])
+		goal = _plug_at
 	# vents need a crouch
 	var want_crouch: bool = _cls(lv, p) == Level.C_VENT or _next_is_vent(lv)
 	if want_crouch != stage.player.crouched and _tap <= 0.0:
@@ -97,13 +134,6 @@ func _process(dt: float) -> void:
 	var d := target - p
 	var kind: String = o.get("kind", "")
 	var close := p.distance_to(goal) < 1.5
-	if o.has("dive") and p.distance_to(goal) < 2.0:
-		# a dive objective: face the thing and hold the hack button
-		var tgt: Vector2 = lv._at(o["dive"])
-		stage.player.ang = (tgt - p).angle()
-		stage.player.energy = 100.0
-		Input.action_press("hack")
-		return
 	if close and (kind == "terminal" or kind == "use"):
 		Input.action_press("interact")
 		Input.action_press("hack")

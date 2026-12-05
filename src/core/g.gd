@@ -122,7 +122,7 @@ const ACTIONS := {
 	"roll": ["Roll", KEY_V, JOY_BUTTON_B],
 	"knock": ["Knock on wall (lure)", KEY_Q, JOY_BUTTON_X],
 	"camo": ["Optical camo", KEY_SPACE, JOY_BUTTON_Y],
-	"hack": ["Remote dive", KEY_F, JOY_BUTTON_RIGHT_SHOULDER],
+	"hack": ["Plug in / hack", KEY_F, JOY_BUTTON_RIGHT_SHOULDER],
 	"heal": ["Repair gel", KEY_R, JOY_BUTTON_LEFT_STICK],
 	"dash": ["Time dash (hold to mark)", KEY_X, JOY_BUTTON_LEFT_SHOULDER],
 	"sneak": ["Walk (hold)", KEY_SHIFT, -1],

@@ -34,6 +34,8 @@ var _rng := RandomNumberGenerator.new()
 var _combo: Array = []               # the inputs this barrier wants, as indices into DIRS
 var _step := 0
 var _wrong := 0.0
+var _layers := 3
+var _device := false                 # a machine, not a head: no face, no memories
 
 
 func _ready() -> void:
@@ -41,13 +43,17 @@ func _ready() -> void:
 	add_child(_face)
 
 
-func start(target_name: String, look: String, memories: Array, dead: bool, done: Callable) -> void:
+## layers: 3 for a person (then their memories), 1 for a machine (done the moment it opens).
+func start(target_name: String, look: String, memories: Array, dead: bool, done: Callable, layers := 3) -> void:
 	active = true
+	_layers = clampi(layers, 1, 3)
+	_device = look == ""
 	_name = target_name.to_upper()
 	_dead = dead
 	_mem = memories
 	_done = done
-	_face.set_look(look)
+	if not _device:
+		_face.set_look(look)
 	_t = 0.0
 	_layer = 0
 	_trace = 0.0
@@ -111,7 +117,7 @@ func update(dt: float) -> void:
 			_lock[i] += dt
 	match state:
 		"fall":
-			if _st > 0.6:
+			if _st > (0.6 if _layers > 1 else 0.3):
 				_go("dead" if _dead else "breach")
 		"breach":
 			_trace += dt * 0.032
@@ -132,7 +138,7 @@ func update(dt: float) -> void:
 						Snd.play("ghost_lock", -3.0, 1.0 + _layer * 0.12)
 						G.rumble(0.5, 0.3, 0.12)
 						_layer += 1
-						if _layer >= 3:
+						if _layer >= _layers:
 							_go("open")
 						else:
 							_new_combo()
@@ -150,7 +156,10 @@ func update(dt: float) -> void:
 				Snd.play("ghost_miss", -2.0, 0.7)
 				Snd.play("alert_soft", -6.0)
 		"open":
-			if _st > 0.45:
+			if _st > 0.3 and (_device or _mem.is_empty()):
+				Snd.play("ghost_done", -4.0)
+				_end(true)
+			elif _st > 0.45:
 				_go("read")
 				_flash = 1.0
 				Snd.play("ghost_done", -2.0)
@@ -220,7 +229,16 @@ func draw(c: CanvasItem) -> void:
 		tint = Color(1.0, 0.45, 0.4)
 	elif _dead:
 		tint = Color(0.55, 0.6, 0.62)
-	c.draw_texture_rect_region(_face.get_texture(), pr, Portrait.src(Rect2(3, 2, 54, 50)), tint)
+	if _device:
+		# a socket, not a face
+		c.draw_rect(pr, Color(0, 0, 0, 0.9))
+		var mid := pr.get_center()
+		c.draw_rect(Rect2(mid - Vector2(9, 6), Vector2(18, 12)), tint, false, 1.5)
+		for i in 4:
+			c.draw_rect(Rect2(mid.x - 7 + i * 4, mid.y - 3, 2, 6), tint)
+		c.draw_rect(Rect2(mid.x - 1, mid.y + 6, 2, 9), tint)
+	else:
+		c.draw_texture_rect_region(_face.get_texture(), pr, Portrait.src(Rect2(3, 2, 54, 50)), tint)
 	for i in 1 + int(_jolt * 5.0) + (3 if _dead else 0):
 		c.draw_rect(Rect2(pr.position.x, pr.position.y + _rng.randf() * pr.size.y, pr.size.x, 1.0 + _rng.randf() * 2.0), Color(teal if i % 2 == 0 else Color.BLACK, 0.35))
 	c.draw_rect(pr, Color(edge, 0.9), false, 1.0)
@@ -228,10 +246,10 @@ func draw(c: CanvasItem) -> void:
 	G.draw_text(c, Vector2(tx, r.position.y + 2), _name.substr(0, int(_t * 30.0)), G.C_TEXT)
 	match state:
 		"fall":
-			G.draw_text(c, Vector2(tx, r.position.y + 17), "ENTERING CYBERBRAIN", Color(teal, 0.6 + 0.4 * sin(_t * 14.0)))
+			G.draw_text(c, Vector2(tx, r.position.y + 17), "PLUGGED IN" if _device else "ENTERING CYBERBRAIN", Color(teal, 0.6 + 0.4 * sin(_t * 14.0)))
 		"breach", "open":
 			G.draw_text(c, Vector2(tx, r.position.y + 17), "BARRIER", G.C_DIM)
-			for i in 3:
+			for i in _layers:
 				var done: bool = _lock[i] > 0.0
 				var bx := Rect2(tx + 68 + i * 14, r.position.y + 21, 10, 8)
 				c.draw_rect(bx, teal if done else Color(G.C_BG, 0.9))

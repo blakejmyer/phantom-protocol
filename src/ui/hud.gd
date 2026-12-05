@@ -354,7 +354,7 @@ func _draw_weapon(p: Player) -> void:
 	if p.kit["camo"]:
 		G.draw_text(c, Vector2(384, 245), "HAZE", Color.WHITE if p.camo else (G.C_TEAL if p.energy >= Player.CAMO_MIN else G.C_DIM))
 	if p.kit["dive"]:
-		G.draw_text(c, Vector2(424, 245), "R.DIVE", G.C_TEAL if p.energy >= Player.DIVE_COST else G.C_DIM)
+		G.draw_text(c, Vector2(424, 245), "DIVE", G.C_TEAL if p.energy >= Player.DIVE_COST else G.C_DIM)
 
 
 func _draw_phase() -> void:
@@ -726,7 +726,7 @@ func _draw_pause() -> void:
 	if stage.player.kit["camo"]:
 		rows.append(["camo", "OPTICAL CAMO"])
 	if stage.player.kit["dive"]:
-		rows.append(["hack", "REMOTE DIVE"])
+		rows.append(["hack", "PLUG IN"])
 	rows.append(["heal", "REPAIR GEL"])
 	for i in rows.size():
 		var cx := x + (i % 2) * 112.0

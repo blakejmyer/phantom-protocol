@@ -43,6 +43,7 @@ var flags := {}
 var fired: Array = []
 var fire_gate := 0.0
 var _ghost_cv: Civilian = null
+var _hack_node: Node = null
 var tp_k := 0.0             # 0 top-down .. 1 over the shoulder
 var _cam_tilted := false
 var mode := "intro"      # intro | play | talk | cine | dead | done | paused
@@ -281,11 +282,19 @@ func _process(delta: float) -> void:
 				_fire("start")
 		"play":
 			time += dt
-			if hud.ghost.active and _ghost_cv and is_instance_valid(_ghost_cv):
-				hud.ghost.b_pos = to_screen(_ghost_cv.pos, 1.5)
-				_watch_ghost()
+			if hud.ghost.active and _hack_node and is_instance_valid(_hack_node):
+				hud.ghost.b_pos = to_screen(_hack_node.pos, 1.5)
+				if _ghost_cv and is_instance_valid(_ghost_cv):
+					_watch_ghost()
 			if G.debug.has("ghost") and _mode_t > 1.5 and not fired.has("dbg_ghost"):
 				fired.append("dbg_ghost")
+				if String(G.debug["ghost"]) == "dev" and not devices.is_empty():
+					var near: Node = devices[0]
+					for d in devices:
+						if d.pos.distance_to(player.pos) < near.pos.distance_to(player.pos):
+							near = d
+					begin_hack(near)
+					return
 				for cv in civs:
 					if cv.hackable:
 						begin_ghost(cv)
@@ -670,6 +679,56 @@ func on_civilian_killed(cv: Civilian, from: Vector2) -> void:
 	emit_noise(cv.pos, 8.0, "scuffle", null)
 
 
+## Every hack is the same act: plug in, then key the barrier open on the D-pad.
+## A person is three barriers and their memories; a machine is one.
+func begin_hack(node: Node) -> void:
+	if node is Civilian:
+		begin_ghost(node)
+		return
+	if G.debug.has("bot") or G.debug.has("selftest") or G.debug.has("campaign"):
+		_apply_hack(node)
+		return
+	var nm := "DEVICE"
+	if node is Terminal:
+		nm = String(node.label)
+	elif node is Guard:
+		nm = "OPTIC FEED"
+	elif node is Port:
+		nm = "LOCK PORT"
+	elif node is SecCam:
+		nm = "CAMERA"
+	elif node is Turret:
+		nm = "TURRET"
+	elif node is Drone:
+		nm = "DRONE"
+	elif node is LaserGate:
+		nm = "LASER GRID"
+	hud.ghost.hp0 = player.hp
+	hud.ghost.b_pos = to_screen(node.pos, 1.2)
+	var cb := func(ok: bool) -> void:
+		_hack_node = null
+		if not is_instance_valid(node):
+			return
+		if ok:
+			hud.flash(Color(0.7, 1.0, 0.95, 0.3))
+			_apply_hack(node)
+		else:
+			# the trace found her: whatever she was in knows where she is standing
+			hud.flash(Color(1.0, 0.2, 0.15, 0.4))
+			hud.toast("TRACED - HACK FAILED")
+			emit_noise(node.pos, 9.0, "scuffle", null)
+	hud.ghost.start(nm, "", [], false, cb, 1)
+	_hack_node = node
+	_ghost_cv = null
+
+
+func _apply_hack(node: Node) -> void:
+	if node is Terminal:
+		node.activate(player)
+	else:
+		node.on_dive(player)
+
+
 ## Diving a person opens the hack overlay. The world keeps moving, so pick the moment.
 func begin_ghost(cv: Civilian) -> void:
 	if G.debug.has("bot") or G.debug.has("selftest") or G.debug.has("campaign"):
@@ -690,6 +749,7 @@ func begin_ghost(cv: Civilian) -> void:
 			cv.scare(player.pos)
 			emit_noise(cv.pos, 9.0, "scuffle", null))
 	_ghost_cv = cv
+	_hack_node = cv
 
 
 ## A ghost-hack in plain view of a guard is an alarm: it has to be done unseen.
@@ -741,10 +801,10 @@ func find_dive_target(p: Player) -> Node:
 			continue
 		var to: Vector2 = c.pos - p.pos
 		var d := to.length()
-		if d > Player.DIVE_RANGE or d < 0.3:
+		if d > Player.PLUG_RANGE or d < 0.2:
 			continue
 		var a := absf(angle_difference(facing, to.angle()))
-		if a > deg_to_rad(80.0):
+		if a > deg_to_rad(100.0):
 			continue
 		if not level.los(p.pos, c.pos):
 			continue
@@ -933,7 +993,7 @@ func _do(a: Array) -> bool:
 		"give":
 			player.kit[a[1]] = true
 			if not _silent:
-				hud.toast({"camo": "OPTICAL CAMO ONLINE", "dive": "REMOTE DIVE ONLINE", "blind": "BLINDSPOT ROUTINE ONLINE", "gun": "SIDEARM ACQUIRED"}.get(a[1], "UPGRADE"))
+				hud.toast({"camo": "OPTICAL CAMO ONLINE", "dive": "DIVE JACK ONLINE", "blind": "BLINDSPOT ROUTINE ONLINE", "gun": "SIDEARM ACQUIRED"}.get(a[1], "UPGRADE"))
 				Snd.play("objective", -3.0)
 		"ammo":
 			player.ammo += int(a[1])

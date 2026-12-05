@@ -1,7 +1,7 @@
 class_name Player
 extends Actor
 ## Lt. Sena Kirishima, callsign HAZE. Movement, stances, takedowns, the
-## sidearm, optical camouflage and the remote "dive" hack.
+## sidearm, optical camouflage and the plug-in "dive" hack.
 
 # Movement feel. These are variables, not constants, so the VR sandbox can tune
 # them live; TUNE lists what the panel shows: [name, label, min, max, step].
@@ -26,9 +26,9 @@ static var _tune_base := {}
 const TONE_DARK := 0.45
 const TONE_BRIGHT := 0.85
 const TAKEDOWN_RANGE := 1.85
-const DIVE_RANGE := 13.0
+const PLUG_RANGE := 2.6     # she has to be close enough to jack in: there is no hacking from across a room
+const PLUG_TIME := 0.4      # the moment it takes to plug in before the breach opens
 const DIVE_COST := 34.0
-const DIVE_TIME := 0.75
 const CAMO_MIN := 15.0
 const CAMO_DRAIN := 9.5
 const ENERGY_REGEN := 8.0
@@ -238,7 +238,7 @@ func tick(dt: float, control: bool) -> void:
 		mv = tang * mv.dot(tang)
 		mag = minf(mv.length(), 1.0)
 
-	# ---- hold actions (terminal hack / remote dive) slow or stop movement
+	# ---- hold actions (plugging in to a terminal, device or person) slow or stop movement
 	_update_holds(dt, control)
 	if hold_kind == "hack":
 		mag = 0.0
@@ -465,7 +465,7 @@ func _find_prompt() -> void:
 		var held: bool = it.hold_time > 0.0
 		prompt = {"kind": "use", "node": it, "text": it.prompt_text(), "action": "hack" if held else "interact", "hold": held}
 	elif kit["dive"] and dive_target and energy >= DIVE_COST:
-		prompt = {"kind": "dive", "node": dive_target, "text": "REMOTE DIVE", "action": "hack", "hold": true}
+		prompt = {"kind": "dive", "node": dive_target, "text": "PLUG IN", "action": "hack", "hold": true}
 
 
 func _interact() -> void:
@@ -512,16 +512,16 @@ func _update_holds(dt: float, control: bool) -> void:
 	if control:
 		if Input.is_action_pressed("hack") and prompt.get("kind", "") == "use" and prompt.get("hold", false):
 			kind = "hack"
-			rate = 1.0 / maxf(prompt["node"].hold_time, 0.05)
+			rate = 1.0 / PLUG_TIME
 		elif Input.is_action_pressed("hack") and kit["dive"]:
 			dive_target = stage.find_dive_target(self)
 			if dive_target and energy >= DIVE_COST:
 				kind = "dive"
-				rate = 1.0 / DIVE_TIME
+				rate = 1.0 / PLUG_TIME
 			elif Input.is_action_just_pressed("hack"):
 				Snd.play("deny", -8.0)
 		elif kit["dive"]:
-			# passive highlight of what a dive would hit
+			# passive highlight of what she could plug in to
 			dive_target = stage.find_dive_target(self)
 	if kind == "" or (hold_kind != "" and kind != hold_kind):
 		hold = 0.0
@@ -541,18 +541,16 @@ func _update_holds(dt: float, control: bool) -> void:
 	if hold >= 1.0:
 		hold = 0.0
 		_hold_done = true
+		# plugged in: every hack is the same directional breach from here
 		if kind == "hack":
-			prompt["node"].activate(self)
+			stage.begin_hack(prompt["node"])
 		else:
 			energy -= DIVE_COST
 			_regen_wait = 1.5
 			stage.stats["dives"] += 1
 			stage.spawn_dive_fx(pos, dive_target.pos)
 			Snd.play("dive", -3.0)
-			if dive_target is Civilian:
-				stage.begin_ghost(dive_target)
-			else:
-				dive_target.on_dive(self)
+			stage.begin_hack(dive_target)
 		hold_kind = ""
 		model.play("")
 
