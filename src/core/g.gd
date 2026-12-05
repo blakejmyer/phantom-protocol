@@ -57,6 +57,7 @@ var suit := 0               # suit pattern carried between stages
 var ambushed := {}          # stages whose pursuit has already been played this session
 # State carried between a stage and its results screen.
 var last_result := {}
+var play_intro := false     # the next hub opens with the opening crawl
 
 const DIFF_NAMES := ["RECRUIT", "OPERATIVE", "PHANTOM"]
 
@@ -360,6 +361,7 @@ func new_game(city: Node = null) -> void:
 	flow = {"stage": 1, "story": true}
 	save["seen_intro"] = true
 	save_all()
+	play_intro = true
 	to_hub(1, false, city)
 
 

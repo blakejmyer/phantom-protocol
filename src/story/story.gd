@@ -119,6 +119,15 @@ const GHOST := {
 	7: ["a workshop that smelled of solder", "the first shell he ever built", "a daughter's voice, compressed", "THE ROOT KEY - COPIED"],
 }
 
+## The opening crawl, over the city, before the van.
+const INTRO := [
+	"2086.",
+	"The human mind has become the world's most secure vault.",
+	"Governments, corporations and criminal syndicates conceal their darkest secrets within living memory.",
+	"A classified government division specializes in the retrieval of these secrets.",
+	"No casualties. No witnesses. No trace.",
+]
+
 const LINK := {
 	"s1_ghost": [
 		["nar", "Sixty thousand names go past. For a moment one of them is familiar. Then it is gone."],

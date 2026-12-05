@@ -63,7 +63,7 @@ func _build_main() -> void:
 		if _has_progress():
 			_confirm_new()
 		else:
-			_zoom(func() -> void: G.new_game(_take_city())))
+			G.new_game(_take_city()))
 	if _has_progress():
 		_menu.add("STAGE SELECT", _open_stages)
 	_menu.add("VR MISSIONS", _open_vr)
@@ -80,7 +80,7 @@ func _confirm_new() -> void:
 	_mode = "confirm"
 	_sub = MenuList.new()
 	_sub.title = "START OVER? STAGE RECORDS ARE KEPT."
-	_sub.add("BEGIN A NEW GAME", func() -> void: _zoom(func() -> void: G.new_game(_take_city())))
+	_sub.add("BEGIN A NEW GAME", func() -> void: G.new_game(_take_city()))
 	_sub.add("CANCEL", _build_main)
 	_sub.on_back = _build_main
 
@@ -140,7 +140,7 @@ func _process(delta: float) -> void:
 	if G.main.is_fading():
 		return
 	if G.debug.has("newgame") and _mode == "main" and _t > 2.0:
-		_zoom(func() -> void: G.new_game(_take_city()))    # debug: exercise the push-in
+		G.new_game(_take_city())    # debug: exercise the push-in
 	if _mode == "zoom":
 		_zoom_t += delta
 		if _zoom_t > (0.3 if G.debug.has("campaign") else 2.6) and _zoom_then.is_valid():

@@ -7,7 +7,7 @@ extends Node
 
 const W := 480.0
 const H := 270.0
-const BOX := Rect2(158, 6, 210, 78)
+const BOX := Rect2(158, 6, 210, 92)
 const MARK := -PI * 0.5
 const DIRS := ["menu_up", "menu_right", "menu_down", "menu_left"]
 const COMBO_LEN := [4, 5, 6]
@@ -74,11 +74,24 @@ func _new_combo() -> void:
 		_combo.append(d)
 
 
-func _arrow(c: CanvasItem, at: Vector2, dir: int, r: float, col: Color) -> void:
+## A whole D-pad with one arm lit: the direction this step wants.
+func _dpad(c: CanvasItem, at: Vector2, dir: int, col: Color, lit: float) -> void:
+	var arm := 8.0     # length of each arm beyond the hub
+	var hw := 4.0      # half the width of an arm
+	var body := Color(0.16, 0.22, 0.22, 0.95)
+	c.draw_rect(Rect2(at - Vector2(hw + arm + 1, hw + 1), Vector2((hw + arm) * 2 + 2, hw * 2 + 2)), Color(0, 0, 0, 0.85))
+	c.draw_rect(Rect2(at - Vector2(hw + 1, hw + arm + 1), Vector2(hw * 2 + 2, (hw + arm) * 2 + 2)), Color(0, 0, 0, 0.85))
+	c.draw_rect(Rect2(at - Vector2(hw + arm, hw), Vector2((hw + arm) * 2, hw * 2)), body)
+	c.draw_rect(Rect2(at - Vector2(hw, hw + arm), Vector2(hw * 2, (hw + arm) * 2)), body)
 	var a := dir * PI * 0.5 - PI * 0.5
 	var f := Vector2(cos(a), sin(a))
 	var sd := Vector2(-f.y, f.x)
-	c.draw_colored_polygon(PackedVector2Array([at + f * r, at - f * r * 0.7 + sd * r * 0.9, at - f * r * 0.7 - sd * r * 0.9]), col)
+	var mid := at + f * (hw + arm * 0.5)
+	var half := f.abs() * arm * 0.5 + sd.abs() * hw
+	c.draw_rect(Rect2(mid - half, half * 2.0), Color(col, lit))
+	var tip := at + f * (hw + arm - 1.5)
+	c.draw_colored_polygon(PackedVector2Array([tip, tip - f * 4.0 + sd * 3.0, tip - f * 4.0 - sd * 3.0]), Color(G.C_BG, 0.9))
+	c.draw_circle(at, 1.5, Color(0, 0, 0, 0.5))
 
 
 func _go(s: String) -> void:
@@ -229,29 +242,26 @@ func draw(c: CanvasItem) -> void:
 			if state == "breach":
 				# the combo for this barrier, left to right
 				var n2 := _combo.size()
-				var x0 := r.position.x + r.size.x * 0.5 - (n2 - 1) * 14.0
+				var x0 := r.position.x + r.size.x * 0.5 - (n2 - 1) * 16.0
 				for i in n2:
-					var at := Vector2(x0 + i * 28.0, r.position.y + 61)
-					var box := Rect2(at - Vector2(11, 11), Vector2(22, 22))
+					var at := Vector2(x0 + i * 32.0, r.position.y + 68)
 					var ok := i < _step
 					var cur := i == _step
 					var col := teal if ok else (G.C_AMBER if cur else G.C_TEXT)
 					if _wrong > 0.0:
 						col = col.lerp(G.C_RED, _wrong)
-					c.draw_rect(box, Color(G.C_BG, 0.9))
-					if ok:
-						c.draw_rect(box, Color(teal, 0.25))
-					c.draw_rect(box, Color(col, 1.0 if cur or ok else 0.5), false, 2.0 if cur else 1.0)
-					_arrow(c, at, int(_combo[i]), 6.5 + (1.5 * sin(_t * 10.0) if cur else 0.0), col)
+					if cur:
+						c.draw_rect(Rect2(at - Vector2(15, 15), Vector2(30, 30)), Color(G.C_AMBER, 0.6 + 0.4 * sin(_t * 10.0)), false, 1.5)
+					_dpad(c, at, int(_combo[i]), col, 1.0 if cur or ok else 0.75)
 		"read":
 			G.draw_text(c, Vector2(tx, r.position.y + 17), "READING", teal)
 			if _mem_i >= 0:
 				var age := _st - 0.55 * _mem_i
 				var last := _mem_i == _mem.size() - 1
-				G.draw_text(c, Vector2(r.position.x + r.size.x * 0.5, r.position.y + 53), String(_mem[_mem_i]).substr(0, int(age * 70.0)), G.C_AMBER if last else G.C_TEXT, 1)
+				G.draw_text(c, Vector2(r.position.x + r.size.x * 0.5, r.position.y + 60), String(_mem[_mem_i]).substr(0, int(age * 70.0)), G.C_AMBER if last else G.C_TEXT, 1)
 		"dead":
 			G.draw_text(c, Vector2(tx, r.position.y + 17), "NO PULSE", G.C_RED)
-			G.draw_text(c, Vector2(r.position.x + r.size.x * 0.5, r.position.y + 53), "Residual memory. Partial read.", G.C_DIM, 1)
+			G.draw_text(c, Vector2(r.position.x + r.size.x * 0.5, r.position.y + 60), "Residual memory. Partial read.", G.C_DIM, 1)
 		"eject":
 			G.draw_text(c, Vector2(tx, r.position.y + 17), "EJECTED", G.C_RED)
 	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

@@ -22,6 +22,7 @@ var _line := ""
 var _face: Portrait
 var _next := 1          # the stage the story is up to
 var _line_t := 0.0
+var _intro_i := 0
 
 # ---- pursuit
 var hull := 100.0
@@ -62,6 +63,11 @@ func _ready() -> void:
 		_city = CityFlyover.new()
 	add_child(_city)
 	_city.close = true
+	if G.play_intro and not (G.debug.has("bot") or G.debug.has("campaign")):
+		# a new game opens on the city with the crawl, then finds the van
+		_state = "intro"
+		_city.close = false
+	G.play_intro = false
 	_face = Portrait.new()
 	add_child(_face)
 	_face.set_look("moth")
@@ -478,6 +484,16 @@ func _process(delta: float) -> void:
 	if G.main.is_fading():
 		return
 	match _state:
+		"intro":
+			var line: String = Story.INTRO[_intro_i]
+			var hold := 2.4 + line.length() * 0.045
+			if _st > hold or (_st > 0.4 and Input.is_action_just_pressed("menu_ok")):
+				_intro_i += 1
+				_st = 0.0
+			if _intro_i >= Story.INTRO.size() or Input.is_action_just_pressed("pause"):
+				_state = "menu"
+				_t = 0.0
+				_city.close = true
 		"menu":
 			if _t > 3.4:
 				# pull out over the city and choose where to go
@@ -506,6 +522,8 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	match _state:
+		"intro":
+			_draw_intro()
 		"menu":
 			_draw_menu()
 		"warn":
@@ -515,6 +533,26 @@ func _draw() -> void:
 			G.draw_text(_c, Vector2(240, 146), "MOTH: We're being followed. Get on the door and keep them off us.", G.C_TEXT, 1)
 		"fight", "clear", "down":
 			_draw_fight()
+
+
+func _draw_intro() -> void:
+	if _intro_i >= Story.INTRO.size():
+		return
+	var line: String = Story.INTRO[_intro_i]
+	var hold := 2.4 + line.length() * 0.045
+	var a := clampf(_st / 0.6, 0.0, 1.0) * clampf((hold - _st) / 0.5, 0.0, 1.0)
+	var big := _intro_i == 0
+	var lines := G.wrap(line, 410.0)
+	var lh := 18.0
+	var hh := (40.0 if big else lines.size() * lh) + 24.0
+	_c.draw_rect(Rect2(0, 0, W, 22), Color.BLACK)
+	_c.draw_rect(Rect2(0, H - 22, W, 22), Color.BLACK)
+	_c.draw_rect(Rect2(0, 135 - hh * 0.5, W, hh), Color(0, 0, 0, 0.55 * a))
+	if big:
+		G.draw_text(_c, Vector2(240, 135 - 17), line, Color(G.C_TEXT, a), 1, 32)
+	else:
+		for i in lines.size():
+			G.draw_text(_c, Vector2(240, 135 - lines.size() * lh * 0.5 + i * lh), lines[i], Color(G.C_TEXT, a), 1)
 
 
 func _draw_menu() -> void:
