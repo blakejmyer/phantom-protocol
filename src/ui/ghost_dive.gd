@@ -278,8 +278,8 @@ func draw(c: CanvasItem) -> void:
 				var last := _mem_i == _mem.size() - 1
 				G.draw_text(c, Vector2(r.position.x + r.size.x * 0.5, r.position.y + 60), String(_mem[_mem_i]).substr(0, int(age * 70.0)), G.C_AMBER if last else G.C_TEXT, 1)
 		"dead":
-			G.draw_text(c, Vector2(tx, r.position.y + 17), "NO PULSE", G.C_RED)
-			G.draw_text(c, Vector2(r.position.x + r.size.x * 0.5, r.position.y + 60), "Residual memory. Partial read.", G.C_DIM, 1)
+			G.draw_text(c, Vector2(tx, r.position.y + 17), "SEDATED", G.C_RED)
+			G.draw_text(c, Vector2(r.position.x + r.size.x * 0.5, r.position.y + 60), "Drugged memory. Partial read.", G.C_DIM, 1)
 		"eject":
 			G.draw_text(c, Vector2(tx, r.position.y + 17), "EJECTED", G.C_RED)
 	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

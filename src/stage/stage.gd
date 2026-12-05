@@ -669,10 +669,10 @@ func on_civilian_panic(cv: Civilian) -> void:
 func on_civilian_killed(cv: Civilian, from: Vector2) -> void:
 	var tid := String(data.get("target", {}).get("id", "?"))
 	if cv.id == tid:
-		hud.toast("TARGET KILLED. HIS MEMORY IS FADING")
+		hud.toast("TARGET SEDATED. THE MEMORY IS FOGGED")
 	else:
 		stats["civ_dead"] += 1
-		hud.toast("CIVILIAN KILLED")
+		hud.toast("CIVILIAN TRANQUILIZED")
 	for o in civs:
 		if o != cv and o.pos.distance_to(cv.pos) < 14.0:
 			o.scare(from)

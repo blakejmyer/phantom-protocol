@@ -338,7 +338,7 @@ func _draw_weapon(p: Player) -> void:
 	if _ammo_pulse > 0.0:
 		ac = ac.lerp(Color.WHITE, _ammo_pulse)
 	if p.kit["gun"]:
-		G.draw_text(c, Vector2(323, 229), "SILENCED", G.C_TEAL)
+		G.draw_text(c, Vector2(323, 229), "TRANQ", G.C_TEAL)
 		G.draw_text(c, Vector2(466, 229), "%02d" % p.ammo, ac, 2)
 		# pip row
 		for i in mini(p.ammo, 12):
@@ -628,6 +628,26 @@ func _draw_world_markers(p: Player) -> void:
 				G.draw_text(c, Vector2(bx, sp2.y - 32), g.bark, col)
 		elif g.sees or lvl >= 3:
 			_edge_arrow(sp2, col, 4.0 + (2.0 * aware))
+	# the sleeping: z Z Z drifting up off anyone who is out
+	var sleepers: Array = []
+	for g in stage.guards:
+		if g.state == Guard.St.DOWN and not g.dead and not g.hidden:
+			sleepers.append(g)
+	for cv in stage.civs:
+		if cv.dead:
+			sleepers.append(cv)
+	for sl in sleepers:
+		var zp := stage.to_screen(sl.pos, 0.9)
+		if not _on_screen(zp):
+			continue
+		var ph0 := float(sl.get_instance_id() % 97) * 0.1
+		for k in 3:
+			var f := fmod(_t * 0.45 + ph0 + k / 3.0, 1.0)
+			var zq := zp + Vector2(5.0 + f * 12.0 + sin((f + k) * 5.0) * 2.5, -4.0 - f * 24.0)
+			var za := minf(sin(f * PI) * 1.8, 1.0)
+			var zs := 11 + int(f * 12.0)
+			G.draw_text(c, zq + Vector2(1, 1), "z" if f < 0.33 else "Z", Color(0, 0, 0, za * 0.8), 0, zs)
+			G.draw_text(c, zq, "z" if f < 0.33 else "Z", Color(1, 1, 1, za), 0, zs)
 	# dive target reticle
 	if p.dive_target != null and stage.mode == "play":
 		var dt_node: Node = p.dive_target
