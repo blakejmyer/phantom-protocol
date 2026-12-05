@@ -236,6 +236,44 @@ static func _window(x: int, y: int, w: int, h: int, lit: bool, warm := false) ->
 	_vline(x + w / 2, K_BLACK, 0.8, y, y + h)
 
 
+const B_CONC := Color("787873")
+const B_CONC_D := Color("5b5c58")
+const B_CONC_L := Color("93928b")
+
+
+## Board-marked concrete: pour lines, tie holes, rain and rust streaks.
+static func _bru_base(c: Color) -> void:
+	_fill(c, 0.045)
+	_blotch(c.darkened(0.2), 4, 4, 10, 0.25)
+	_blotch(c.lightened(0.15), 3, 3, 8, 0.18)
+	for y in [0, 16]:
+		_hline(y, K_SHADOW, 0.3)
+		_hline(y + 1, Color.WHITE, 0.08)
+	for y in [8, 24]:
+		_hline(y, K_SHADOW, 0.1)
+	_vline(0, K_SHADOW, 0.18)
+	for p in [[5, 4], [21, 4], [5, 20], [21, 20]]:
+		_mix(p[0], p[1], K_SHADOW, 0.45)
+	_streaks(K_SHADOW, 5, 0.28)
+	_streaks(K_RUST_D, 2, 0.3, 5, 14)
+
+
+## One invented character: a few bars and a box inside a square.
+static func _glyph(x: int, y: int, sz: int, c: Color) -> void:
+	var e := sz - 1
+	for k in _rng.randi_range(2, 3):
+		var yy := y + _rng.randi_range(0, e)
+		_hline(yy, c, 1.0, x + _rng.randi_range(0, 1), x + sz - _rng.randi_range(0, 1))
+	for k in _rng.randi_range(1, 2):
+		var xx := x + _rng.randi_range(0, e)
+		_vline(xx, c, 1.0, y + _rng.randi_range(0, 2), y + sz)
+	if _rng.randf() < 0.5:
+		_frame(x + _rng.randi_range(0, 2), y + _rng.randi_range(0, 2), sz / 2 + 1, sz / 2 + 1, c)
+	else:
+		_px(x + e, y + e, c)
+		_px(x, y + e, c)
+
+
 # The atlas ----------------------------------------------------------------
 
 static func _paint_all() -> void:
@@ -1214,6 +1252,157 @@ static func _paint_all() -> void:
 	_rect(13, 13, 6, 6, Color("d8ffe6"))
 	_emit(0, 0, CELL, CELL, 0.25)
 	_end("core")
+
+	# ---- daytime downtown: raw grey concrete, cast in boards, streaked by
+	# rain and rust. One storey to a cell, so openings are person-sized.
+	_begin("bru_wall")
+	_bru_base(B_CONC)
+	_end("bru_wall")
+
+	_begin("bru_ribbon")
+	# a long strip window sunk into the slab
+	_bru_base(B_CONC)
+	_rect(0, 8, CELL, 13, K_BLACK)
+	_rect(0, 9, CELL, 11, Color("1d2b33"), 0.08)
+	for x in range(0, CELL, 8):
+		_vline(x, B_CONC_D, 1.0, 8, 21)
+	_hline(9, Color("5d7a86"), 0.5)
+	_hline(21, B_CONC_L, 0.8)
+	_hline(22, K_SHADOW, 0.4)
+	_streaks(K_SHADOW, 4, 0.35, 4, 9, 22)
+	_end("bru_ribbon")
+
+	_begin("bru_loggia")
+	# a deep balcony: shadow behind, a thick concrete rail in front
+	_bru_base(B_CONC)
+	_rect(0, 3, CELL, 17, Color("121819"))
+	_rect(3, 5, 9, 15, Color("1c2a30"), 0.08)
+	_rect(19, 5, 8, 15, Color("232b2c"), 0.08)
+	_vline(15, B_CONC_D, 1.0, 3, 20)
+	_vline(16, B_CONC_D, 1.0, 3, 20)
+	for i in 4:
+		if _rng.randf() < 0.6:
+			_rect(2 + i * 7, 4, 4, _rng.randi_range(3, 6), [B_CONC_L, K_BONE.darkened(0.15), Color("6f7f8c"), B_CONC_L][i], 0.05)
+	_rect(0, 20, CELL, 9, B_CONC_L, 0.04)
+	_hline(20, Color("b9b8b0"), 0.8)
+	_hline(28, K_SHADOW, 0.6)
+	_streaks(K_RUST_D, 4, 0.3, 4, 8, 21)
+	_streaks(K_SHADOW, 4, 0.3, 4, 8, 21)
+	_end("bru_loggia")
+
+	_begin("bru_grid")
+	# factory glazing: small panes in a steel frame
+	_bru_base(B_CONC_D)
+	_rect(2, 5, 28, 21, K_BLACK)
+	for gy in 3:
+		for gx in 4:
+			var pane := Color("27363d") if _rng.randf() < 0.8 else Color("7d8a86")
+			_rect(3 + gx * 7, 6 + gy * 7, 6, 6, pane, 0.1)
+	_hline(26, B_CONC_L, 0.8, 2, 30)
+	_streaks(K_RUST_D, 3, 0.35, 3, 6, 26)
+	_end("bru_grid")
+
+	_begin("bru_slit")
+	# blank wall with narrow slots, a stair core or a plant floor
+	_bru_base(B_CONC_L)
+	for x in [6, 15, 24]:
+		_rect(x, 6, 3, 18, Color("141b1d"))
+		_vline(x + 3, Color("c2c1b8"), 0.5, 6, 24)
+	_streaks(K_SHADOW, 5, 0.3)
+	_end("bru_slit")
+
+	_begin("bru_lo_shop")
+	# ground floor: glazing set back under a concrete beam
+	_bru_base(B_CONC_D)
+	_rect(0, 0, CELL, 6, B_CONC, 0.04)
+	_hline(6, K_SHADOW, 0.8)
+	_rect(1, 7, 30, 25, Color("10171a"))
+	_rect(2, 8, 13, 22, Color("1e2c33"), 0.07)
+	_rect(17, 8, 13, 22, Color("22323a"), 0.07)
+	_hline(9, Color("6a8792"), 0.35, 2, 30)
+	_vline(15, B_CONC_D, 1.0, 7, 32)
+	_vline(16, B_CONC_D, 1.0, 7, 32)
+	_rect(0, 30, CELL, 2, B_CONC_D)
+	_end("bru_lo_shop")
+
+	_begin("bru_lo_shutter")
+	_bru_base(B_CONC)
+	_rect(3, 5, 26, 27, K_STEEL_D)
+	for y in range(6, 32, 2):
+		_hline(y, K_STEEL, 0.8, 4, 28)
+	_frame(3, 5, 26, 27, K_SHADOW)
+	_blotch(K_RUST_D, 2, 3, 6, 0.3)
+	_end("bru_lo_shutter")
+
+	_begin("bru_lo_wall")
+	# blind ground-floor wall with a service door and conduit
+	_bru_base(B_CONC)
+	_rect(20, 9, 9, 23, K_STEEL_D, 0.05)
+	_frame(20, 9, 9, 23, K_SHADOW)
+	_px(27, 21, K_BONE)
+	_rect(5, 12, 6, 7, K_STEEL, 0.05)
+	_frame(5, 12, 6, 7, K_SHADOW)
+	_vline(8, K_STEEL_D, 1.0, 0, 12)
+	_grad(1.0, 0.82)
+	_end("bru_lo_wall")
+
+	_begin("bru_band")
+	_bru_base(B_CONC_L)
+	_hline(15, K_SHADOW, 0.5)
+	_hline(16, Color("c2c1b8"), 0.4)
+	_end("bru_band")
+
+	_begin("roof_conc")
+	_fill(B_CONC_D.lerp(K_STEEL_D, 0.35), 0.06)
+	_blotch(K_SHADOW, 4, 4, 9, 0.25)
+	_blotch(K_SHADOW, 2, 3, 6, 0.15)
+	_hline(0, B_CONC_D, 0.6)
+	_vline(0, B_CONC_D, 0.6)
+	_speck(B_CONC_D, 20, 0.4)
+	_end("roof_conc")
+
+	_begin("ivy")
+	# planting that spills over a parapet; the gaps are see-through
+	_fill(Color(0, 0, 0, 0), 0.0)
+	for x in CELL:
+		var l := _rng.randi_range(6, 26)
+		if _rng.randf() < 0.25:
+			l = _rng.randi_range(2, 8)
+		for y in l:
+			if _rng.randf() < 0.82 - 0.5 * float(y) / l:
+				_im.set_pixel(x, y, _vary([K_GREEN, K_GREEN_D, K_GREEN_L, K_GREEN][_rng.randi() % 4], 0.12))
+	_end("ivy")
+
+	# ---- shop signs. Each cell holds two: "sign_v*" side by side (tall),
+	# "sign_h*" stacked (wide). The lettering is invented strokes.
+	var sign_cols := [[K_BONE, K_RED], [K_RED, K_BONE], [K_AMBER, K_BLACK], [Color("2f6b4a"), K_BONE], [K_BONE, K_BLUE], [K_BLACK, K_AMBER], [K_RED.darkened(0.2), K_AMBER], [K_BONE, K_BLACK]]
+	for k in 4:
+		_begin("sign_v%d" % k)
+		for half in 2:
+			var sc: Array = sign_cols[(k * 2 + half) % sign_cols.size()]
+			_rect(half * 16, 0, 16, CELL, sc[0], 0.04)
+			_frame(half * 16, 0, 16, CELL, K_SHADOW)
+			for g in 3:
+				_glyph(half * 16 + 4, 3 + g * 9, 8, sc[1])
+		_streaks(K_RUST_D, 3, 0.25)
+		_end("sign_v%d" % k)
+		_begin("sign_h%d" % k)
+		for half in 2:
+			var sc: Array = sign_cols[(k * 2 + half + 3) % sign_cols.size()]
+			_rect(0, half * 16, CELL, 16, sc[0], 0.04)
+			_frame(0, half * 16, CELL, 16, K_SHADOW)
+			for g in 3:
+				_glyph(3 + g * 9, half * 16 + 4, 8, sc[1])
+		_streaks(K_RUST_D, 3, 0.2)
+		_end("sign_h%d" % k)
+
+	_begin("awning")
+	# market canvas: a faded marigold, the street's one warm note
+	_fill(Color("c8843a"), 0.04)
+	_blotch(Color("a66c30"), 4, 3, 8, 0.2)
+	_blotch(Color("d39a52"), 3, 3, 7, 0.18)
+	_streaks(Color("8a6a36"), 4, 0.2)
+	_end("awning")
 
 	_begin("stone_tree")
 	# a carved wall relief: branching channels, used in the final hall
